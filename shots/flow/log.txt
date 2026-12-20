@@ -1,0 +1,56 @@
+ok: home
+ok: map
+focus after arrows on a new save: "1"
+ok: play
+ok: w1/1
+ok: pause
+ok: play
+ok: pause
+ok: pause
+ok: true
+ok: results
+drops after level 1: 18
+ok: true
+next disabled: false
+hit: <path d="M5 5v14l9-7zM13 5v14l9-7z"></path>
+ok: w1/2
+ok: 18
+ok: true
+ok: closet
+frog selectable with 18 drops: false
+ok: frog
+ok: home
+ok: frog
+ok: low
+ok: false
+ok: home
+ok: 0
+ok: 1
+ok: home
+ok: map
+focus after arrows on a new save: "1"
+ok: play
+ok: w1/1
+ok: pause
+ok: play
+ok: pause
+ok: pause
+ok: true
+ok: results
+drops after level 1: 18
+ok: true
+next disabled: false
+hit: <path d="M5 5v14l9-7zM13 5v14l9-7z"></path>
+ok: w1/2
+ok: 18
+ok: true
+ok: closet
+frog selectable with 18 drops: false
+ok: frog
+ok: home
+ok: frog
+ok: low
+ok: false
+ok: home
+ok: 0
+ok: 1

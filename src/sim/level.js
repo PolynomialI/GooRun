@@ -12,6 +12,7 @@ const CHAR_MAP = {
   'o': [TILE.PLAIN, ITEM.DROP, 0.35], ':': [TILE.GAP, ITEM.DROP, 1.0], "'": [TILE.GAP, ITEM.DROP, 1.9],
   'g': [TILE.PLAIN, ITEM.GOLD, 0.45], 'G': [TILE.GAP, ITEM.GOLD, 1.3],
   'r': [TILE.PLAIN, ITEM.RING, 1.0], 'b': [TILE.PLAIN, ITEM.BAR, 0], 'L': [TILE.PLAIN, ITEM.GATE, 0],
+  'h': [TILE.PLAIN, ITEM.DROP, 2.7], 'H': [TILE.GAP, ITEM.DROP, 2.7], 'q': [TILE.CRUMBLE, ITEM.DROP, 0.35],
 };
 
 const HINTS = { left: 1, right: 2, jump: 3, wallL: 4, wallR: 5, hold: 6 };
@@ -39,7 +40,7 @@ function parseLevel(text, name) {
   const seq = []; // sequence of {type:'row', chars, line} | {type:'dir', ...}
   let curPattern = null;
 
-  const rowLineRe = /^[#.\^>~*\[\]%ABmo:'gGrbL ]+?(?:\s+x(\d+))?$/;
+  const rowLineRe = /^[#.\^>~*\[\]%ABmo:'gGrbLhHq ]+?(?:\s+x(\d+))?$/;
   for (let i = 0; i < lines.length; i++) {
     const ln = i + 1;
     let raw = lines[i];
@@ -101,13 +102,17 @@ function buildLevel(L, seq) {
   const rowHint = [];
   const items = [], checkpoints = [], drums = [], movers = [], seams = [];
   let shape = shape0, morph = null, drum = null, frame = 0, speed = L.speed, finishRow = -1;
-  let pendingCheck = null, pendingFinish = false, pendingHint = 0;
+  let pendingCheck = null, pendingFinish = false, pendingHint = 0, spot = null;
 
   for (const e of seq) {
     if (e.type === 'dir') {
       switch (e.name) {
         case 'check': pendingCheck = { col: e.kv.col != null ? e.kv.col : null, line: e.line }; break;
         case 'finish': pendingFinish = true; break;
+        case 'spot':
+          if (!CHARS[e.args[0]]) throw new LevelError(`unknown blob "${e.args[0]}" for !spot`, e.line);
+          spot = e.args[0]; break;
+        case 'endspot': spot = null; break;
         case 'speed': speed = +e.args[0]; break;
         case 'hint':
           if (!HINTS[e.args[0]]) throw new LevelError(`unknown hint "${e.args[0]}"`, e.line);
@@ -162,7 +167,7 @@ function buildLevel(L, seq) {
       if (e.mirror) col = (((shape.lanes - 1 - col) % C) + C) % C;
       col = (((col + shift) % C) + C) % C;
       tiles[col] = map[0];
-      if (map[1]) items.push({ kind: map[1], row, col, h: map[2], line: e.line });
+      if (map[1]) items.push({ kind: map[1], row, col, h: map[2], line: e.line, spot: spot || undefined });
     }
     // moving-tile tracks: contiguous TRACK runs (no wrap)
     for (let c = 0; c < C; c++) {

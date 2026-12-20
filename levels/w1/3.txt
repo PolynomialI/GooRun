@@ -28,6 +28,17 @@ run open x8
 run open x10
 !check col=1
 run open x6
+// an Octopus's spot: a floor island just out of jumping reach; grab its edge
+### ### ### ###  x16
+!speed 8.5
+.#. ... ### ...  x4
+... ... ### ...  x4
+!spot octopus
+.o. ... ### ...  x4
+!endspot
+... ... ### ...  x4
+!speed 10
+### ### ### ###  x8
 
 // a fork: a long hole down the middle; the left way is easy, the right way passes the golden drop
 #.# ### ### ###  x3

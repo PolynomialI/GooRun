@@ -98,6 +98,11 @@ run open x5
 run open x14
 !check col=1
 run open x6
+// a Frog's spot: drops too high for anyone else's jump
+!spot frog
+#h# ### ### ###  x6
+!endspot
+### ### ### ###  x6
 
 // together: pad, land, strip, jump
 #^# ### ### ###

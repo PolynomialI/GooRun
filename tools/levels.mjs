@@ -49,12 +49,37 @@ for (const name of names) {
   Object.assign(row, { time: r.time, beam: r.width, golds: goldsBest, secs: (Date.now() - t0) / 1000 });
 }
 
+// ability spots: the owner collects its spot (path saved), Goob collects none of it
+for (const row of rows) {
+  if (row.errors.length || row.fail) continue;
+  const level = S.parseLevel(readLevel(`levels/${row.name}.txt`), row.name);
+  const spots = [...new Set(level.items.filter((i) => i.spot).map((i) => i.spot))];
+  row.spots = [];
+  for (const ch of spots) {
+    const file = pathFile(row.name, ch).replace(/\.json$/, '.spot.json');
+    if (!force && fs.existsSync(file)) {
+      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const sim = replay(S, level, ch, decodeActs(j.actions));
+      const got = level.items.filter((i) => i.spot === ch && sim.collected[i.id]).length;
+      if (sim.finished && !sim.falls && got === j.got) { row.spots.push(`${ch} ${got}/${j.of} (Goob ${j.goob})`); continue; }
+    }
+    let own;
+    for (const w of [256, 1024]) { own = solve(S, level, ch, { width: w, spot: ch, duck: ch === 'penguin' }); if (own.ok && own.spot >= Math.ceil(own.spotOf * 0.6)) break; }
+    const goob = solve(S, level, 'goob', { width: 256, spot: ch });
+    if (!own.ok || own.spot < Math.ceil(own.spotOf * 0.6) || !goob.ok || goob.spot > 0) {
+      row.fail = (row.fail ? row.fail + '; ' : '') + `${ch} spot: own ${own.ok ? own.spot : 'fail'}/${own.spotOf}, Goob ${goob.ok ? goob.spot : 'fail'}`; bad++; continue;
+    }
+    fs.writeFileSync(file, JSON.stringify({ level: row.name, char: ch, interval: INTERVAL, got: own.spot, of: own.spotOf, goob: goob.spot, time: +own.time.toFixed(2), actions: encode(own.actions) }) + '\n');
+    row.spots.push(`${ch} ${own.spot}/${own.spotOf} (Goob ${goob.spot})`);
+  }
+}
+
 function decodeActs(s) { const C = 'abcdefg', out = []; for (const m of s.matchAll(/([a-g])(\d*)/g)) { const n = m[2] ? +m[2] : 1; for (let k = 0; k < n; k++) out.push(C.indexOf(m[1])); } return out; }
 
 console.log('\n| Level | Title | Run-speed estimate | Bot finish time | Beam needed | Golds the bot reached | Notes |');
 console.log('| --- | --- | --- | --- | --- | --- | --- |');
 for (const r of rows) {
-  const notes = [...r.errors, r.fail ? 'BOT FAILED: ' + r.fail : '', r.warnings ? `${r.warnings} warnings` : '', r.cached ? 'saved path' : ''].filter(Boolean).join('; ');
+  const notes = [...r.errors, r.fail ? 'BOT FAILED: ' + r.fail : '', r.spots && r.spots.length ? 'spot: ' + r.spots.join(', ') : '', r.warnings ? `${r.warnings} warnings` : '', r.cached ? 'saved path' : ''].filter(Boolean).join('; ');
   console.log(`| ${r.name} | ${r.title} | ${r.est.toFixed(1)} s | ${r.time != null ? r.time.toFixed(1) + ' s' : '-'} | ${r.beam || '-'} | ${r.golds != null ? r.golds + '/3' : '-'} | ${notes} |`);
 }
 process.exit(bad ? 1 : 0);

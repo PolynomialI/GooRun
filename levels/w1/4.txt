@@ -32,6 +32,15 @@ run open x4
 run open x10
 !check col=1
 run open x6
+// a Fox's spot: a crumbling floor cut off from the walls; only a fast runner reaches its far end
+### ### ### ###  x6
+... ... ... ...
+!spot fox
+%.. ... ### ...  x12
+q.. ... ### ...  x8
+!endspot
+#.. ... ### ...  x4
+### ### ### ###  x8
 
 // patches with a solid lane between: the middle lane is safe, the golden drop is not
 %%% ### ### ###  x2

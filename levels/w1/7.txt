@@ -42,6 +42,15 @@ run ring
 run open x8
 !check col=1
 run open x6
+// a Bat's spot: a floor island five rows out; the second jump carries you
+### ### ### ###  x16
+.#. ... ### ...  x4
+... ... ### ...  x5
+!spot bat
+.o. ... ### ...  x4
+!endspot
+... ... ### ...  x5
+### ### ### ###  x8
 
 // movers on the walls
 ... mmm ... ...  x8
@@ -74,6 +83,17 @@ run ring
 run open x10
 !check col=1
 run open x6
+// a Puffer's spot: a floor island six rows out; everyone else takes the ceiling
+### ### ### ###  x16
+!speed 10.5
+.#. ... ### ...  x4
+... ... ### ...  x6
+!spot puffer
+.o. ... ### ...  x4
+!endspot
+... ... ### ...  x5
+!speed 9.5
+### ### ### ###  x8
 
 // a mover carries you past a hole to a golden drop
 mmm ... ... ...  x6

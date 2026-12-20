@@ -267,18 +267,34 @@ World 1 holds 344 drops in all, so the Frog (60 drops) unlocks during World 1 fo
 
 ## 8. Screens
 
-Text kept short (user preference and brief rule 4).
+Text kept short (user preference and brief rule 4): numbers, icons and blob names only. All screens are a DOM layer over the canvas (src/game/ui.js), sized from one unit `--s` = clamp(14 px, min(width/34, height/17), 30 px), so 640×360 and 1100×720 share one layout. Every screen works with the mouse, touch, and the keyboard (arrows move focus to the nearest button in that direction, Enter presses, Esc goes back).
 
-1. Loading (logo blob, progress bar) — under 1 s on desktop.
-2. Turn-your-phone-sideways (upright phones only).
-3. Home: Play, Blobs, Settings, Endless (locked until World 1 is done). Big blob preview idling.
-4. World map: 5 world tabs, level nodes on a dripping path, stars per node.
-5. Blob closet: the 8 blobs (locked ones as silhouettes with price), colours.
-6. In-game HUD: drops count, 3 golden-drop slots, pause button. Touch buttons on touch devices.
-7. Pause: Resume, Restart, Map, music/sound toggles.
-8. Results: stars, drops gained, Next / Retry / Map. Rewarded ad offer "double drops" (adapter).
-9. Settings: music, sound, quality (auto/low/high).
-10. Endless results: distance, best.
+1. Loading (logo blob, progress bar) — milestone 6 with the portal adapter.
+2. Turn-your-phone-sideways (upright phones only) — milestone 6 with touch.
+3. Home: title, a big Play button, closet and settings buttons, total drops and golden drops. Behind it a short menu level (levels/menu/1.txt) runs itself with the chosen blob, so the first screen already shows the game moving. Endless joins in milestone 5.
+4. World map: 5 world buttons (locked ones show a lock), 8 level buttons in a 4×2 grid with 3 golden-drop marks each. Changed from "nodes on a dripping path": a grid keeps 8 buttons at a tappable 2.5 units at 640×360, and the path would add scrolling for no play value.
+5. Blob closet: one blob at a time, close up, with a slow camera swing; arrows step through all 8. Locked blobs show as dark silhouettes with the price (drops, and the world that frees it); open ones show their colours (locked colours greyed) and a pick button.
+6. In-game HUD: drops, 3 golden-drop slots, pause button. Touch buttons on touch devices in milestone 6.
+7. Pause: Resume (big), Restart, Map, Settings; Skip appears after 10 falls on a level not yet cleared (F13). Changed from "music/sound toggles": the settings overlay opens from here instead, so sound lives in one place.
+8. Results: the 3 golden drops pop in one by one, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer comes with the adapter in milestone 6.
+9. Settings (an overlay over any screen): music and sound sliders, quality (low / auto / high = pixel-ratio cap 1 / 1.5 / 2), and erase progress (hold 1.5 s; a tap does nothing).
+10. Endless results: distance, best — milestone 5.
+
+### 8.1 Screens review log (milestone 4)
+
+Pass 1 (first shots at both sizes), weak points found and fixed:
+- Switching blobs in the closet drew an empty sky for one frame (the new scene was drawn before its camera was placed); now one frame is run before it is shown, and a newer press cancels an older one still loading.
+- The title sat over the blob and the Play button covered it; the title is now one line at the top and Play sits near the bottom, leaving the runner in view.
+- Icons inside buttons were 1 unit in a 4.6-unit button (Play looked like a dot); now 2.1 units in big buttons and 1.15 in round ones.
+- Settings over pause showed the pause panel through it; screens under the settings overlay now hide.
+- Map golden-drop marks were 0.55 units (hard to read at 640×360); now 0.72.
+
+Pass 2 (close-ups), weak points found and fixed:
+- Eyes and the frog's mouth had speckles of body colour: the shader compared an interpolated part number with `==`, which fails on some pixels. Part numbers, tile info and effect kinds are now `flat`.
+- The closet camera put the blob behind its own name at 640×360; the camera now aims 0.32 units below the blob, so it sits in the upper middle.
+- The title crowded the drop counters at 640×360; it is smaller on short screens (2.35 units).
+- A real bug the flow test found: the menus kept the save object from boot, so after "erase progress" (which makes a new save) they showed the old one, and the Next button on results could stay disabled. The UI now reads the save live.
+- Still weak: the closet backdrop is the menu level's tiles from close up, which is busy; a plain stage would read better (noted for milestone 6 polish).
 
 ## 9. Verification tools
 

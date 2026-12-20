@@ -549,6 +549,82 @@ test('Snail: jump, press again to zip to the ceiling, hold to cling, let go to d
   return `crossed 9 open floor rows on the ceiling; cling ${clingT.toFixed(2)} s at most`;
 });
 
+// ---------------------------------------------------------------- saves and progression
+function fakeStorage(opts = {}) {
+  const m = new Map();
+  return { m, getItem(k) { if (opts.throwGet) throw new Error('denied'); return m.has(k) ? m.get(k) : null; },
+    setItem(k, v) { if (opts.throwSet) throw new Error('quota'); m.set(k, String(v)); } };
+}
+const RUN = (o) => Object.assign({ finished: true, golds: [false, false, false], drops: 0, time: 50 }, o);
+
+test('saves: round trip, and every kind of corrupt data falls back safely', () => {
+  const st = fakeStorage(), store = S.makeStore(st);
+  const s = S.newSave(); S.recordRun(s, 'w1/1', RUN({ drops: 30, golds: [true, false, true] })); store.save(s);
+  const back = store.load();
+  assert(back.levels['w1/1'].drops === 30 && back.levels['w1/1'].golds[2] === true, 'round trip');
+  const bad = [null, '', '{', 'null', '[]', '{"v":2}', JSON.stringify({ v: 1, levels: 'x', blob: 5, settings: { music: 'loud', sfx: 9 }, falls: { 'w1/1': -3 } }),
+    JSON.stringify({ v: 1, levels: { 'w1/1': { done: 'yes', golds: 'abc', drops: 1e99, best: -5 }, __proto__: { polluted: 1 } }, blob: 'snail' })];
+  for (const t of bad) {
+    const fs2 = fakeStorage(); if (t !== null) fs2.m.set('goorun.save.v1', t);
+    const o = S.makeStore(fs2).load();
+    assert(o.v === 1 && typeof o.levels === 'object' && S.blobUnlocked(o, o.blob) && o.settings.music >= 0 && o.settings.music <= 1 && o.settings.sfx <= 1, 'bad input ' + t);
+    for (const k in o.levels) { const L = o.levels[k]; assert(L.drops >= 0 && L.drops <= 9999 && L.best >= 0 && Array.isArray(L.golds), 'level fields'); }
+    assert(!({}).polluted, 'no prototype pollution');
+  }
+  return `${bad.length} corrupt inputs handled`;
+});
+
+test('saves: a cut-off write keeps the other copy; storage that throws still plays (memory only)', () => {
+  const st = fakeStorage(), store = S.makeStore(st);
+  const s = S.newSave(); S.recordRun(s, 'w1/1', RUN({ drops: 12 })); store.save(s);
+  S.recordRun(s, 'w1/2', RUN({ drops: 20 })); store.save(s);
+  // corrupt whichever copy is newest: the other one loads
+  const a = JSON.parse(st.m.get('goorun.save.v1')), b = JSON.parse(st.m.get('goorun.save.v1.b'));
+  st.m.set(a.n >= b.n ? 'goorun.save.v1' : 'goorun.save.v1.b', '{"v":1,"levels":{"w1');
+  const o = store.load();
+  assert(o.levels['w1/1'] && o.levels['w1/1'].drops === 12, 'older copy survives');
+  const broken = S.makeStore(fakeStorage({ throwGet: true, throwSet: true }));
+  const s2 = broken.load(); S.recordRun(s2, 'w1/1', RUN({ drops: 5 })); broken.save(s2);
+  assert(broken.load().levels['w1/1'].drops === 5, 'memory fallback');
+});
+
+test('progress: drops count best-per-level (no farming); golds add up; levels open in order', () => {
+  const s = S.newSave();
+  S.recordRun(s, 'w1/1', RUN({ drops: 30, golds: [true, false, false] }));
+  S.recordRun(s, 'w1/1', RUN({ drops: 25, golds: [false, true, false] }));
+  S.recordRun(s, 'w1/1', RUN({ drops: 30 }));
+  assert(S.totalDrops(s) === 30, 'drops ' + S.totalDrops(s));
+  assert(S.goldCount(s) === 2, 'golds');
+  assert(S.levelUnlocked(s, 'w1/2') && !S.levelUnlocked(s, 'w1/3'), 'order');
+  const r = S.recordRun(s, 'w1/2', RUN({ finished: false, drops: 99 }));
+  assert(!S.levelCleared(s, 'w1/2') && S.totalDrops(s) === 30 && r.nextLevel === 'w1/3', 'an unfinished run counts nothing');
+});
+
+test('progress: blobs unlock by drops or by finishing their world; a stuck level can be skipped', () => {
+  const s = S.newSave();
+  assert(!S.blobUnlocked(s, 'frog'), 'frog locked');
+  let r = S.recordRun(s, 'w1/1', RUN({ drops: 40 }));
+  assert(r.newBlobs.length === 0, 'not yet');
+  r = S.recordRun(s, 'w1/2', RUN({ drops: 25 }));
+  assert(r.newBlobs.includes('frog') && S.blobUnlocked(s, 'frog'), 'frog at 65 drops');
+  // finishing world 2 frees the fox even with few drops
+  const t = S.newSave();
+  for (let n = 1; n <= 8; n++) S.recordRun(t, `w1/${n}`, RUN({ drops: 1 }));
+  assert(S.worldFinished(t, 1) && S.blobUnlocked(t, 'frog') && !S.blobUnlocked(t, 'fox'), 'frog by world 1');
+  for (let i = 0; i < S.SKIP_AFTER_FALLS; i++) S.recordFall(t, 'w2/1');
+  assert(S.canSkip(t, 'w2/1'), 'skip offered after falls');
+  S.recordSkip(t, 'w2/1');
+  for (let n = 2; n <= 8; n++) S.recordRun(t, `w2/${n}`, RUN({ drops: 1 }));
+  assert(S.worldFinished(t, 2) && S.blobUnlocked(t, 'fox'), 'skipped levels count for the world (F13)');
+  assert(t.levels['w2/1'].golds.every((g) => !g), 'but give no golds');
+  // colours: own colour, then one more per 40 drops above the threshold
+  const u = S.newSave(); S.recordRun(u, 'w1/1', RUN({ drops: 85 }));
+  assert(S.coloursUnlocked(u, 'goob') === 3 && S.coloursUnlocked(u, 'frog') === 1, 'colours');
+  // a locked blob saved as selected loads as Goob
+  const v = S.sanitizeSave(Object.assign(S.newSave(), { blob: 'snail' }));
+  assert(v.blob === 'goob', 'locked selection reset');
+});
+
 // ---------------------------------------------------------------- validator
 const vmsgs = (txt, strict) => S.validateLevel(level(txt), strict).errors.map((e) => e.msg).join(' | ');
 test('validator: a clean layout passes', () => {
@@ -587,6 +663,17 @@ test('validator: every dev layout parses and validates without errors (except mi
 const pathDir = path.join(ROOT, 'levels', 'paths');
 for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
   const j = JSON.parse(fs.readFileSync(path.join(pathDir, f), 'utf8'));
+  if (f.endsWith('.spot.json')) {
+    test(`ability spot: ${j.char} in ${j.level} collects its drops`, () => {
+      const lv = S.parseLevel(readLevel(`levels/${j.level}.txt`), j.level);
+      const sim = replay(S, lv, j.char, decode(j.actions));
+      const got = lv.items.filter((i) => i.spot === j.char && sim.collected[i.id]).length;
+      assert(sim.finished && sim.falls === 0, 'did not finish cleanly');
+      assert(got === j.got && got >= Math.ceil(j.of * 0.6), `got ${got}/${j.of}`);
+      return `${got}/${j.of} (the bot as Goob reached ${j.goob})`;
+    });
+    continue;
+  }
   test(`bot path replays to the finish: ${j.level} (${j.char})`, () => {
     const lv = S.parseLevel(readLevel(`levels/${j.level}.txt`), j.level);
     const sim = replay(S, lv, j.char, decode(j.actions));

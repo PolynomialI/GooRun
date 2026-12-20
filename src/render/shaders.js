@@ -208,7 +208,7 @@ out vec3 v_pos;
 out vec3 v_nrm;
 out vec2 v_uv;
 out float v_edge;
-out vec4 v_info;
+flat out vec4 v_info;
 out vec3 v_tN;
 out float v_w;
 out float v_state;                     // per-type animation state for the fragment shader
@@ -292,7 +292,7 @@ in vec3 v_pos;
 in vec3 v_nrm;
 in vec2 v_uv;
 in float v_edge;
-in vec4 v_info;
+flat in vec4 v_info;
 in vec3 v_tN;
 in float v_w;
 in float v_state;
@@ -490,7 +490,7 @@ uniform vec4 u_anim;                  // x: flap angle, y: puff (0..1), z: time,
 uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it)
 out vec3 v_pos;
 out vec3 v_nrm;
-out float v_part;
+flat out float v_part;
 out vec3 v_local;
 
 // Character parts that move on their own: wings flap, spikes pop out, arms wiggle.
@@ -568,7 +568,7 @@ void main() {
 const BLOB_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_pos;
 in vec3 v_nrm;
-in float v_part;
+flat in float v_part;
 in vec3 v_local;
 out vec4 o_col;
 uniform vec3 u_body, u_belly, u_featA, u_featB, u_glow;
@@ -625,7 +625,7 @@ uniform mat4 u_viewProj;
 uniform vec3 u_camRight, u_camUp;
 out vec2 v_uv;
 out vec4 v_col;
-out float v_kind;
+flat out float v_kind;
 out vec3 v_pos;
 void main() {
   vec3 right = u_camRight, up = u_camUp;
@@ -650,7 +650,7 @@ void main() {
 const FX_FS = GLSL_COMMON + GLSL_SKY + `
 in vec2 v_uv;
 in vec4 v_col;
-in float v_kind;
+flat in float v_kind;
 in vec3 v_pos;
 out vec4 o_col;
 void main() {

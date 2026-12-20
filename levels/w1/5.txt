@@ -25,6 +25,15 @@ A.B ### ### ###  x26
 run open x10
 !check col=1
 run open x6
+// a Penguin's spot: drops behind a row of chocolate blocks; slide under
+### ### ### ###  x16
+.#. ... ### ...  x3
+!spot penguin
+LLL ... ### ...
+.o. ... ### ...  x5
+!endspot
+... ... ### ...  x2
+### ### ### ###  x8
 
 // the floor beats, the right wall doesn't: take the steady way, or ride the beat for drops
 AoA ### ### ###  x6

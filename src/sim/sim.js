@@ -224,7 +224,11 @@ const _pt = { x: 0, y: 0 };
 function simStep(sim, input) {
   const dt = STEP, lv = sim.level, p = sim.p, ch = sim.char, P = sim.P;
   sim.t += dt; sim.steps++;
-  if (sim.finished) return;
+  if (sim.finished) {
+    // the game (not the bot) lets the blob glide on through the portal for the results screen
+    if (sim.runOut && !p.falling && sim.respawnTimer <= 0) { p.z = Math.min(p.z + p.vz * dt, (lv.rows - 1) * ROW_LEN); polyAt(P, lv, p.z, sim.t); updateWorldPos(sim); animStep(sim, dt, 0, 0); }
+    return;
+  }
 
   // respawn countdown after a fall
   if (sim.respawnTimer > 0) {
@@ -586,14 +590,16 @@ function checkItems(sim) {
       if (it.kind === ITEM.BAR || it.kind === ITEM.GATE) {
         if (p.stun > 0 || p.cling) continue;
         // only bars on the face we're standing on (same column frame orientation)
+        // a bar is a thin stick you can jump; a gate is a block filling its whole row (no slipping round it)
         const zc = (it.row + 0.5) * ROW_LEN;
-        if (Math.abs(p.z - zc) > 0.22 + r * 0.5) continue;
+        const half = it.kind === ITEM.GATE ? ROW_LEN / 2 : 0.22;
+        if (Math.abs(p.z - zc) > half + r * 0.5) continue;
         const sameFace = it.col === p.c || (P.k[Math.max(it.col, p.c) % P.C] === 0 && Math.abs(it.col - p.c) === 1 &&
           (it.col > p.c ? p.d > P.L[p.c] - r * 0.6 : p.d < r * 0.6));
         if (!sameFace) continue;
         const top = it.kind === ITEM.GATE ? 99 : 0.90;
         if (p.h < top && p.h + bodyH > 0.48) {
-          p.stun = TUNE.bumpStun; p.vz = -TUNE.bumpBack; p.z = zc - 0.22 - r * 0.5 - 0.01;
+          p.stun = TUNE.bumpStun; p.vz = -TUNE.bumpBack; p.z = zc - half - r * 0.5 - 0.01;
           emit(sim, EV.BUMP, it.id);
           sim.anim.jigZ.v += 6;
         }

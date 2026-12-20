@@ -4,17 +4,33 @@
 const GAME = {
   R: null, play: null, input: null, manual: false, last: 0, dprCap: 1.5,
   frameMs: new Float32Array(120), frameIdx: 0, jsMs: 0,
+  mode: 'boot', save: null, store: null, ui: null, level: null, resultsAt: 0, closetT: 0,
 };
+const MENU_LEVEL = 'menu/1';
 
+const LEVEL_CACHE = {};
 function levelText(name) {
   if (typeof LEVEL_TEXT !== 'undefined' && LEVEL_TEXT[name]) return Promise.resolve(LEVEL_TEXT[name]);
-  return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); });
+  // dev: fetch fresh for real levels (live editing), keep the menu level once loaded
+  if (LEVEL_CACHE[name]) return Promise.resolve(LEVEL_CACHE[name]);
+  return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); })
+    .then((t) => { if (name === MENU_LEVEL) LEVEL_CACHE[name] = t; return t; });
+}
+// Which real levels exist in this build (dev: the worlds whose files are in the repo)
+function hasLevel(name) {
+  if (typeof LEVEL_TEXT !== 'undefined') return !!LEVEL_TEXT[name];
+  return /^w1\/[1-8]$/.test(name);
 }
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
+  const q = GAME.save ? GAME.save.settings.quality : 'auto';
+  GAME.dprCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
   const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap);
   rendererResize(GAME.R, w, h, dpr);
+  // UI scale: one unit for every screen, from the short side (640x360 phones up to big desktops)
+  const s = Math.max(14, Math.min(30, Math.min(w / 34, h / 17)));
+  document.documentElement.style.setProperty('--s', s + 'px');
 }
 
 function frame(now) {
@@ -23,36 +39,202 @@ function frame(now) {
   const dt = GAME.last ? Math.min((now - GAME.last) / 1000, 0.1) : 1 / 60;
   GAME.last = now;
   const t0 = performance.now();
-  if (GAME.play) {
-    playFrame(GAME.play, dt, GAME.input.read());
-    playRender(GAME.play);
-  }
+  tick(dt);
+  if (GAME.play) playRender(GAME.play);
   GAME.jsMs = performance.now() - t0;
   GAME.frameMs[GAME.frameIdx++ % GAME.frameMs.length] = dt * 1000;
 }
 
-async function startLevel(name, charName) {
+// One frame of game logic for the current mode (also used by the test hooks).
+function tick(dt, inputOverride) {
+  const P = GAME.play;
+  if (!P) return;
+  if (GAME.mode === 'play') {
+    playFrame(P, dt, inputOverride || GAME.input.read());
+    GAME.ui.hud(P.sim);
+    if (P.sim.finished && GAME.resultsAt && performance.now() >= GAME.resultsAt) showResults();
+  } else if (GAME.mode === 'closet') {
+    GAME.closetT += dt;
+    closetCam(P);
+    playFrame(P, dt, null);
+  } else {
+    // home and map: the menu level runs itself behind the buttons, and starts over at its end
+    playFrame(P, dt, inputOverride || autoPilot(P.sim));
+    if (P.sim.finished && !GAME.menuReset) { GAME.menuReset = true; makeLevelPlay(MENU_LEVEL, GAME.save.blob).then((Q) => { if (GAME.play === P) GAME.play = Q; GAME.menuReset = false; }); }
+  }
+}
+
+// The closet camera swings slowly in front of the blob, aimed a little below it so the blob
+// sits in the upper middle of the screen, clear of the name and colour buttons.
+function closetCam(P) {
+  const a = Math.sin(GAME.closetT * 0.6) * 0.6;
+  P.camOverride = [Math.sin(a) * 3.4, 0.55, Math.cos(a) * 3.4, 38, -0.32];
+}
+
+function blobLook(blob, colour) {
+  const base = BLOB_LOOKS[blob] || BLOB_LOOKS.goob;
+  if (!colour) return base;
+  const c = BLOB_COLOURS[blob][colour - 1];
+  const body = hex(c[0]);
+  return Object.assign({}, base, { body, belly: hex(c[1]), glow: body.map((x) => x * 0.8) });
+}
+
+async function makeLevelPlay(name, blob) {
   const text = await levelText(name);
   const level = parseLevel(text, name);
-  GAME.play = makePlay(GAME.R, level, charName || 'goob');
-  return GAME.play;
+  const P = makePlay(GAME.R, level, blob);
+  P.look = blobLook(blob, GAME.save ? GAME.save.colours[blob] || 0 : 0);
+  return P;
 }
+
+async function startLevel(name, charName) {
+  const blob = charName || (GAME.save ? GAME.save.blob : 'goob');
+  const P = await makeLevelPlay(name, blob);
+  GAME.play = P; GAME.level = P.level; GAME.mode = 'play'; GAME.resultsAt = 0;
+  P.sim.runOut = true;
+  P.onEvent = (e) => {
+    if (e.type === EV.FALL && GAME.save) recordFall(GAME.save, name);
+    if (e.type === EV.FINISH) GAME.resultsAt = performance.now() + 1200;
+  };
+  if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  return P;
+}
+
+function goldsOf(sim) {
+  const golds = sim.level.items.filter((it) => it.kind === ITEM.GOLD);
+  return [0, 1, 2].map((i) => !!(golds[i] && sim.collected[golds[i].id]));
+}
+
+function showResults() {
+  const P = GAME.play, sim = P.sim;
+  GAME.resultsAt = 0;
+  const rec = recordRun(GAME.save, P.level.name, { finished: true, golds: goldsOf(sim), drops: sim.drops, time: sim.finishTime });
+  persist();
+  GAME.mode = 'results';
+  P.paused = true; P.idle = true;
+  GAME.ui.results(sim, rec, P.level);
+}
+
+function persist() { if (GAME.store && GAME.save) GAME.store.save(GAME.save); }
+
+async function goMenu(mode) {
+  if (!GAME.play || GAME.play.level.name !== MENU_LEVEL || GAME.play.charName !== GAME.save.blob) {
+    GAME.play = await makeLevelPlay(MENU_LEVEL, GAME.save.blob);
+  }
+  GAME.play.paused = false; GAME.play.idle = false; GAME.play.camOverride = null;
+  GAME.mode = mode;
+  GAME.ui.show(mode);
+}
+
+const GAMEAPI = {
+  goHome: () => goMenu('home'),
+  goMap: () => { GAME.ui.mapWorld = GAME.level && /^w(\d)/.test(GAME.level.name) ? +GAME.level.name[1] : GAME.ui.mapWorld; return goMenu('map'); },
+  async goCloset() {
+    GAME.ui.closetIx = Math.max(0, CHAR_ORDER.indexOf(GAME.save.blob));
+    await GAMEAPI.closetShow(GAME.save.blob);
+    GAME.mode = 'closet'; GAME.ui.show('closet');
+  },
+  async closetShow(blob) {
+    const token = GAME.closetToken = (GAME.closetToken || 0) + 1;
+    const P = await makeLevelPlay(MENU_LEVEL, blob);
+    if (token !== GAME.closetToken) return; // a later press won
+    P.paused = true; P.idle = true;
+    if (!blobUnlocked(GAME.save, blob)) P.look = Object.assign({}, P.look, { body: [0.18, 0.12, 0.22], belly: [0.3, 0.22, 0.34], featA: [0.16, 0.1, 0.2], featB: [0.2, 0.14, 0.24], glow: [0.1, 0.06, 0.14] });
+    // one frame now, so the camera and blob are placed before the first draw
+    closetCam(P);
+    playFrame(P, 1 / 60, null);
+    GAME.play = P;
+  },
+  startLevel: (name) => startLevel(name),
+  restart: () => startLevel(GAME.level.name),
+  nextLevel: () => { const i = LEVEL_ORDER.indexOf(GAME.level.name); if (i >= 0 && i + 1 < LEVEL_ORDER.length) startLevel(LEVEL_ORDER[i + 1]); },
+  pause(on) {
+    if (GAME.mode !== 'play' && GAME.mode !== 'pause') return;
+    GAME.play.paused = on; GAME.mode = on ? 'pause' : 'play';
+    GAME.input.clear();
+    GAME.ui.show(on ? 'pause' : 'hud');
+    if (on) persist();
+  },
+  skipLevel() {
+    recordSkip(GAME.save, GAME.level.name); persist();
+    GAMEAPI.nextLevel();
+  },
+  mapPreview() {},
+  applySettings() { resize(); if (GAME.audio) GAME.audio.setVolumes(GAME.save.settings); },
+  persist,
+  eraseProgress() { const keep = GAME.save.settings; GAME.save = newSave(); GAME.save.settings = keep; persist(); GAMEAPI.goHome(); },
+  hasLevel,
+  goldsOf,
+};
 
 async function boot() {
   const canvas = document.getElementById('c');
   GAME.R = makeRenderer(canvas);
   if (!GAME.R) { document.body.classList.add('nogl'); return; }
+  GAME.store = makeStore();
+  GAME.save = GAME.store.load();
   GAME.input = makeInput(window);
-  GAME.input.onPause = () => { if (GAME.play) GAME.play.paused = !GAME.play.paused; };
   window.addEventListener('resize', resize);
   resize();
+  Object.assign(GAME, GAMEAPI);
+  // live getters (Object.assign would copy today's values, and erasing progress makes a new save object)
+  Object.defineProperty(GAMEAPI, 'save', { get: () => GAME.save });
+  Object.defineProperty(GAMEAPI, 'level', { get: () => GAME.level });
+  GAME.ui = makeUI(GAMEAPI);
+  GAME.input.onPause = () => {
+    if (GAME.ui.screens.settings.classList.contains('on')) GAME.ui.hideSettings();
+    else if (GAME.mode === 'play') GAMEAPI.pause(true);
+    else if (GAME.mode === 'pause') GAMEAPI.pause(false);
+    else if (GAME.mode === 'map' || GAME.mode === 'closet') GAMEAPI.goHome();
+  };
+  // pause when the tab or window loses focus
+  const autoPause = () => { if (GAME.mode === 'play') GAMEAPI.pause(true); };
+  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  menuKeys();
   const q = new URLSearchParams(location.search);
-  await startLevel(q.get('level') || 'dev/feel', q.get('char') || 'goob');
-  if (q.has("manual")) GAME.manual = true;
+  if (q.has('level')) {
+    // dev and test entry: straight into a level, optionally as another blob
+    if (q.get('char')) GAME.save.blob = q.get('char');
+    await startLevel(q.get('level'), q.get('char') || 'goob');
+    if (q.has('nohud')) GAME.ui.show(null);
+  } else if (q.get('screen') === 'map') await GAMEAPI.goMap();
+  else if (q.get('screen') === 'closet') await GAMEAPI.goCloset();
+  else await GAMEAPI.goHome();
+  if (q.has('manual')) GAME.manual = true;
   devPanelInit();
   devLiveInit();
   requestAnimationFrame(frame);
   window.__goo.ready = true;
+}
+
+// Arrow keys and Enter move round the buttons of menus (not while playing).
+function menuKeys() {
+  window.addEventListener('keydown', (e) => {
+    if (GAME.mode === 'play') return;
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+    const d = dirs[e.code];
+    if (!d) return;
+    e.preventDefault();
+    const layer = GAME.ui.screens.settings.classList.contains('on') ? GAME.ui.screens.settings : GAME.ui.screens[GAME.ui.cur];
+    if (!layer) return;
+    const btns = [...layer.querySelectorAll('button:not([disabled]), input')].filter((b) => b.offsetParent !== null);
+    if (!btns.length) return;
+    const cur = document.activeElement && btns.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { btns[0].focus(); return; }
+    if (cur.tagName === 'INPUT' && d[0]) return; // sliders take left/right
+    const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    let best = null, bestS = 1e9;
+    for (const b of btns) {
+      if (b === cur) continue;
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+      const along = x * d[0] + y * d[1], across = Math.abs(x * d[1] - y * d[0]);
+      if (along <= 4) continue;
+      const sc = along + across * 2;
+      if (sc < bestS) { bestS = sc; best = b; }
+    }
+    if (best) best.focus();
+  });
 }
 
 // Test hooks (used by tools/shoot.mjs). Harmless in the shipped game.
@@ -66,7 +248,7 @@ window.__goo = {
     const t0 = performance.now();
     for (let i = 0; i < n; i++) {
       const inp = input === 'auto' ? autoPilot(GAME.play.sim) : input === 'path' ? pathPilot : typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
-      playFrame(GAME.play, 1 / 60, inp);
+      tick(1 / 60, inp);
     }
     const t1 = performance.now();
     return { simMs: t1 - t0 };
@@ -100,6 +282,9 @@ window.__goo = {
   debug() { const P = GAME.play; return { blob: P.blobView, cam: { eye: Array.from(P.cam.eye), target: Array.from(P.cam.target), up: Array.from(P.cam.up), fov: P.cam.fov }, fx: GAME.R.fx.parts.filter((p) => p.life > 0).length }; },
   tune(k, v) { if (k in TUNE) TUNE[k] = v; else if (k in CAM) CAM[k] = v; return [TUNE[k], CAM[k]]; },
   start: startLevel,
+  mode() { return GAME.mode; },
+  ui(fn) { return fn(GAME); },
+  go(screen) { return screen === 'map' ? GAMEAPI.goMap() : screen === 'closet' ? GAMEAPI.goCloset() : GAMEAPI.goHome(); },
   set(obj) { Object.assign(GAME.play.sim.p, obj); },
 };
 

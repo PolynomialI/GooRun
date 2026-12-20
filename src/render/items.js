@@ -14,7 +14,7 @@ uniform float u_time;
 out vec3 v_pos;
 out vec3 v_nrm;
 out vec3 v_local;
-out float v_part;
+flat out float v_part;
 void main() {
   vec3 p = a_pos, n = a_nrm;
   float ang = a_ix.x + u_time * a_ix.y;
@@ -38,7 +38,7 @@ const ITEM_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_pos;
 in vec3 v_nrm;
 in vec3 v_local;
-in float v_part;
+flat in float v_part;
 out vec4 o_col;
 uniform int u_kind;
 uniform float u_time;
@@ -84,7 +84,10 @@ void main() {
     if (v_part < 0.5) {
       // light "duck" chevrons pointing down on the slab face
       float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.x) * 1.6);
-      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35);
+      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35) * step(0.6, abs(v_local.z));
+      // chocolate squares on the top and sides
+      vec2 sq = fract(vec2(v_local.x * 2.2, v_local.z * 2.2));
+      base *= 0.9 + 0.12 * step(0.08, min(sq.x, sq.y));
       base = mix(base, vec3(1.0, 0.82, 0.6), mark * 0.8);
     }
     col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.35 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
@@ -109,10 +112,9 @@ function buildItemMesh(kind) {
       mb.cylinder([0.44, 0.0, 0], [0.44, 0.69, 0], 0.07, 1, 10);
       break;
     case ITEM.GATE:
-      // blocks everything taller than a sliding blob: slab from 0.52 up, posts down to the floor
-      mb.box([0, 1.0, 0], [0.47, 0.46, 0.1], 0);
-      mb.cylinder([-0.44, 0.0, 0], [-0.44, 1.5, 0], 0.075, 1, 10);
-      mb.cylinder([0.44, 0.0, 0], [0.44, 1.5, 0], 0.075, 1, 10);
+      // a chocolate block filling the row above a low slot: only a sliding blob fits under
+      mb.box([0, 1.02, 0], [0.47, 0.48, 0.74], 0);
+      for (const sx of [-0.44, 0.44]) for (const sz of [-0.66, 0.66]) mb.cylinder([sx, 0.0, sz], [sx, 0.6, sz], 0.075, 1, 10);
       break;
   }
   return mb.build();

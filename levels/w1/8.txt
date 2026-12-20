@@ -72,6 +72,13 @@ run open x10
 run open x6
 !check col=1
 run open x6
+// a Snail's spot: drops on a strip of ceiling with nothing leading up to it
+### ### ### ###  x4
+#.. ... ... ...  x8
+!spot snail
+#.. ... ..o ...  x10
+!endspot
+### ### ### ###  x8
 
 // bend into a hexagon, fork on its upper walls
 !morph hex 8

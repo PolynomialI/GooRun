@@ -1,0 +1,32 @@
+// The level that runs itself behind the menus: calm, scenic, hops only.
+title  Menu
+speed  8.5
+sky    time=0.55 clouds=0.45
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern bridge
+### ... ... ...
+
+run open x30
+... ... ... ...
+run open x20
+run bridge x30
+#o# ... ... ...  x6
+### ... ... ...  x10
+... ... ... ...  x2
+### ... ... ...  x16
+run open x24
+#^# ### ### ###
+... ... ... ...  x3
+run open x20
+### .#. ... .#.  x30
+run open x10
+... ... ... ...
+run open x16
+run bridge x40
+!finish
+run bridge x10

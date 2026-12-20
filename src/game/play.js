@@ -65,7 +65,8 @@ function playFrame(P, dt, input) {
   let alpha = 1;
   // input may be a function of the sim, read every fixed step (used to replay recorded bot paths exactly)
   if (!P.paused) alpha = runFixed(P.loop, dt, () => playStep(P, typeof input === 'function' ? input(P.sim) : input));
-  playVisuals(P, P.paused ? 0 : dt, alpha);
+  // idle: the sim is held but the blob still breathes and blinks (closet, results)
+  playVisuals(P, P.paused && !P.idle ? 0 : dt, alpha);
 }
 
 const _blob = { body: null };
@@ -156,7 +157,8 @@ function playRender(P) {
     const b = P.blobView, o = P.camOverride, c = P.cam;
     const cx = b.ox + b.ux * 0.42, cy = b.oy + b.uy * 0.42, cz = b.oz;
     c.eye[0] = cx + b.rx * o[0] + b.ux * o[1]; c.eye[1] = cy + b.ry * o[0] + b.uy * o[1]; c.eye[2] = cz + o[2];
-    c.target[0] = cx; c.target[1] = cy; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
+    const lo = o[4] || 0; // aim above (+) or below (-) the blob's middle
+    c.target[0] = cx + b.ux * lo; c.target[1] = cy + b.uy * lo; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
   }
   if (P.camFree) {
     const o = P.camFree, c = P.cam, z = P.view.z;

@@ -1,0 +1,83 @@
+// Ability spots test bed: each block has drops that need one blob's ability (a few may share).
+// Where the floor ends in open sky, everyone else's way on is the ceiling, out of reach of the floor island.
+title  Spots
+speed  10
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern sky
+... ... ### ...
+
+run open x10
+
+// frog: drops high over the floor
+!spot frog
+#h# ### ### ###  x6
+!endspot
+run open x10
+
+// fox: a crumble floor cut off from the walls; the drops sit past where Goob's floor gives way
+run open x6
+... ... ... ...
+!spot fox
+%.. ... ### ...  x12
+q.. ... ### ...  x8
+!endspot
+#.. ... ### ...  x4
+run open x10
+
+// puffer: a floor island six rows past the edge (floats further than anyone)
+run open x16
+!speed 10.5
+.#. ... ### ...  x4
+run sky x6
+!spot puffer
+.o. ... ### ...  x4
+!endspot
+run sky x5
+!speed 10
+run open x10
+
+// octopus: an island four rows out at a slower speed (jump falls short, the grab makes it)
+run open x16
+!speed 8.5
+.#. ... ### ...  x4
+run sky x4
+!spot octopus
+.o. ... ### ...  x4
+!endspot
+run sky x4
+!speed 10
+run open x10
+
+// penguin: drops behind a chocolate block, in a lane with open sky either side
+run open x16
+.#. ... ### ...  x3
+!spot penguin
+LLL ... ### ...
+.o. ... ### ...  x5
+!endspot
+run sky x2
+run open x10
+
+// bat: a floor island five rows out (the second jump carries you)
+run open x16
+.#. ... ### ...  x4
+run sky x5
+!spot bat
+.o. ... ### ...  x4
+!endspot
+run sky x5
+run open x10
+
+// snail: drops on a strip of ceiling with nothing leading to it
+#.. ... ... ...  x8
+!spot snail
+#.. ... ..o ...  x10
+!endspot
+run open x10
+!finish
+run open x10

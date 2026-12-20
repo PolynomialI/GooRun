@@ -43,6 +43,8 @@ export function solve(S, level, char, opts = {}) {
   const allowed = opts.duck ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5];
   const maxIter = opts.maxIter || 6000;
   const sim = S.createSim(level, char, { events: false });
+  const spotIds = opts.spot ? level.items.filter((it) => it.spot === opts.spot && it.kind !== S.ITEM.BAR && it.kind !== S.ITEM.GATE).map((it) => it.id) : [];
+  const spotCount = () => { let n = 0; for (const id of spotIds) n += sim.collected[id]; return n; };
   let beam = [{ s: S.simSave(sim), acts: null, score: 0, z: sim.p.z, c: sim.p.c }];
   const goldBonus = 6; // metres of progress a golden drop is worth when searching for golds
   for (let it = 0; it < maxIter; it++) {
@@ -62,11 +64,11 @@ export function solve(S, level, char, opts = {}) {
         const acts = { a, prev: node.acts };
         if (sim.finished) {
           const list = []; for (let n = acts; n; n = n.prev) list.push(n.a); list.reverse();
-          return { ok: true, actions: list, time: sim.finishTime, golds: sim.golds, drops: sim.drops, iters: it };
+          return { ok: true, actions: list, time: sim.finishTime, golds: sim.golds, drops: sim.drops, iters: it, spot: spotIds.length ? spotCount() : 0, spotOf: spotIds.length };
         }
-        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + footing(S, sim) - cost;
+        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + footing(S, sim) - cost + (spotIds.length ? spotCount() * 8 : 0);
         // diversity: one state per coarse cell
-        const key = `${Math.round(p.z * 2)}|${p.c}|${Math.round(p.d * 5)}|${Math.round(p.h * 4)}|${p.grounded ? 1 : 0}|${Math.round(p.vh)}|${Math.round(p.vl / 2)}|${p.jumpHeld ? 1 : 0}|${wantGolds ? sim.golds : 0}`;
+        const key = `${Math.round(p.z * 2)}|${p.c}|${Math.round(p.d * 5)}|${Math.round(p.h * 4)}|${p.grounded ? 1 : 0}|${Math.round(p.vh)}|${Math.round(p.vl / 2)}|${p.jumpHeld ? 1 : 0}|${wantGolds ? sim.golds : 0}|${spotIds.length ? spotCount() : 0}`;
         const prev = seen.get(key);
         if (prev && prev.score >= score) continue;
         const entry = { s: S.simSave(sim), acts, score, z: p.z, c: p.c, g: p.grounded ? 1 : 0, cost };
