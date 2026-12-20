@@ -1,5 +1,5 @@
 // Every blob: front close-up, three-quarter view, and the chase camera.
-const CHARS = ['goob', 'frog', 'fox', 'puffer', 'octopus', 'penguin', 'bat', 'snail'];
+const CHARS = (process.env.CHARS || 'goob,frog,fox,puffer,octopus,penguin,bat,snail').split(',');
 export default {
   sizes: [[1100, 720]],
   query: 'level=dev/m1shots',
@@ -14,6 +14,11 @@ export default {
       await A.eval(() => window.__goo.camOverride(null));
       await A.adv(1 / 60, null);
       await A.shot(`blob_${ch}_chase`);
+      // mid-leap, side view: arms up, legs apart
+      await A.adv(0.22, { steer: 0, jump: true, duck: false });
+      await A.eval(() => window.__goo.camOverride([-2.6, 0.3, 0.6, 40]));
+      await A.shot(`blob_${ch}_air`);
+      await A.eval(() => window.__goo.camOverride(null));
     }
   },
 };

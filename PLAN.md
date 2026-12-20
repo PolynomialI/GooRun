@@ -419,6 +419,9 @@ Evidence goes in brackets after each item when ticked.
 
 ## 11. Milestone 6 notes
 
+### 11.0 Chubby blobs (owner's request, Dec 20)
+The owner asked for a chubby body with chubby arms and legs. Every blob's round body is now drawn 0.74–0.86 of its old size and 0.24 higher, standing on two thick legs with round feet (bottom still at the physics contact point, so nothing about play changes). Goob, Frog, Fox, Puffer and the Snail also get chubby arms with round hands; the Bat's wings and the Penguin's flippers are its arms; the Octopus keeps its eight arms as legs and the Snail keeps its gliding foot. Limbs are four extra shader parts that swing about hip and shoulder joints: on the ground the legs run in step with distance (one cycle per 2.2 units) and the arms swing against them; in the air the blob leaps with arms thrown up; falling into the void it flails; poses blend over about 0.1 s. Goob also got a small smile. Shots: `node tools/shoot.mjs closet8` (all 8 on the closet stage), `gait` (run and jump strip), `blobs`.
+
 ### 11.1 Sound
 All sound is made in code with WebAudio (no files): a short synth voice per effect (land, pad boing, checkpoint, golden drop, fall, finish, menu tap) and a looping tune per world (menu plus Worlds 1–5) from a look-ahead scheduler, with a small reverb. Golden drops chime; plain drops are silent (the brief's sound list names landing, pads, checkpoints, falls and the finish). Volumes are the squared slider values. Muting has reasons (ad, hidden tab); while any holds, master gain goes to 0, and for ads and hidden tabs the audio context is suspended too. I cannot listen to the result; levels were measured offline and the spectrogram looked as expected.
 

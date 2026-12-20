@@ -52,6 +52,8 @@ export async function openGame(browser, base, { w = 1100, h = 720, query = '', f
   await page.goto(`${base}/${file}?manual&${query}`);
   try {
     await page.waitForFunction(() => window.__goo && window.__goo.ready, null, { timeout: 60000 });
+    // the loading screen fades out after the first frame; shots wait until it is gone
+    await page.waitForFunction(() => !document.getElementById('load') || document.body.classList.contains('nogl'), null, { timeout: 60000 });
   } catch (e) {
     throw new Error('game did not start: ' + page.__errors.join(' | ').slice(0, 3000));
   }

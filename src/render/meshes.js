@@ -218,6 +218,32 @@ function makeMeshBuilder() {
       void base;
       return this;
     },
+    // a smooth pill (capsule) from a to b with end radii ra and rb: a sphere split at its equator,
+    // the lower half placed at a and the upper half at b
+    pill(a, b, ra, rb, part, sub) {
+      const ico = icosphere(sub == null ? 2 : sub);
+      const base = data.length / 7;
+      const d = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      const t1 = norm3(cross3(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), t2 = cross3(d, t1);
+      for (const [x, y, z] of ico.pos) {
+        const top = y > 0, c = top ? b : a, r = top ? rb : ra;
+        // local sphere axes: y along the limb, x and z across it
+        const nx = t1[0] * x + d[0] * y + t2[0] * z, ny = t1[1] * x + d[1] * y + t2[1] * z, nz = t1[2] * x + d[2] * y + t2[2] * z;
+        data.push(c[0] + nx * r, c[1] + ny * r, c[2] + nz * r, nx, ny, nz, part);
+      }
+      for (const [p, q, s] of ico.tris) index.push(base + p, base + q, base + s);
+      return this;
+    },
+    // scale (per axis) and move every vertex added since `from` (body and features before the limbs)
+    reshape(from, s, off) {
+      for (let i = from * 7; i < data.length; i += 7) {
+        data[i] = data[i] * s[0] + off[0]; data[i + 1] = data[i + 1] * s[1] + off[1]; data[i + 2] = data[i + 2] * s[2] + off[2];
+        // normals of a non-uniform scale: divide by the scale, renormalise
+        const nx = data[i + 3] / s[0], ny = data[i + 4] / s[1], nz = data[i + 5] / s[2], l = Math.hypot(nx, ny, nz) || 1;
+        data[i + 3] = nx / l; data[i + 4] = ny / l; data[i + 5] = nz / l;
+      }
+      return this;
+    },
     build() { return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(index) : new Uint16Array(index) }; },
   };
 }
@@ -301,7 +327,6 @@ function buildBlobMesh(charName) {
       mb.cone([0, 0.34, 0.84], [0, -0.2, 1], 0.42, 0.2, 4, 12);                     // beak
       for (const sx of [-1, 1]) {
         mb.ellipsoid([sx * 0.95, -0.05, -0.05], [0.13, 0.5, 0.32], 6, 2);          // flippers
-        mb.ellipsoid([sx * 0.35, -0.96, 0.35], [0.24, 0.08, 0.3], 4, 1);            // feet
       }
       break;
     }
@@ -327,11 +352,44 @@ function buildBlobMesh(charName) {
     }
     default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
       mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
-      addEyes(mb);
+      addEyes(mb, { size: 0.31, lift: 0.85 });
+      // a small smile under the eyes: beads along a curve on the body's surface
+      for (let i = -9; i <= 9; i++) {
+        const x = i * 0.021, d = norm3([x, 0.2 + 1.5 * x * x, 0.95]);
+        mb.ellipsoid([d[0] * 0.995, d[1] * 0.995, d[2] * 0.995], [0.03, 0.026, 0.025], 5, 1);
+      }
       mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
   }
   void n3;
+  // Chubby arms and legs (owner's request, Dec 20). The round body shrinks and sits higher so stubby
+  // legs carry it, and the feet still touch the ground at y = -1 (the physics contact point).
+  // Octopus walks on its own arms and the snail glides on its foot, so they keep their shapes;
+  // the bat's wings and the penguin's flippers are its arms.
+  const L = BLOB_LIMBS[charName] || BLOB_LIMBS.goob;
+  if (L.reshape) {
+    mb.reshape(0, BODY_SCALE, [0, BODY_LIFT, 0]);
+    mb.eyeY = mb.eyeY * BODY_SCALE[1] + BODY_LIFT;
+  }
+  if (L.legs) for (const sx of [-1, 1]) {
+    // thigh-to-ankle pill, fat at the hip; a round foot that pokes forward
+    mb.pill([sx * 0.33, -0.78, 0.02], [sx * 0.3, -0.36, 0.0], 0.21, 0.25, 10, 2);
+    mb.ellipsoid([sx * 0.35, -0.87, 0.12], [0.23, 0.14, 0.29], 12, 2);
+  }
+  if (L.arms) for (const sx of [-1, 1]) {
+    // shoulder-to-wrist pill hanging a little out from the body; a round hand
+    mb.pill([sx * 0.68, 0.1, 0.02], [sx * 0.97, -0.26, 0.08], 0.21, 0.17, 11, 2);
+    mb.ellipsoid([sx * 1.02, -0.36, 0.1], [0.19, 0.18, 0.18], 13, 2);
+  }
   const out = mb.build();
   out.eyeY = mb.eyeY;
+  out.reshaped = !!L.reshape;
   return out;
 }
+// The round body is drawn this much smaller and this much higher when the blob has legs.
+const BODY_SCALE = [0.86, 0.74, 0.84], BODY_LIFT = 0.24;
+const BLOB_LIMBS = {
+  goob: { reshape: true, legs: true, arms: true }, frog: { reshape: true, legs: true, arms: true },
+  fox: { reshape: true, legs: true, arms: true }, puffer: { reshape: true, legs: true, arms: true },
+  penguin: { reshape: true, legs: true, arms: false }, bat: { reshape: true, legs: true, arms: false },
+  octopus: { reshape: false, legs: false, arms: false }, snail: { reshape: false, legs: false, arms: true },
+};

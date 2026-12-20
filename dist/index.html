@@ -1941,32 +1941,54 @@ uniform vec4 u_stretch;               // xyz: local stretch dir, w: stretch fact
 uniform vec4 u_wobble;                // x: time, y: amplitude, z: landing splat (0..1), w: blink
 uniform vec2 u_look;
 uniform vec4 u_anim;                  // x: flap angle, y: puff (0..1), z: time, w: arm curl
-uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it)
+uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it), y: body centre height
+uniform vec4 u_limbs;                 // fore/aft swing (rad, + forward): left leg, right leg, left arm, right arm
+uniform vec4 u_limbs2;                // x: arms raised outward (rad), y: legs spread outward (rad)
 out vec3 v_pos;
 out vec3 v_nrm;
 flat out float v_part;
 out vec3 v_local;
 
-// Character parts that move on their own: wings flap, spikes pop out, arms wiggle.
+// Swing a limb about its joint: fore/aft (around x), then out to the side (around z).
+vec3 limb(vec3 p, vec3 pivot, float fore, float side) {
+  vec3 q = p - pivot;
+  float c = cos(-fore), s = sin(-fore);
+  q.yz = vec2(q.y * c - q.z * s, q.y * s + q.z * c);
+  c = cos(side); s = sin(side);
+  q.xy = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  return pivot + q;
+}
+
+// Character parts that move on their own: legs and arms swing, wings flap, spikes pop out, arms wiggle.
 vec3 partMove(vec3 p, float part) {
+  float cy = u_anim2.y; // body centre (0, or raised when the blob has legs)
+  if (part >= 10.0) {
+    float sx = sign(p.x);
+    bool left = sx < 0.0;
+    if (part == 10.0 || part == 12.0) return limb(p, vec3(sx * 0.3, -0.38, 0.0), left ? u_limbs.x : u_limbs.y, sx * u_limbs2.y);
+    return limb(p, vec3(sx * 0.68, 0.1, 0.02), left ? u_limbs.z : u_limbs.w, sx * u_limbs2.x);
+  }
   if (part == 6.0) {
     // rotate about a hinge at the body's side, around the forward axis
     float sx = sign(p.x);
-    vec2 hinge = vec2(sx * 0.7, 0.1);
+    vec2 hinge = vec2(sx * 0.7, 0.1 + cy);
     float a = sx * u_anim.x;
     vec2 q = p.xy - hinge;
     p.xy = hinge + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
   } else if (part == 7.0) {
-    float L = length(p);
-    p = p / L * (1.0 + (L - 1.0) * (0.35 + 0.9 * u_anim.y));
+    vec3 c3 = vec3(0.0, cy, 0.0);
+    float L = length(p - c3);
+    float R0 = cy > 0.0 ? 0.82 : 1.0; // body radius the spikes grow from
+    p = c3 + (p - c3) / L * (R0 + (L - R0) * (0.35 + 0.9 * u_anim.y));
   } else if (part == 8.0) {
     float a = atan(p.z, p.x);
     float k = clamp(-p.y - 0.55, 0.0, 1.0);
     p.xz += vec2(cos(a), sin(a)) * k * (0.12 * sin(u_anim.z * 7.0 + a * 3.0) + 0.25 * u_anim.w);
     p.y += k * 0.2 * u_anim.w;
   }
-  // puffed up: the whole blob swells
-  return p * (1.0 + 0.22 * u_anim.y);
+  // puffed up: the body swells about its centre (legs and arms stay put)
+  vec3 c3 = vec3(0.0, cy, 0.0);
+  return c3 + (p - c3) * (1.0 + 0.22 * u_anim.y);
 }
 
 vec3 deform(vec3 p) {
@@ -2014,7 +2036,8 @@ void main() {
   v_pos = wp;
   v_nrm = u_right * n.x + u_up * n.y + u_fwd * n.z;
   v_part = a_part;
-  v_local = a_pos;
+  // the belly and shell patterns are laid out on the unscaled round body
+  v_local = u_anim2.y > 0.0 ? (a_pos - vec3(0.0, u_anim2.y, 0.0)) / vec3(0.86, 0.74, 0.84) : a_pos;
   gl_Position = u_viewProj * vec4(wp, 1.0);
 }
 `;
@@ -2042,7 +2065,9 @@ void main() {
     col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(-0.3, 0.7, 0.2))), 0.0), 50.0) * 0.6;
   } else {
     vec3 base = u_body;
-    if (v_part == 3.0 || v_part == 6.0 || v_part == 7.0 || v_part == 8.0) base = u_featA;
+    if (v_part == 10.0 || v_part == 11.0) base = u_body;
+    else if (v_part == 12.0 || v_part == 13.0) base = mix(u_body, u_belly, 0.4);
+    else if (v_part == 3.0 || v_part == 6.0 || v_part == 7.0 || v_part == 8.0) base = u_featA;
     else if (v_part == 4.0) base = u_featB;
     else if (v_part == 5.0) base = vec3(0.13, 0.07, 0.12);
     else if (v_part == 9.0) {
@@ -2352,6 +2377,32 @@ function makeMeshBuilder() {
       void base;
       return this;
     },
+    // a smooth pill (capsule) from a to b with end radii ra and rb: a sphere split at its equator,
+    // the lower half placed at a and the upper half at b
+    pill(a, b, ra, rb, part, sub) {
+      const ico = icosphere(sub == null ? 2 : sub);
+      const base = data.length / 7;
+      const d = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      const t1 = norm3(cross3(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), t2 = cross3(d, t1);
+      for (const [x, y, z] of ico.pos) {
+        const top = y > 0, c = top ? b : a, r = top ? rb : ra;
+        // local sphere axes: y along the limb, x and z across it
+        const nx = t1[0] * x + d[0] * y + t2[0] * z, ny = t1[1] * x + d[1] * y + t2[1] * z, nz = t1[2] * x + d[2] * y + t2[2] * z;
+        data.push(c[0] + nx * r, c[1] + ny * r, c[2] + nz * r, nx, ny, nz, part);
+      }
+      for (const [p, q, s] of ico.tris) index.push(base + p, base + q, base + s);
+      return this;
+    },
+    // scale (per axis) and move every vertex added since `from` (body and features before the limbs)
+    reshape(from, s, off) {
+      for (let i = from * 7; i < data.length; i += 7) {
+        data[i] = data[i] * s[0] + off[0]; data[i + 1] = data[i + 1] * s[1] + off[1]; data[i + 2] = data[i + 2] * s[2] + off[2];
+        // normals of a non-uniform scale: divide by the scale, renormalise
+        const nx = data[i + 3] / s[0], ny = data[i + 4] / s[1], nz = data[i + 5] / s[2], l = Math.hypot(nx, ny, nz) || 1;
+        data[i + 3] = nx / l; data[i + 4] = ny / l; data[i + 5] = nz / l;
+      }
+      return this;
+    },
     build() { return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(index) : new Uint16Array(index) }; },
   };
 }
@@ -2435,7 +2486,6 @@ function buildBlobMesh(charName) {
       mb.cone([0, 0.34, 0.84], [0, -0.2, 1], 0.42, 0.2, 4, 12);                     // beak
       for (const sx of [-1, 1]) {
         mb.ellipsoid([sx * 0.95, -0.05, -0.05], [0.13, 0.5, 0.32], 6, 2);          // flippers
-        mb.ellipsoid([sx * 0.35, -0.96, 0.35], [0.24, 0.08, 0.3], 4, 1);            // feet
       }
       break;
     }
@@ -2461,14 +2511,47 @@ function buildBlobMesh(charName) {
     }
     default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
       mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
-      addEyes(mb);
+      addEyes(mb, { size: 0.31, lift: 0.85 });
+      // a small smile under the eyes: beads along a curve on the body's surface
+      for (let i = -9; i <= 9; i++) {
+        const x = i * 0.021, d = norm3([x, 0.2 + 1.5 * x * x, 0.95]);
+        mb.ellipsoid([d[0] * 0.995, d[1] * 0.995, d[2] * 0.995], [0.03, 0.026, 0.025], 5, 1);
+      }
       mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
   }
   void n3;
+  // Chubby arms and legs (owner's request, Dec 20). The round body shrinks and sits higher so stubby
+  // legs carry it, and the feet still touch the ground at y = -1 (the physics contact point).
+  // Octopus walks on its own arms and the snail glides on its foot, so they keep their shapes;
+  // the bat's wings and the penguin's flippers are its arms.
+  const L = BLOB_LIMBS[charName] || BLOB_LIMBS.goob;
+  if (L.reshape) {
+    mb.reshape(0, BODY_SCALE, [0, BODY_LIFT, 0]);
+    mb.eyeY = mb.eyeY * BODY_SCALE[1] + BODY_LIFT;
+  }
+  if (L.legs) for (const sx of [-1, 1]) {
+    // thigh-to-ankle pill, fat at the hip; a round foot that pokes forward
+    mb.pill([sx * 0.33, -0.78, 0.02], [sx * 0.3, -0.36, 0.0], 0.21, 0.25, 10, 2);
+    mb.ellipsoid([sx * 0.35, -0.87, 0.12], [0.23, 0.14, 0.29], 12, 2);
+  }
+  if (L.arms) for (const sx of [-1, 1]) {
+    // shoulder-to-wrist pill hanging a little out from the body; a round hand
+    mb.pill([sx * 0.68, 0.1, 0.02], [sx * 0.97, -0.26, 0.08], 0.21, 0.17, 11, 2);
+    mb.ellipsoid([sx * 1.02, -0.36, 0.1], [0.19, 0.18, 0.18], 13, 2);
+  }
   const out = mb.build();
   out.eyeY = mb.eyeY;
+  out.reshaped = !!L.reshape;
   return out;
 }
+// The round body is drawn this much smaller and this much higher when the blob has legs.
+const BODY_SCALE = [0.86, 0.74, 0.84], BODY_LIFT = 0.24;
+const BLOB_LIMBS = {
+  goob: { reshape: true, legs: true, arms: true }, frog: { reshape: true, legs: true, arms: true },
+  fox: { reshape: true, legs: true, arms: true }, puffer: { reshape: true, legs: true, arms: true },
+  penguin: { reshape: true, legs: true, arms: false }, bat: { reshape: true, legs: true, arms: false },
+  octopus: { reshape: false, legs: false, arms: false }, snail: { reshape: false, legs: false, arms: true },
+};
 
 // ---- src/render/palette.js
 // World palettes and sky settings. Colours are linear-ish sRGB 0..1 (no gamma pipeline; tuned by eye).
@@ -2734,7 +2817,7 @@ function rendererSetBlob(R, charName) {
   R.blobCount = m.index.length;
   R.blobIndexType = m.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
   gl.bindVertexArray(null);
-  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7;
+  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7; R.blobReshaped = !!m.reshaped;
 }
 
 function rendererSetLevel(R, level) {
@@ -2980,7 +3063,9 @@ function drawBlob(R, b) {
   gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);
   gl.uniform2f(u.u_look, b.lookX, b.lookY);
   gl.uniform4f(u.u_anim, b.flap || 0, b.puff || 0, R.time, b.curl || 0);
-  gl.uniform4f(u.u_anim2, R.blobEyeY, 0, 0, 0);
+  gl.uniform4f(u.u_anim2, R.blobEyeY, R.blobReshaped ? BODY_LIFT : 0, 0, 0);
+  gl.uniform4f(u.u_limbs, b.legL || 0, b.legR || 0, b.armL || 0, b.armR || 0);
+  gl.uniform4f(u.u_limbs2, b.armOut || 0, b.legOut || 0, 0, 0);
   gl.uniform3fv(u.u_body, b.body); gl.uniform3fv(u.u_belly, b.belly);
   gl.uniform3fv(u.u_featA, b.featA); gl.uniform3fv(u.u_featB, b.featB); gl.uniform3fv(u.u_glow, b.glow);
   // the blob's local frame (right, up, forward) is mirrored in world space, so skip culling
@@ -3860,7 +3945,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0, runPh: 0, airV: 0, flailT: 0,
   };
   P.view = snapInto(sim, newSnap());
   rendererSetBlob(R, charName);
@@ -3969,7 +4054,38 @@ function playVisuals(P, dt, alpha) {
   b.puff = P.puffV;
   P.curlV += ((simP.grabT > 0 ? 1 : 0) - P.curlV) * Math.min(1, dt * 14);
   b.curl = P.curlV;
+  limbPose(P, b, v, dt);
   P.blobView = b;
+}
+
+// Arms and legs (shader parts 10–13). On the ground the legs run in step with the distance covered
+// and the arms swing against them; in the air the blob leaps with its arms thrown up; falling into
+// the void it flails. Ground and air poses blend over ~0.1 s, so take-offs and landings never snap.
+const LIMB = { stride: 2.2, leg: 0.8, arm: 0.7 };
+function limbPose(P, b, v, dt) {
+  const air = v.falling ? 1 : v.grounded ? 0 : 1;
+  P.airV += (air - P.airV) * Math.min(1, dt * 11);
+  const g = 1 - P.airV;
+  // ground: run cycle (slow sway when standing still, as in menus)
+  const spd = Math.abs(v.vz);
+  if (v.grounded) P.runPh += dt * (spd / LIMB.stride) * Math.PI * 2;
+  const s = Math.sin(P.runPh), walk = clamp(spd / 6, 0, 1);
+  const idle = Math.sin(P.R.time * 2.2) * 0.12 * (1 - walk);
+  let legL = LIMB.leg * walk * s, legR = -LIMB.leg * walk * s;
+  let armL = -LIMB.arm * walk * s + idle, armR = LIMB.arm * walk * s - idle;
+  let armOut = 0.22 + 0.06 * walk, legOut = 0.04 + b.splat * 0.35;
+  // air: a leap (front leg reaching, back leg trailing, arms up) that eases into a drop with the
+  // arms out for balance as the blob comes down
+  const up = clamp(v.vh / 8, -1, 1);
+  P.flailT += dt;
+  const fl = v.falling ? 1 : 0, wig = Math.sin(P.flailT * 16);
+  const aLegL = 0.75 * Math.max(0, up) + 0.2, aLegR = -0.55 * Math.max(0, up) + 0.15 + fl * wig * 0.5;
+  const aArmL = 0.35 + fl * wig * 0.5, aArmR = 0.35 - fl * wig * 0.5;
+  const aOut = 1.05 + 0.45 * Math.max(0, up) + fl * 0.6;
+  legL = legL * g + aLegL * P.airV; legR = legR * g + aLegR * P.airV;
+  armL = armL * g + aArmL * P.airV; armR = armR * g + aArmR * P.airV;
+  armOut = armOut * g + aOut * P.airV; legOut = legOut * g + 0.12 * P.airV;
+  b.legL = legL; b.legR = legR; b.armL = armL; b.armR = armR; b.armOut = armOut; b.legOut = legOut;
 }
 
 function playRender(P) {

@@ -41,7 +41,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0, runPh: 0, airV: 0, flailT: 0,
   };
   P.view = snapInto(sim, newSnap());
   rendererSetBlob(R, charName);
@@ -150,7 +150,38 @@ function playVisuals(P, dt, alpha) {
   b.puff = P.puffV;
   P.curlV += ((simP.grabT > 0 ? 1 : 0) - P.curlV) * Math.min(1, dt * 14);
   b.curl = P.curlV;
+  limbPose(P, b, v, dt);
   P.blobView = b;
+}
+
+// Arms and legs (shader parts 10–13). On the ground the legs run in step with the distance covered
+// and the arms swing against them; in the air the blob leaps with its arms thrown up; falling into
+// the void it flails. Ground and air poses blend over ~0.1 s, so take-offs and landings never snap.
+const LIMB = { stride: 2.2, leg: 0.8, arm: 0.7 };
+function limbPose(P, b, v, dt) {
+  const air = v.falling ? 1 : v.grounded ? 0 : 1;
+  P.airV += (air - P.airV) * Math.min(1, dt * 11);
+  const g = 1 - P.airV;
+  // ground: run cycle (slow sway when standing still, as in menus)
+  const spd = Math.abs(v.vz);
+  if (v.grounded) P.runPh += dt * (spd / LIMB.stride) * Math.PI * 2;
+  const s = Math.sin(P.runPh), walk = clamp(spd / 6, 0, 1);
+  const idle = Math.sin(P.R.time * 2.2) * 0.12 * (1 - walk);
+  let legL = LIMB.leg * walk * s, legR = -LIMB.leg * walk * s;
+  let armL = -LIMB.arm * walk * s + idle, armR = LIMB.arm * walk * s - idle;
+  let armOut = 0.22 + 0.06 * walk, legOut = 0.04 + b.splat * 0.35;
+  // air: a leap (front leg reaching, back leg trailing, arms up) that eases into a drop with the
+  // arms out for balance as the blob comes down
+  const up = clamp(v.vh / 8, -1, 1);
+  P.flailT += dt;
+  const fl = v.falling ? 1 : 0, wig = Math.sin(P.flailT * 16);
+  const aLegL = 0.75 * Math.max(0, up) + 0.2, aLegR = -0.55 * Math.max(0, up) + 0.15 + fl * wig * 0.5;
+  const aArmL = 0.35 + fl * wig * 0.5, aArmR = 0.35 - fl * wig * 0.5;
+  const aOut = 1.05 + 0.45 * Math.max(0, up) + fl * 0.6;
+  legL = legL * g + aLegL * P.airV; legR = legR * g + aLegR * P.airV;
+  armL = armL * g + aArmL * P.airV; armR = armR * g + aArmR * P.airV;
+  armOut = armOut * g + aOut * P.airV; legOut = legOut * g + 0.12 * P.airV;
+  b.legL = legL; b.legR = legR; b.armL = armL; b.armR = armR; b.armOut = armOut; b.legOut = legOut;
 }
 
 function playRender(P) {

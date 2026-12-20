@@ -68,7 +68,7 @@ function rendererSetBlob(R, charName) {
   R.blobCount = m.index.length;
   R.blobIndexType = m.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
   gl.bindVertexArray(null);
-  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7;
+  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7; R.blobReshaped = !!m.reshaped;
 }
 
 function rendererSetLevel(R, level) {
@@ -314,7 +314,9 @@ function drawBlob(R, b) {
   gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);
   gl.uniform2f(u.u_look, b.lookX, b.lookY);
   gl.uniform4f(u.u_anim, b.flap || 0, b.puff || 0, R.time, b.curl || 0);
-  gl.uniform4f(u.u_anim2, R.blobEyeY, 0, 0, 0);
+  gl.uniform4f(u.u_anim2, R.blobEyeY, R.blobReshaped ? BODY_LIFT : 0, 0, 0);
+  gl.uniform4f(u.u_limbs, b.legL || 0, b.legR || 0, b.armL || 0, b.armR || 0);
+  gl.uniform4f(u.u_limbs2, b.armOut || 0, b.legOut || 0, 0, 0);
   gl.uniform3fv(u.u_body, b.body); gl.uniform3fv(u.u_belly, b.belly);
   gl.uniform3fv(u.u_featA, b.featA); gl.uniform3fv(u.u_featB, b.featB); gl.uniform3fv(u.u_glow, b.glow);
   // the blob's local frame (right, up, forward) is mirrored in world space, so skip culling
