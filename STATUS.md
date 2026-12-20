@@ -44,7 +44,8 @@ _Last updated: 2026-12-20, end of milestone 4._
 | Load to first frame (dev build, local) | harness timer | 99–271 ms |
 | Draw cost (square tunnel, 100 rows ahead) | renderer stats | 11–20 draw calls with items, 680–940 instances, 144k–205k triangles |
 | Sim speed | `/tmp`-style bench in Node | 2.6 µs per step (120 steps/s needs 0.3 ms/s) |
-| Single-file build | `node tools/build.mjs` | 238.4 kB with World 1 and the menu level |
+| Auto quality reacts to slow frames | `node tools/shoot.mjs autoscale` (whole frames on a made-up clock) + Node test | 25 fps steps the render scale 1 → 0.85 → 0.72 → 0.6 → 0.5 (2 s per step); 125 fps brings it back to 1 (6 s per step); "high" stays fixed |
+| Single-file build | `node tools/build.mjs` | 241.9 kB with World 1, the menu level and the closet stage |
 
 ## Not verified yet
 - Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook.
@@ -60,8 +61,6 @@ _Last updated: 2026-12-20, end of milestone 4._
 - Validator warns about open stretches by a plain-jump estimate only; pads, strips and walls are checked by the bot.
 - From the chase camera the eyes show only as small bumps on top (by design they face forward); the face shows in menus and close-ups.
 - Frame times on the software renderer are not representative (see "Not verified yet").
-- The closet backdrop is the menu level's tiles seen close up, which is busy behind the blob.
-- Gates and bars turn see-through with a screen-door pattern once the blob reaches them; on the software renderer the pattern shows as fine dots.
 
 ## Next steps (exact)
 1. Milestone 5: re-read the brief; World 2 sky and palette (PLAN §7), two polish passes with shots.

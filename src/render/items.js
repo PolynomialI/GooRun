@@ -43,16 +43,18 @@ out vec4 o_col;
 uniform int u_kind;
 uniform float u_time;
 uniform float u_blobZ;
+uniform int u_pass;
 void main() {
-  // bars and gates go see-through (screen-door) once the blob reaches them, so a blob sliding
-  // under one stays in view, and vanish as the camera passes through them
+  // bars and gates turn see-through once the blob reaches them (so a blob sliding under one stays
+  // in view) and as the camera passes through them. Solid parts draw in the opaque pass; the
+  // faded parts draw again after the sky, blended over what is behind them (u_pass 1).
+  float keep = 1.0;
   if (u_kind >= 4) {
     float camD = length(u_eye - v_pos);
     float reached = 1.0 - smoothstep(u_blobZ + 0.2, u_blobZ + 1.2, v_pos.z);
-    float keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.72 * reached);
-    vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
-    float bayer = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 3.0 + q.y, 4.0)) / 16.0 + 1.0 / 32.0;
-    if (bayer > keep) discard;
+    keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.7 * reached);
+    if (u_pass == 0 && keep < 0.995) discard;
+    if (u_pass == 1 && (keep >= 0.995 || keep < 0.02)) discard;
   }
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
@@ -103,7 +105,7 @@ void main() {
     }
     col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.35 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
   }
-  o_col = vec4(applyFog(col, v_pos), 1.0);
+  o_col = vec4(applyFog(col, v_pos), u_pass == 1 ? keep : 1.0);
 }
 `;
 
@@ -187,6 +189,7 @@ function itemsDraw(R, I, sim, row) {
   setSkyUniforms(R, p);
   gl.uniform1f(p.u.u_time, R.time);
   gl.uniform1f(p.u.u_blobZ, sim.p.z);
+  gl.uniform1i(p.u.u_pass, 0);
   gl.disable(gl.CULL_FACE);
   for (const k of ITEM_DRAW) {
     const K = I.kinds[k];
@@ -198,4 +201,31 @@ function itemsDraw(R, I, sim, row) {
     gl.drawElementsInstanced(gl.TRIANGLES, K.count, K.itype, 0, K.n);
     R.stats.drawCalls++; R.stats.instances += K.n; R.stats.tris += K.n * K.count / 3;
   }
+}
+
+// Second pass for bars and gates: the parts faded near the blob or the camera, blended (no depth
+// write) over the blob and the sky. Uses the instance data the opaque pass just uploaded.
+function itemsDrawFaded(R, I, sim) {
+  const gl = R.gl, p = I.prog;
+  const kinds = [ITEM.BAR, ITEM.GATE].filter((k) => I.kinds[k].n);
+  if (!kinds.length) return;
+  gl.useProgram(p.prog);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, p);
+  gl.uniform1f(p.u.u_time, R.time);
+  gl.uniform1f(p.u.u_blobZ, sim.p.z);
+  gl.uniform1i(p.u.u_pass, 1);
+  gl.enable(gl.CULL_FACE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  for (const k of kinds) {
+    const K = I.kinds[k];
+    gl.uniform1i(p.u.u_kind, k);
+    gl.bindVertexArray(K.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, K.count, K.itype, 0, K.n);
+    R.stats.drawCalls++;
+  }
+  gl.disable(gl.BLEND);
+  gl.disable(gl.CULL_FACE);
 }

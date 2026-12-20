@@ -242,6 +242,9 @@ function rendererDraw(R, view) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   R.stats.drawCalls++;
 
+  // bars and gates the blob or camera has reached, see-through over the blob and sky
+  if (sim) itemsDrawFaded(R, R.items, sim);
+
   // soft effects (shadow, trail, streak, membranes), then particles; blended, no depth write
   if (view.play) { effectsBuild(R, R.effects, view.play, cam); effectsDraw(R, R.effects); }
   drawFx(R, cam);

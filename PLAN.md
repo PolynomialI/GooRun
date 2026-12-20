@@ -314,7 +314,7 @@ Pass 2 (close-ups), weak points found and fixed:
 - A real bug the flow test found: the menus kept the save object from boot, so after "erase progress" (which makes a new save) they showed the old one, and the Next button on results could stay disabled. The UI now reads the save live.
 - Pass 3, from the spot replays: a blob sliding under a chocolate gate was hidden behind it for the whole slide. Bars and gates now turn see-through (screen-door, 72%) once the blob reaches them, and vanish as the camera passes through.
 - Missed point found on re-reading the brief: it asks for 3 stars per level (finish, all golden drops, no falls), and I had shown golden drops only. Stars are now in the save, home, map and results, with a test.
-- Still weak: the closet backdrop is the menu level's tiles from close up, which is busy; a plain stage would read better (noted for milestone 6 polish).
+- Pass 4 (after the owner asked to fix the weak points): the closet now has its own stage (`levels/menu/closet.txt`), one tile floating over the cloud sea with only sky behind; gates and bars no longer use a screen-door pattern: the parts the blob or camera has reached draw a second time after the sky, blended at 30% (no dots).
 
 ## 9. Verification tools
 
@@ -322,6 +322,7 @@ Pass 2 (close-ups), weak points found and fixed:
 - `node tools/shoot.mjs` drives the built game in headless Chromium at 1100×720 and 640×360, with scripted inputs, saves screenshots to `shots/` and fails on console errors.
 - `node tools/bot.mjs` finds an input path that finishes each level (beam search over steer/jump decisions using the real sim) and saves it; `tools/test.mjs` replays all paths.
 - Frame-time: in-game probe records JS ms per frame and GPU-bound frame time; reported with the caveat in F5.
+- Auto quality (`src/game/perf.js`): with quality on "auto", the median frame time of each 60-frame window sets the render scale (1, 0.85, 0.72, 0.6, 0.5 of the pixel-ratio cap): one slow window (over 19 ms) steps down, three fast windows (under 12.5 ms) step up, gaps over 250 ms restart the window. `node tools/shoot.mjs autoscale` checks it in the page.
 - `node tools/levels.mjs [w1]` proves every real level: strict validation, the bot's finishing path (beam 64 → 256 → 1024), then a second search that values golden drops; both paths are replayed before saving.
 - `node tools/serve.mjs` + `?live` in the address: saving a level file reloads it in the page (back to the checkpoint behind you); parse and validator problems show in a corner box with line numbers.
 - `node tools/shoot.mjs flow`: plays through the menus like a player (Enter on Play, arrows on the map, Esc to pause and back, taps on buttons, blur pauses), finishes level 1, checks the save, reloads the page and checks it again, picks a blob, changes a setting, erases progress. Fails on the first wrong step.

@@ -1,0 +1,12 @@
+// The blob closet's stage: one tile floating over the cloud sea, nothing behind it
+// but sky, so the blob is the only thing to look at.
+title  Closet
+speed  8.5
+sky    time=0.6 clouds=0.4
+shape  square
+start  col=1
+
+.#. ... ... ...
+... ... ... ...  x24
+!finish
+### ### ### ###  x8

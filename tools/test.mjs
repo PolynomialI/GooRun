@@ -616,6 +616,21 @@ test('progress: 3 stars per level (finished, all 3 golden drops, no falls), kept
   assert(S.starCount(z) === 0, 'a clean flag without a finish counts nothing');
 });
 
+test('auto quality: slow frames lower the render scale, steady fast frames raise it again, hitches are ignored', () => {
+  const sc = S.makeScaler();
+  const feed = (ms, n) => { let ch = 0; for (let i = 0; i < n; i++) ch += sc.push(ms) ? 1 : 0; return ch; };
+  assert(feed(16.7, 600) === 0 && sc.scale() === 1, '60 fps keeps full scale');
+  assert(feed(33.3, 60) === 1 && sc.scale() === S.RENDER_SCALES[1], '30 fps steps down after one window');
+  feed(40, 600);
+  assert(sc.scale() === S.RENDER_SCALES[S.RENDER_SCALES.length - 1], 'stops at the lowest scale');
+  assert(feed(500, 300) === 0, 'tab-hidden gaps change nothing');
+  feed(8, 120); assert(sc.scale() === 0.5, 'two fast windows are not enough');
+  feed(8, 60); assert(sc.scale() === S.RENDER_SCALES[S.RENDER_SCALES.length - 2], 'three fast windows step up one');
+  const t = S.makeScaler();
+  for (let i = 0; i < 60; i++) t.push(i % 10 === 0 ? 60 : 16.7);
+  return 'a window with 10% 60 ms hitches stays at ' + t.scale() + ' (median decides)';
+});
+
 test('progress: blobs unlock by drops or by finishing their world; a stuck level can be skipped', () => {
   const s = S.newSave();
   assert(!S.blobUnlocked(s, 'frog'), 'frog locked');

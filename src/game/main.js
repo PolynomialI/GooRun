@@ -6,7 +6,7 @@ const GAME = {
   frameMs: new Float32Array(120), frameIdx: 0, jsMs: 0,
   mode: 'boot', save: null, store: null, ui: null, level: null, resultsAt: 0, closetT: 0,
 };
-const MENU_LEVEL = 'menu/1';
+const MENU_LEVEL = 'menu/1', CLOSET_LEVEL = 'menu/closet';
 
 const LEVEL_CACHE = {};
 function levelText(name) {
@@ -14,7 +14,7 @@ function levelText(name) {
   // dev: fetch fresh for real levels (live editing), keep the menu level once loaded
   if (LEVEL_CACHE[name]) return Promise.resolve(LEVEL_CACHE[name]);
   return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); })
-    .then((t) => { if (name === MENU_LEVEL) LEVEL_CACHE[name] = t; return t; });
+    .then((t) => { if (name.startsWith('menu/')) LEVEL_CACHE[name] = t; return t; });
 }
 // Which real levels exist in this build (dev: the worlds whose files are in the repo)
 function hasLevel(name) {
@@ -26,7 +26,9 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   const q = GAME.save ? GAME.save.settings.quality : 'auto';
   GAME.dprCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
-  const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap);
+  // "auto" also lowers the render scale on a slow GPU (perf.js); "low" and "high" are fixed
+  const scale = q === 'auto' && GAME.scaler ? GAME.scaler.scale() : 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap) * scale;
   rendererResize(GAME.R, w, h, dpr);
   // UI scale: one unit for every screen, from the short side (640x360 phones up to big desktops)
   const s = Math.max(14, Math.min(30, Math.min(w / 34, h / 17)));
@@ -35,9 +37,14 @@ function resize() {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (GAME.manual) return;
-  const dt = GAME.last ? Math.min((now - GAME.last) / 1000, 0.1) : 1 / 60;
+  if (!GAME.manual) frameAt(now);
+}
+// One frame at time `now` (ms): auto-quality, logic, draw. Split from frame() so tests can drive it.
+function frameAt(now) {
+  const raw = GAME.last ? now - GAME.last : 0;
+  const dt = GAME.last ? Math.min(raw / 1000, 0.1) : 1 / 60;
   GAME.last = now;
+  if (GAME.scaler && GAME.save && GAME.save.settings.quality === 'auto' && GAME.scaler.push(raw)) resize();
   const t0 = performance.now();
   tick(dt);
   if (GAME.play) playRender(GAME.play);
@@ -136,7 +143,7 @@ const GAMEAPI = {
   },
   async closetShow(blob) {
     const token = GAME.closetToken = (GAME.closetToken || 0) + 1;
-    const P = await makeLevelPlay(MENU_LEVEL, blob);
+    const P = await makeLevelPlay(CLOSET_LEVEL, blob);
     if (token !== GAME.closetToken) return; // a later press won
     P.paused = true; P.idle = true;
     if (!blobUnlocked(GAME.save, blob)) P.look = Object.assign({}, P.look, { body: [0.18, 0.12, 0.22], belly: [0.3, 0.22, 0.34], featA: [0.16, 0.1, 0.2], featB: [0.2, 0.14, 0.24], glow: [0.1, 0.06, 0.14] });
@@ -160,7 +167,7 @@ const GAMEAPI = {
     GAMEAPI.nextLevel();
   },
   mapPreview() {},
-  applySettings() { resize(); if (GAME.audio) GAME.audio.setVolumes(GAME.save.settings); },
+  applySettings() { if (GAME.scaler) GAME.scaler.reset(); resize(); if (GAME.audio) GAME.audio.setVolumes(GAME.save.settings); },
   persist,
   eraseProgress() { const keep = GAME.save.settings; GAME.save = newSave(); GAME.save.settings = keep; persist(); GAMEAPI.goHome(); },
   hasLevel,
@@ -174,6 +181,7 @@ async function boot() {
   GAME.store = makeStore();
   GAME.save = GAME.store.load();
   GAME.input = makeInput(window);
+  GAME.scaler = makeScaler();
   window.addEventListener('resize', resize);
   resize();
   Object.assign(GAME, GAMEAPI);
@@ -241,6 +249,8 @@ function menuKeys() {
 window.__goo = {
   ready: false,
   manual(on) { GAME.manual = on !== false; },
+  // run whole frames (auto quality, logic, draw) on a made-up clock: n frames, ms apart
+  frames(n, ms) { let t = GAME.last || 1000; for (let i = 0; i < n; i++) { t += ms; frameAt(t); } },
   // Advance game time by `sec` in 1/60 s frames with the given input (object or function of sim steps).
   // Does not draw: call render() before a screenshot (queued draws slow the software renderer down).
   advance(sec, input) {
