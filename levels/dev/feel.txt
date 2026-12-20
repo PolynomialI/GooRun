@@ -1,0 +1,122 @@
+// Feel playground for milestone 1: plain tiles and gaps only, about two minutes long.
+// Faces: floor  right-wall  ceiling  left-wall (3 lanes each).
+title  Feel Playground
+speed  10.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern gap2
+... ... ... ...  x2
+
+pattern floorgap3
+### ### ### ###
+... ### ### ###  x3
+### ### ### ###
+
+pattern floorhole8
+### ### ### ###
+... ### ### ###  x8
+
+pattern wallonly
+... ### ... ###  x6
+
+pattern rightturn
+### ### ### ###
+..# ### ### #..  x2
+... ### ### ...  x6
+... ### ### ...  x2
+
+pattern ceilingrun
+... ... ### ...  x10
+
+pattern stairsR
+##. ... ... ...  x2
+.## ... ... ...  x2
+..# #.. ... ...  x2
+... ##. ... ...  x2
+... .## ... ...  x2
+... ..# #.. ...  x2
+... ... ##. ...  x2
+
+pattern zig
+#.. ... ... ...  x3
+... ... ... ...  x2
+..# ... ... ...  x3
+... ... ... ...  x2
+.#. ... ... ...  x3
+
+pattern bridge
+.#. ... ... ...  x8
+
+run open x12
+run floorgap3
+run open x6
+run floorgap3 x2
+run open x6
+run gap2
+run open x8
+run floorhole8
+run open x4
+run floorhole8 rot1
+run open x8
+!check col=1
+run open x4
+run rightturn
+run open x4
+run rightturn mirror
+run open x6
+run wallonly
+run open x4
+run ceilingrun
+run open x6
+run stairsR
+run open x6
+!check col=1
+run open x2
+run zig x2
+run open x6
+run bridge
+run gap2
+run bridge
+run open x6
+run floorgap3 x3
+run floorhole8 rot2
+run open x6
+run wallonly rot1
+run open x6
+!check col=1
+run open x4
+run stairsR mirror
+run open x6
+run gap2
+run open x2
+run gap2
+run open x8
+run zig x3
+run open x6
+run ceilingrun rot2
+run open x6
+run floorhole8 rot3
+run open x6
+run bridge
+run gap2
+run bridge x2
+run open x10
+!check col=1
+run open x2
+run rightturn
+run wallonly
+run open x4
+run floorgap3 x4
+run open x6
+run stairsR
+run stairsR rot3
+run open x8
+run zig x2
+run gap2
+run open x8
+!finish
+run open x10

@@ -153,14 +153,14 @@ Each piece has its own **shape** (not just colour) so it reads at speed and for 
 Plain text, one file per level in `levels/w<world>/<n>.txt`, bundled at build time. Dev mode reloads levels live (watch + fetch) without restarting the game.
 
 ```
-title  Pink Hello                # short name, shown on the map only
-speed  10                        # run speed (u/s)
-sky    time=0.55 clouds=0.4      # per-level sky variation
-shape  square                    # square | pent | hex | oct | round12 | round16
-start  col=1                     # start column (0 = floor-left lane)
+title  Pink Hello                // short name, shown on the map only
+speed  10                        // run speed (u/s)
+sky    time=0.55 clouds=0.4      // per-level sky variation
+shape  square                    // square | pent | hex | oct | round12 | round16
+start  col=1                     // start column (0 = floor-left lane)
 
-# A pattern is rows of tiles; faces are separated by spaces (square = 4 faces of 3 lanes).
-# Row order = the order you run them (top of the block first). "x6" repeats the row.
+// A pattern is rows of tiles; faces are separated by spaces (square = 4 faces of 3 lanes).
+// Row order = the order you run them (top of the block first). "x6" repeats the row.
 pattern open
 ### ### ### ###  x6
 
@@ -171,12 +171,13 @@ pattern floorhole
 
 run open
 run floorhole
-!check col=1                     # checkpoint flag across this row
-!morph hex 6                     # bend into a hexagon over 6 rows (column counts must match)
-!drum faces=1 beat=1.6           # following rows form a rotating drum until !enddrum
-!speed 11                        # change run speed from here
-!finish                          # portal
+!check col=1                     // checkpoint flag across the next row
+!morph hex 6                     // bend into a hexagon over 6 rows (column counts must match)
+!drum beat=1.6                   // following rows form a rotating drum until !enddrum
+!speed 11                        // change run speed from here
+!finish                          // portal
 ```
+Comments start with `//` (`#` is the plain tile).
 
 - Pattern rows list the faces starting with the floor face, going round to the right (floor, right wall, ceiling, left wall for a square), each face's lanes left-to-right as seen from inside standing on that face.
 - `run name rotN` rotates a pattern by N faces; `run name mirror` mirrors it; `run name xN` repeats it.

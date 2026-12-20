@@ -1,0 +1,246 @@
+// Automated checks. Run: node tools/test.mjs [filter]
+import { loadSim, readLevel } from './simload.mjs';
+
+const S = loadSim();
+const filter = process.argv[2] || '';
+let pass = 0, fail = 0;
+const results = [];
+function test(name, fn) {
+  if (filter && !name.includes(filter)) return;
+  try { const note = fn(); pass++; results.push(`  ok   ${name}${note ? '  — ' + note : ''}`); }
+  catch (e) { fail++; results.push(`  FAIL ${name}\n       ${e.stack.split('\n').slice(0, 3).join('\n       ')}`); }
+}
+function assert(c, msg) { if (!c) throw new Error(msg || 'assertion failed'); }
+function near(a, b, eps, msg) { if (Math.abs(a - b) > eps) throw new Error(`${msg || ''} expected ${b} got ${a} (eps ${eps})`); }
+
+const SQ = (rows) => `shape square\nspeed 10\nstart col=1\n${rows}\n`;
+const level = (txt) => S.parseLevel(txt, 'test');
+const steps = (sec) => Math.round(sec / S.STEP);
+function run(sim, n, input) { for (let i = 0; i < n; i++) S.simStep(sim, typeof input === 'function' ? input(i) : input); }
+const IDLE = { steer: 0, jump: false, duck: false };
+
+// ---------------------------------------------------------------- geometry
+test('shapes: apothems and column counts', () => {
+  const sq = S.SHAPES.square, hx = S.SHAPES.hex, oc = S.SHAPES.oct;
+  near(sq.apothem, 2.4, 1e-9, 'square apothem'); assert(sq.cols === 12);
+  assert(hx.cols === 12 && S.SHAPES.round12.cols === 12, 'morph partners share 12 columns');
+  assert(oc.cols === 16 && S.SHAPES.round16.cols === 16, 'morph partners share 16 columns');
+  for (const n in S.SHAPES) assert(S.SHAPES[n].apothem >= 2.39, `${n} apothem ${S.SHAPES[n].apothem.toFixed(2)} >= 2.4`);
+  return Object.values(S.SHAPES).map((s) => `${s.name} a=${s.apothem.toFixed(2)}`).join(', ');
+});
+
+test('polygon: floor is column 0..2, normal points up, corner factors', () => {
+  const P = S.makePoly(); S.polyFromShapes(P, 0, 0, 0, 0);
+  for (let c = 0; c < 3; c++) { near(P.nx[c], 0, 1e-9); near(P.ny[c], 1, 1e-9); }
+  near(P.k[0], 1, 1e-9, 'square corner k'); near(P.k[1], 0, 1e-9, 'lane joint k'); near(P.k[3], 1, 1e-9);
+  // column 3 is the right wall: normal points +x? right of the player looking along +z is -x, so wall normal is +x
+  near(P.nx[3], 1, 1e-9, 'right wall normal'); near(P.vy[3], -2.4, 1e-9);
+  const H = S.makePoly(); S.polyFromShapes(H, 1, 1, 0, 0);
+  near(H.k[0], Math.tan(Math.PI / 6), 1e-9, 'hex corner k = tan(30)');
+});
+
+test('polyLocate inverts polyPoint inside the tunnel', () => {
+  const P = S.makePoly(); S.polyFromShapes(P, 1, 1, 0, 0.3);
+  const pt = { x: 0, y: 0 }, out = {};
+  let worst = 0;
+  for (let c = 0; c < P.C; c++) for (const d of [0.4, 0.8, 1.2]) for (const h of [0.05, 0.6, 1.4]) {
+    S.polyPoint(P, c, d, h, pt); S.polyLocate(P, pt.x, pt.y, out);
+    const q = { x: 0, y: 0 }; S.polyPoint(P, out.c, out.d, out.h, q);
+    worst = Math.max(worst, Math.hypot(q.x - pt.x, q.y - pt.y));
+    assert(Math.abs(out.h - h) < 1e-6 || out.c !== c, 'height kept');
+  }
+  assert(worst < 1e-9, 'round trip ' + worst);
+});
+
+// ---------------------------------------------------------------- level parsing
+test('parser: patterns, repeats, rotation, mirror, checkpoint, finish', () => {
+  const lv = level(SQ(`pattern a\n#.. ... ... ...  x2\n\nrun a\nrun a rot1\nrun a mirror\n!check col=2\n### ### ### ###\n!finish\n### ### ### ###`));
+  assert(lv.rows === 8, 'rows ' + lv.rows);
+  assert(lv.rowTiles[0][0] === S.TILE.PLAIN && lv.rowTiles[0][1] === S.TILE.GAP);
+  assert(lv.rowTiles[2][3] === S.TILE.PLAIN && lv.rowTiles[2][0] === S.TILE.GAP, 'rot1 shifts one face');
+  assert(lv.rowTiles[4][2] === S.TILE.PLAIN && lv.rowTiles[4][0] === S.TILE.GAP, 'mirror flips floor lanes');
+  assert(lv.checkpoints.length === 1 && lv.checkpoints[0].row === 6 && lv.checkpoints[0].col === 2);
+  assert(lv.finishRow === 7);
+});
+
+test('parser: errors carry line numbers', () => {
+  const bad = [
+    [SQ('### ### ###'), /line 4: row has 9 columns/],
+    [SQ('run nope'), /line 4: unknown pattern/],
+    [SQ('### ### ### ###\n!morph oct 4'), /line 5: can't bend square \(12 columns\) into oct/],
+    [SQ('!bogus'), /line 4: unknown directive/],
+    [SQ('##x ### ### ###'), /line 4: can't read/],
+  ];
+  for (const [txt, re] of bad) {
+    let msg = '';
+    try { level(txt); } catch (e) { msg = e.message; }
+    assert(re.test(msg), `expected ${re} got "${msg}"`);
+  }
+});
+
+test('parser: morph square->hex keeps 12 columns and blends', () => {
+  const lv = level(SQ('### ### ### ###  x2\n!morph hex 4\n## ## ## ## ## ##  x4\n## ## ## ## ## ##'));
+  assert(lv.rows === 7);
+  assert(lv.rowShapeA[2] === 0 && lv.rowShapeB[2] === 1 && lv.rowMix0[2] === 0 && lv.rowMix1[5] === 1);
+  assert(lv.rowShapeA[6] === 1 && lv.rowShapeB[6] === 1);
+});
+
+// ---------------------------------------------------------------- movement
+const OPEN = SQ('### ### ### ###  x200');
+
+test('auto-run reaches level speed', () => {
+  const sim = S.createSim(level(OPEN), 'goob', { events: false });
+  run(sim, steps(1), IDLE);
+  near(sim.p.vz, 10, 1e-9, 'speed'); assert(sim.p.grounded);
+});
+
+test('full jump peaks at jumpH, short hop is much lower', () => {
+  const peak = (holdSteps) => {
+    const sim = S.createSim(level(OPEN), 'goob', { events: false });
+    run(sim, 10, IDLE);
+    let mx = 0;
+    for (let i = 0; i < steps(1); i++) { S.simStep(sim, { steer: 0, jump: i < holdSteps }); mx = Math.max(mx, sim.p.h); }
+    return mx;
+  };
+  const full = peak(999), hop = peak(3);
+  near(full, S.TUNE.jumpH, 0.06, 'full jump');
+  assert(hop < full * 0.45, `short hop ${hop.toFixed(2)} vs full ${full.toFixed(2)}`);
+  return `full ${full.toFixed(2)} u, short ${hop.toFixed(2)} u`;
+});
+
+function edgeLevel() {
+  // floor tiles for 10 rows then a long floor gap; walls/ceiling empty
+  return level(SQ('### ... ... ...  x10\n... ... ... ...  x20\n### ### ### ###  x10'));
+}
+function leaveEdgeTime(sim) { // step until the player loses the floor
+  for (let i = 0; i < 2000; i++) { S.simStep(sim, IDLE); if (!sim.p.grounded) return i; }
+  throw new Error('never left the edge');
+}
+
+test('coyote time: jump 0.09 s after leaving the edge works, 0.11 s does not', () => {
+  const tryAt = (late) => {
+    const sim = S.createSim(edgeLevel(), 'goob', { events: false });
+    leaveEdgeTime(sim);
+    run(sim, steps(late), IDLE);
+    S.simStep(sim, { steer: 0, jump: true });
+    return sim.p.vh > 5;
+  };
+  assert(tryAt(0.09), 'jump at 0.09 s after edge');
+  assert(!tryAt(0.11), 'no jump at 0.11 s after edge');
+});
+
+test('jump buffer: pressed 0.11 s before landing still jumps, 0.13 s does not', () => {
+  const tryAt = (early) => {
+    const sim = S.createSim(level(OPEN), 'goob', { events: false });
+    run(sim, 5, IDLE);
+    S.simStep(sim, { steer: 0, jump: true }); // jump
+    // hold until falling, then release and find landing step count
+    let n = 0; while (sim.p.vh >= 0) { S.simStep(sim, { steer: 0, jump: true }); n++; }
+    // simulate ahead on a copy to find when landing happens
+    const snap = S.simSave(sim);
+    let k = 0; while (!sim.p.grounded) { S.simStep(sim, IDLE); k++; }
+    S.simLoad(sim, snap);
+    const pressAt = k - steps(early);
+    for (let i = 0; i < k + 3; i++) S.simStep(sim, { steer: 0, jump: i >= pressAt && i < pressAt + 2 });
+    return !sim.p.grounded && sim.p.vh > 2;
+  };
+  assert(tryAt(0.11), 'buffered 0.11 s');
+  assert(!tryAt(0.13), 'not buffered at 0.13 s');
+});
+
+test('wall change on the ground: position continuous, world turns 90 deg', () => {
+  const sim = S.createSim(level(OPEN), 'goob');
+  run(sim, 10, IDLE);
+  let prev = { x: sim.p.x, y: sim.p.y, z: sim.p.z }, worst = 0, crosses = 0;
+  for (let i = 0; i < steps(0.7); i++) {
+    S.simStep(sim, { steer: 1, jump: false });
+    const dx = sim.p.x - prev.x, dy = sim.p.y - prev.y;
+    worst = Math.max(worst, Math.hypot(dx, dy));
+    prev = { x: sim.p.x, y: sim.p.y, z: sim.p.z };
+  }
+  crosses = sim.events.filter((e) => e.type === S.EV.CROSS).length;
+  assert(crosses >= 1, 'crossed a corner');
+  assert(sim.p.c >= 3, 'now on the right wall, column ' + sim.p.c);
+  near(sim.p.nx, 1, 1e-9, 'floor normal is the wall normal');
+  const maxStep = 6.5 * S.STEP * 1.0001;
+  assert(worst <= maxStep, `largest sideways step ${worst} > ${maxStep}`);
+  return `largest step ${worst.toFixed(4)} u (limit ${maxStep.toFixed(4)})`;
+});
+
+test('wall change in the air: no jump in 3D position at the crossing', () => {
+  const sim = S.createSim(level(OPEN), 'goob');
+  run(sim, 10, IDLE);
+  // start near the right edge of the floor, then jump and steer right
+  sim.p.c = 2; sim.p.d = 1.2;
+  let prev = null, worst = 0, crossH = -1;
+  for (let i = 0; i < steps(0.6); i++) {
+    const c0 = sim.p.c;
+    S.simStep(sim, { steer: 1, jump: true });
+    if (prev) worst = Math.max(worst, Math.hypot(sim.p.x - prev.x, sim.p.y - prev.y));
+    if (sim.p.c !== c0 && crossH < 0) crossH = sim.p.h;
+    prev = { x: sim.p.x, y: sim.p.y };
+  }
+  assert(crossH > 0.3, 'crossed while airborne, h=' + crossH.toFixed(2));
+  const flips = sim.events.filter((e) => e.type === S.EV.CROSS);
+  assert(flips.length === 1, 'world turned exactly once, got ' + flips.length);
+  // allowed per-step motion: lateral 6.5 + vertical up to take-off speed
+  const lim = Math.hypot(6.5, 9.7) * S.STEP * 1.01; // fastest sideways + fastest fall
+  assert(worst <= lim, `worst step ${worst} > ${lim}`);
+  return `crossed at h=${crossH.toFixed(2)}, worst step ${worst.toFixed(4)} u`;
+});
+
+test('falling through a gap resets to the last checkpoint', () => {
+  const lv = level(SQ('### ### ### ###  x5\n!check col=1\n### ### ### ###  x5\n... ... ... ...  x10\n### ### ### ###  x5'));
+  const sim = S.createSim(lv, 'goob');
+  run(sim, steps(4), IDLE);
+  assert(sim.falls >= 1, 'falls ' + sim.falls);
+  const ri = sim.events.findIndex((e) => e.type === S.EV.RESPAWN);
+  assert(ri >= 0, 'respawned');
+  assert(sim.checkpoint === 1);
+  // replay to the respawn moment and check where we came back
+  const sim2 = S.createSim(lv, 'goob');
+  while (!sim2.events.some((e) => e.type === S.EV.RESPAWN)) S.simStep(sim2, IDLE);
+  near(sim2.p.z, (5 + 0.5) * S.ROW_LEN, 0.2, 'respawn z at checkpoint row'); assert(sim2.p.c === 1 && sim2.p.grounded);
+});
+
+test('fixed step: identical results at 60, 144 and 165 Hz rendering', () => {
+  const lv = S.parseLevel(readLevel('levels/dev/feel.txt'), 'feel');
+  const script = (sim) => {
+    const t = sim.steps;
+    return { steer: Math.sin(t * 0.013) > 0.3 ? 1 : Math.sin(t * 0.013) < -0.3 ? -1 : 0, jump: (t % 97) < 30, duck: false };
+  };
+  const finals = [];
+  for (const hz of [60, 144, 165]) {
+    const sim = S.createSim(lv, 'goob', { events: false });
+    const st = { acc: 0 };
+    const frames = Math.round(20 * hz);
+    for (let f = 0; f < frames; f++) S.runFixed(st, 1 / hz, () => S.simStep(sim, script(sim)));
+    // finish to an exact step count so all runs compare the same moment
+    while (sim.steps < 2400) S.simStep(sim, script(sim));
+    while (sim.steps > 2400) throw new Error('overran');
+    finals.push(JSON.stringify([sim.p.z, sim.p.c, sim.p.d, sim.p.h, sim.falls, sim.checkpoint]));
+  }
+  assert(finals[0] === finals[1] && finals[1] === finals[2], finals.join(' | '));
+  return finals[0];
+});
+
+test('steep corner jump with steering released: world never flips back and forth', () => {
+  let worstFlips = 0;
+  for (const startD of [0.9, 1.1, 1.3, 1.45]) for (const releaseAfter of [2, 6, 12, 20, 30]) {
+    const sim = S.createSim(level(OPEN), 'goob');
+    run(sim, 10, IDLE);
+    sim.p.c = 2; sim.p.d = startD;
+    for (let i = 0; i < steps(0.8); i++) S.simStep(sim, { steer: i < releaseAfter ? 1 : 0, jump: true });
+    // count turns before the first landing
+    let n = 0;
+    for (const e of sim.events) { if (e.type === S.EV.LAND) break; if (e.type === S.EV.CROSS) n++; }
+    worstFlips = Math.max(worstFlips, n);
+  }
+  assert(worstFlips <= 1, 'max turns in one jump ' + worstFlips);
+  return 'max world turns per jump: ' + worstFlips;
+});
+
+// ----------------------------------------------------------------
+console.log(results.join('\n'));
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
