@@ -18,6 +18,7 @@ uniform vec3 u_zenith, u_upper, u_horizon, u_below, u_deep;
 uniform vec3 u_cloudCol, u_cloudShade;
 uniform vec4 u_skyParams;   // x: time, y: cloud cover, z: sun size, w: glow strength
 uniform vec4 u_skyParams2;  // x: stars, y: aurora, z: specks, w: lightning flash
+uniform vec4 u_skyParams3;  // x: moon (0 sun, 1 full, 2 crescent, 3 none), y: neon bands, z: flash bearing, w: storm
 uniform vec3 u_eye;
 uniform vec2 u_fog;         // start, end
 
@@ -42,7 +43,7 @@ vec3 skyGradient(vec3 d) {
     c = mix(u_horizon, u_upper, t1);
     c = mix(c, u_zenith, t2);
   } else {
-    float t = smoothstep(0.0, -0.35, y), t2 = smoothstep(-0.25, -1.0, y);
+    float t = rstep(0.0, -0.35, y), t2 = rstep(-0.25, -1.0, y);
     c = mix(u_horizon, u_below, t);
     c = mix(c, u_deep, t2);
   }
@@ -107,7 +108,7 @@ float spires(float az, float el) {
     shape = max(shape, top * 0.12 * (1.0 - smoothstep(0.0, 1.8, xn)));
     h = max(h, shape);
   }
-  return smoothstep(h, h - 0.004, el);
+  return rstep(h, h - 0.004, el);
 }
 
 void main() {
@@ -132,14 +133,31 @@ void main() {
   }
 
 
-  // sun: soft disc and layered glow
+  // sun or moon: soft disc and layered glow
   float size = u_skyParams.z;
   float ang = acos(clamp(sd, -1.0, 1.0));
-  float disc = smoothstep(size, size * 0.86, ang);
+  float moon = u_skyParams3.x;
   vec3 glowCol = mix(u_horizon, u_sunCol, 0.45);
   c += glowCol * (pow(sd, 5.0) * 0.16 + pow(sd, 36.0) * 0.32) * u_skyParams.w;
-  c += u_sunCol * smoothstep(size * 2.2, size, ang) * 0.25 * u_skyParams.w;
-  c = mix(c, mix(u_sunCol, vec3(1.0, 0.98, 0.9), 0.35) * 1.12, disc);
+  if (moon < 0.5) {
+    float disc = rstep(size, size * 0.86, ang);
+    c += u_sunCol * rstep(size * 2.2, size, ang) * 0.25 * u_skyParams.w;
+    c = mix(c, mix(u_sunCol, vec3(1.0, 0.98, 0.9), 0.35) * 1.12, disc);
+  } else if (moon < 2.5 && size > 0.0) {
+    // moon: a pale disc with soft grey seas, a thin halo; a crescent shows the dark part faintly
+    vec3 rt = normalize(cross(sunD, vec3(0.0, 1.0, 0.0)));
+    vec3 up2 = cross(rt, sunD);
+    vec2 m = vec2(dot(d, rt), dot(d, up2)) / size;
+    float r = length(m);
+    float disc = 1.0 - smoothstep(0.92, 1.0, r);
+    float seas = smoothstep(0.45, 0.7, vnoise(m * 2.3 + 5.0)) * 0.22 + smoothstep(0.5, 0.8, vnoise(m * 5.0 + 1.0)) * 0.1;
+    vec3 face = mix(vec3(1.0, 0.99, 0.95), u_sunCol, 0.3) * (1.05 - seas);
+    float lit = 1.0;
+    if (moon > 1.5) lit = smoothstep(0.86, 1.0, length(m - vec2(-0.42, 0.18)));
+    face = mix(c + face * 0.06, face, lit);
+    c += u_sunCol * exp(-max(r - 1.0, 0.0) * 2.2) * 0.12 * (1.0 - disc);
+    c = mix(c, face, disc);
+  }
 
   // cloud banks near the horizon (puffy rows), lit from the sun side
   if (el > -0.02 && el < 0.32) {
@@ -155,9 +173,52 @@ void main() {
     c = mix(c, cc, dens * 0.92);
   }
 
+  // far lightning (Neon Storm): the clouds round one bearing light up from inside
+  if (u_skyParams2.w > 0.0) {
+    float da = abs(fract(az - u_skyParams3.z + 0.5) - 0.5);
+    float near = exp(-da * da * 160.0) * exp(-max(el - 0.05, 0.0) * 8.0) * smoothstep(-0.05, 0.05, el);
+    c += vec3(0.85, 0.75, 1.0) * u_skyParams2.w * (near * 1.3 + 0.06);
+  }
+
   // distant spires standing out of the cloud banks, hazed towards the horizon colour
   float sp = spires(az + 0.13, el + 0.004);
   c = mix(c, mix(u_horizon, u_cloudShade, 0.75) * 0.82, sp * 0.75);
+
+  // neon bands (Neon Storm): soft magenta and cyan stripes drifting across the upper sky
+  if (u_skyParams3.y > 0.0 && el > 0.0) {
+    float b = 0.5 + 0.5 * sin(el * 34.0 - t * 0.25 + sin(az * 12.566 + t * 0.05) * 0.6);
+    vec3 bc = mix(vec3(0.15, 0.85, 1.0), vec3(1.0, 0.3, 0.85), smoothstep(0.1, 0.5, el));
+    c = mix(c, bc * 0.55, u_skyParams3.y * 0.22 * b * smoothstep(0.02, 0.2, el) * (1.0 - smoothstep(0.55, 0.95, el)));
+  }
+
+  // aurora (Aurora Night): two slow ribbons; each a bright lower edge with streaky curtains above it
+  if (u_skyParams2.y > 0.0 && el > 0.0) {
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float a2 = az * 6.2832;
+      float y0 = 0.2 + fi * 0.13 + 0.06 * sin(a2 * 2.0 + t * 0.05 + fi * 2.1) + 0.03 * sin(a2 * 5.0 - t * 0.08 + fi);
+      float above = el - y0;
+      float edge = exp(-above * above * 900.0);
+      float curtain = smoothstep(-0.01, 0.0, above) * exp(-max(above, 0.0) * (7.0 + fi * 3.0));
+      float streak = 0.55 + 0.45 * vnoise(vec2(az * 260.0 + fi * 40.0, t * 0.25));
+      float span = smoothstep(0.15, 0.6, 0.5 + 0.5 * sin(a2 * 1.0 + fi * 2.6 + t * 0.02));
+      vec3 ac = mix(vec3(0.25, 1.0, 0.72), vec3(1.0, 0.42, 0.85), smoothstep(0.0, 0.18, above));
+      c += ac * (edge * 0.55 + curtain * 0.5 * streak) * span * u_skyParams2.y * smoothstep(0.0, 0.08, el);
+    }
+  }
+
+  // rising specks (Lagoon Dusk): small glowing motes drifting slowly up
+  if (u_skyParams2.z > 0.0 && el > -0.2 && el < 0.55) {
+    vec2 g = vec2(az * 70.0, el * 34.0 - t * 0.22);
+    vec2 cell = floor(g);
+    float r = hash12(cell + 11.0);
+    vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + 4.0), hash12(cell + 8.0)) - 0.5) * 0.5;
+    float sp = rstep(0.2, 0.0, length(f * vec2(1.0, 0.8))) * step(0.76, r);
+    sp += rstep(0.5, 0.0, length(f)) * step(0.76, r) * 0.18;   // soft halo round each mote
+    sp *= 0.55 + 0.45 * sin(t * (1.0 + r * 2.0) + r * 30.0);
+    vec3 scol = mix(vec3(1.0, 0.85, 0.55), vec3(0.6, 1.0, 0.9), hash12(cell + 2.0));
+    c += scol * sp * u_skyParams2.z * 1.3 * smoothstep(-0.2, 0.0, el) * (1.0 - smoothstep(0.35, 0.55, el));
+  }
 
   // high thin clouds (a flat layer above), drifting
   if (el > 0.02) {
@@ -301,6 +362,7 @@ in float v_w;
 in float v_state;
 out vec4 o_col;
 uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
+uniform vec2 u_tileStyle;              // x: glass (reflects the sky), y: glowing edges
 uniform vec4 u_game;
 
 // Piece colours are the same in every world, so a piece always reads the same (shape language).
@@ -358,7 +420,7 @@ void main() {
   float faceOdd = mod(flags, 2.0);
   float drum = mod(floor(flags / 2.0), 2.0);
   float t = u_game.x;
-  float side = smoothstep(-0.02, -0.07, v_w);
+  float side = rstep(-0.02, -0.07, v_w);
   float top = 1.0 - side;
   float rimBand = smoothstep(0.55, 0.85, v_edge) * top;
   vec2 uv = v_uv;
@@ -395,7 +457,7 @@ void main() {
     float h = hash12(cell);
     float life = fract(t * 0.5 + h);
     float br = 0.12 + 0.18 * life;
-    bub = smoothstep(br, br - 0.05, length(f + (vec2(hash12(cell + 3.1), hash12(cell + 7.7)) - 0.5) * 0.4)) * step(0.45, h) * (1.0 - life);
+    bub = rstep(br, br - 0.05, length(f + (vec2(hash12(cell + 3.1), hash12(cell + 7.7)) - 0.5) * 0.4)) * step(0.45, h) * (1.0 - life);
     float mottle = fbm(vec2(across, along) * 2.0 + t * 0.15);
     topCol = mix(C_SLOW * 0.75, C_SLOW * 1.2, mottle);
     topCol = mix(topCol, vec3(0.85, 0.7, 1.0), bub * 0.8);
@@ -469,7 +531,18 @@ void main() {
   base = mix(base, sideCol, side);
   vec3 col = gummyLight(base, n, vv, wrap, sheen, rimL) + glow;
   // soft cartoon edge: a darker seam at the very bottom of the rim
-  col *= 1.0 - 0.28 * smoothstep(-0.1, -0.26, v_w);
+  col *= 1.0 - 0.28 * rstep(-0.1, -0.26, v_w);
+  if (u_tileStyle.x > 0.0) {
+    // glassy tiles: the sky reflected in them, more at grazing angles
+    float fr = pow(1.0 - max(dot(n, vv), 0.0), 2.0);
+    vec3 env = skyGradient(reflect(-vv, n));
+    col = mix(col, col * 0.55 + env * 0.6, u_tileStyle.x * (0.3 + 0.7 * fr));
+  }
+  if (u_tileStyle.y > 0.0) {
+    // glowing edges round each tile's top (plain tiles fully, piece tiles a little)
+    float edgeGlow = rimBand * 0.8 + smoothstep(0.9, 1.0, v_edge) * top * 0.7;
+    col += u_tileSeam * u_tileStyle.y * edgeGlow * (type == 0 ? 1.0 : 0.35);
+  }
   // falling crumble pieces fade into the fog
   if (type == 8 && v_state > 1.0) col = mix(col, fogColor(normalize(v_pos - u_eye)), clamp(v_state - 1.0, 0.0, 1.0));
   o_col = vec4(applyFog(col, v_pos), 1.0);
@@ -538,7 +611,7 @@ vec3 deform(vec3 p) {
   p.z += u_squash.w * hgt;
   // landing splat: flatten the bottom and spread it
   float splat = u_wobble.z;
-  float bottom = smoothstep(-0.2, -1.0, p.y / sy);
+  float bottom = rstep(-0.2, -1.0, p.y / sy);
   p.xz *= 1.0 + bottom * splat * 0.35;
   return p;
 }

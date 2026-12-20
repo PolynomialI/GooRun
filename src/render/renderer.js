@@ -75,6 +75,8 @@ function rendererSetLevel(R, level) {
   for (const ch of R.chunks.values()) freeChunk(R, ch);
   R.chunks.clear();
   R.level = level;
+  R.world = worldLook(worldOf(level), level.sky);
+  R.clouds = level.sky && level.sky.clouds != null && isFinite(+level.sky.clouds) ? +level.sky.clouds : 0.5;
 }
 
 function freeChunk(R, ch) {
@@ -156,6 +158,7 @@ function setSkyUniforms(R, prog) {
   if (u.u_cloudCol) { gl.uniform3fv(u.u_cloudCol, W.cloudCol); gl.uniform3fv(u.u_cloudShade, W.cloudShade); }
   gl.uniform4f(u.u_skyParams, R.time, R.clouds != null ? R.clouds : 0.5, W.sunSize, W.glow);
   if (u.u_skyParams2) gl.uniform4f(u.u_skyParams2, W.stars, W.aurora, W.specks, R.flash || 0);
+  if (u.u_skyParams3) gl.uniform4f(u.u_skyParams3, W.moon, W.bands, R.flashAz || 0, W.lightning);
   gl.uniform3fv(u.u_eye, R.eye);
   gl.uniform2f(u.u_fog, W.fog[0], W.fog[1]);
 }
@@ -177,6 +180,13 @@ function rendererDraw(R, view) {
   M4.mul(R.viewProj, R.proj, R.view);
   M4.invert(R.invViewProj, R.viewProj);
   sunDirection(R.world.sunEl, R.world.sunAz, R.sunDir);
+  // far lightning (Neon Storm): a flash every 4-9 s, a double flicker of about 0.3 s at a random bearing
+  R.flash = 0;
+  if (R.world.lightning > 0) {
+    const slot = Math.floor(R.time / 6.5), start = slot * 6.5 + hash01(slot * 31 + 7) * 3.5, ph = R.time - start;
+    if (ph > 0 && ph < 0.32) R.flash = R.world.lightning * (ph < 0.07 ? ph / 0.07 : ph < 0.12 ? 0.35 : ph < 0.17 ? 1 : 1 - (ph - 0.17) / 0.15);
+    R.flashAz = hash01(slot * 17 + 3) - 0.5;
+  }
 
   gl.viewport(0, 0, R.canvas.width, R.canvas.height);
   gl.clearColor(0, 0, 0, 1);
@@ -193,6 +203,7 @@ function rendererDraw(R, view) {
   gl.uniform3fv(pt.u.u_tileBase, R.world.tileBase);
   gl.uniform3fv(pt.u.u_tileAccent, R.world.tileAccent);
   gl.uniform3fv(pt.u.u_tileSeam, R.world.tileSeam);
+  gl.uniform2fv(pt.u.u_tileStyle, R.world.tileStyle);
   const sim = view.play ? view.play.sim : null;
   let ncr = 0;
   if (sim) {
@@ -229,7 +240,7 @@ function rendererDraw(R, view) {
   if (sim) itemsDraw(R, R.items, sim, view.row, false);
 
   // distant islands
-  islandsUpdate(R.islands, cam.eye[2], R.level ? R.level.rows : 0);
+  islandsUpdate(R.islands, cam.eye[2], R.level ? R.level.rows : 0, R.world.islands);
   islandsDraw(R, R.islands);
 
   // sky last (depth 0.9999, only where nothing was drawn)

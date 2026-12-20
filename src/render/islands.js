@@ -120,7 +120,8 @@ function makeIslands(R) {
 }
 
 // Fill the instance list for islands near z.
-function islandsUpdate(I, z, seed) {
+function islandsUpdate(I, z, seed, style) {
+  const st = style || [0.8, 1.3, 1, 1];
   let n = 0;
   const k0 = Math.floor((z - ISLAND_BEHIND) / ISLAND_SLOT), k1 = Math.floor((z + ISLAND_AHEAD) / ISLAND_SLOT);
   for (let k = k0; k <= k1 && n < MAX_ISLANDS; k++) {
@@ -129,12 +130,12 @@ function islandsUpdate(I, z, seed) {
     for (let j = 0; j < count && n < MAX_ISLANDS; j++) {
       // around the tunnel, kept out of the straight-ahead view so the sun stays clear
       const ang = h(2 + j) * Math.PI * 2;
-      const dist = 70 + h(4 + j) * 190;
-      const scale = 7 + h(6 + j) * 20 * (dist / 160);
+      const dist = (70 + h(4 + j) * 190) * st[3];
+      const scale = (7 + h(6 + j) * 20 * (dist / 160)) * st[2];
       const o = n * 8;
       I.inst[o] = Math.cos(ang) * dist; I.inst[o + 1] = Math.sin(ang) * dist * 0.75 - 10; I.inst[o + 2] = k * ISLAND_SLOT + h(8 + j) * ISLAND_SLOT;
       I.inst[o + 3] = scale;
-      I.inst[o + 4] = h(10 + j) * 6.283; I.inst[o + 5] = h(12 + j); I.inst[o + 6] = 0.8 + h(14 + j) * 0.5; I.inst[o + 7] = 0;
+      I.inst[o + 4] = h(10 + j) * 6.283; I.inst[o + 5] = h(12 + j); I.inst[o + 6] = st[0] + h(14 + j) * (st[1] - st[0]); I.inst[o + 7] = 0;
       n++;
       // a small satellite rock beside some islands
       if (h(16 + j) < 0.55 && n < MAX_ISLANDS) {
