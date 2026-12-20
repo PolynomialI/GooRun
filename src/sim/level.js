@@ -220,3 +220,78 @@ function tileAt(level, row, col) {
   const C = t.length;
   return t[((col % C) + C) % C];
 }
+
+// Static checks on a built level (PLAN section 6). strict = a real level (not a dev test layout).
+// Returns { errors: [{msg, line}], warnings: [{msg, line}], info: {...} }.
+function validateLevel(lv, strict) {
+  const errors = [], warnings = [];
+  const err = (msg, line) => errors.push({ msg, line: line || 0 });
+  const warn = (msg, line) => warnings.push({ msg, line: line || 0 });
+  const solidRow = (r) => { const t = lv.rowTiles[r]; for (let c = 0; c < t.length; c++) if (TILE_SOLID[t[c]] || t[c] === TILE.TRACK) return true; return false; };
+  const shapeOf = (r) => SHAPE_LIST[lv.rowShapeA[r]];
+
+  // finish and run-out
+  if (lv.finishRow < 0) err('no !finish');
+  else if (lv.rows - lv.finishRow < 8) err(`only ${lv.rows - lv.finishRow} rows after the finish (need 8 to run out)`);
+  // start lane
+  for (let r = 0; r < Math.min(6, lv.rows); r++) {
+    if (!TILE_SOLID[lv.rowTiles[r][lv.startCol]]) { err(`start lane (col ${lv.startCol}) needs solid tiles for the first 6 rows; row ${r} is open`); break; }
+  }
+  // drums: an open row before and after, so you always jump in and out (F9)
+  for (const d of lv.drums) {
+    if (d.startRow === 0 || solidRow(d.startRow - 1)) err('a drum needs a fully open row just before it', d.line);
+    if (d.endRow >= lv.rows || solidRow(d.endRow)) err('a drum needs a fully open row just after it', d.line);
+    if (d.endRow - d.startRow < 3) warn('drum shorter than 3 rows', d.line);
+    if (d.turn >= d.beat) err('drum turn time must be shorter than its beat', d.line);
+  }
+  // instant shape changes happen across an open row (F8)
+  for (const s of lv.seams) {
+    if (s.kind !== 'shape') continue;
+    if (!(s.row > 0 && !solidRow(s.row - 1)) && !(s.row < lv.rows && !solidRow(s.row))) err('!shape must sit next to a fully open row', s.line);
+  }
+  // moving tiles stay on one flat face, outside drums and bends
+  for (const m of lv.movers) {
+    const sh = shapeOf(m.row);
+    if (Math.floor(m.c0 / sh.lanes) !== Math.floor((m.c0 + m.len - 1) / sh.lanes)) err('a moving-tile track must stay on one face', m.line);
+    if (m.len < 2) err('a moving-tile track needs at least 2 columns', m.line);
+    if (lv.rowDrum[m.row] >= 0) err('no moving tiles inside a drum', m.line);
+    if (lv.rowShapeA[m.row] !== lv.rowShapeB[m.row]) err('no moving tiles inside a bend', m.line);
+  }
+  // checkpoints stand on firm ground
+  lv.checkpoints.forEach((cp, i) => {
+    const t = lv.rowTiles[cp.row][cp.col];
+    if (!(t === TILE.PLAIN || t === TILE.SPEED || t === TILE.SLOW)) err(`checkpoint ${i + 1} must be on a plain tile (col ${cp.col})`, cp.line);
+    if (lv.rowDrum[cp.row] >= 0) err(`checkpoint ${i + 1} is inside a drum`, cp.line);
+    if (lv.finishRow >= 0 && cp.row >= lv.finishRow) err(`checkpoint ${i + 1} is after the finish`, cp.line);
+  });
+  // items
+  let golds = 0, drops = 0;
+  for (const it of lv.items) {
+    if (it.kind === ITEM.GOLD) golds++;
+    if (it.kind === ITEM.DROP) drops++;
+    if (it.kind === ITEM.RING) drops += 3;
+    if (lv.finishRow >= 0 && it.row >= lv.finishRow && it.kind !== ITEM.DROP) warn(`${ITEM_NAMES[it.kind]} after the finish`, it.line);
+  }
+  // open stretches no jump can cross (warning: pads, speed strips and wall routes may still make it)
+  const air = Math.sqrt(2 * TUNE.jumpH / TUNE.gravUp) + Math.sqrt(2 * TUNE.jumpH / TUNE.gravDown);
+  let run = 0;
+  for (let r = 0; r <= lv.rows; r++) {
+    if (r < lv.rows && !solidRow(r)) { run++; continue; }
+    if (run) {
+      const reach = lv.rowSpeed[Math.max(0, r - run - 1)] * (air + TUNE.coyote) + TUNE.zGrace;
+      if (run * ROW_LEN > reach) warn(`${run} fully open rows end at row ${r}: longer than a plain jump reaches (${(reach / ROW_LEN).toFixed(1)} rows)`);
+    }
+    run = 0;
+  }
+  // length at run speed
+  let seconds = 0;
+  const end = lv.finishRow >= 0 ? lv.finishRow : lv.rows;
+  for (let r = 0; r < end; r++) seconds += ROW_LEN / lv.rowSpeed[r];
+  if (strict) {
+    if (lv.checkpoints.length < 2 || lv.checkpoints.length > 5) err(`${lv.checkpoints.length} checkpoints (need 2 to 5)`);
+    if (golds !== 3) err(`${golds} golden drops (need 3)`);
+    if (seconds < 45 || seconds > 120) err(`about ${seconds.toFixed(0)} s long at run speed (need 45 to 120)`);
+    if (!lv.title) err('no title');
+  }
+  return { errors, warnings, info: { seconds, golds, drops, checkpoints: lv.checkpoints.length, rows: lv.rows } };
+}

@@ -50,6 +50,7 @@ async function boot() {
   await startLevel(q.get('level') || 'dev/feel', q.get('char') || 'goob');
   if (q.has("manual")) GAME.manual = true;
   devPanelInit();
+  devLiveInit();
   requestAnimationFrame(frame);
   window.__goo.ready = true;
 }

@@ -168,14 +168,15 @@ function makeMeshBuilder() {
       return this;
     },
     // torus around axis z (the hole faces forward)
-    torus(c, R, r, part, seg, tube) {
+    torus(c, R, r, part, seg, tube, flat) {
       seg = seg || 32; tube = tube || 10;
       const base = data.length / 7;
       for (let i = 0; i < seg; i++) {
         const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
         for (let j = 0; j < tube; j++) {
           const b = (j / tube) * Math.PI * 2, cb = Math.cos(b), sb = Math.sin(b);
-          data.push(c[0] + (R + r * cb) * ca, c[1] + (R + r * cb) * sa, c[2] + r * sb, cb * ca, cb * sa, sb, part);
+          if (flat) data.push(c[0] + (R + r * cb) * ca, c[1] + r * sb, c[2] + (R + r * cb) * sa, cb * ca, sb, cb * sa, part);
+          else data.push(c[0] + (R + r * cb) * ca, c[1] + (R + r * cb) * sa, c[2] + r * sb, cb * ca, cb * sa, sb, part);
         }
       }
       for (let i = 0; i < seg; i++) for (let j = 0; j < tube; j++) {

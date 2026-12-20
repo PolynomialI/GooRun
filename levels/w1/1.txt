@@ -1,0 +1,97 @@
+// World 1, level 1: steer, jump, wall changes. Teaches with ghost arrows, no text.
+title  Pink Hello
+speed  9
+sky    time=0.55 clouds=0.45
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern bridge
+### ... ... ...
+
+// run and look around
+run open x22
+
+// steer: the middle lane opens up; drops show the way round, a golden drop rewards the other side
+!hint left
+run open x4
+o## ### ### ###  x2
+o.# ### ### ###
+o.g ### ### ###
+o.# ### ### ###  x4
+run open x6
+!hint right
+run open x3
+##o ### ### ###
+#.o ### ### ###  x5
+..o ### ### ###  x4
+#.o ### ### ###  x2
+run open x10
+
+// jump: whole rings of open sky, wider each time, drops along the arc
+!hint jump
+run open x5
+... ... ... ...
+run open x8
+.:. ... ... ...
+.:. ... ... ...
+run open x10
+!hint jump
+run open x2
+... ... ... ...
+.:. ... ... ...
+... ... ... ...
+run open x10
+!check col=1
+run open x8
+// slalom: holes in alternate lanes
+.## ### ### ###  x3
+### ### ### ###  x3
+##. ### ### ###  x3
+### ### ### ###  x3
+.o# ### ### ###  x3
+### ### ### ###  x3
+#o. ### ### ###  x3
+run open x10
+
+// walls: the floor drops away, only the right wall stays; the ceiling next to it hides a golden drop
+!hint wallR
+run open x6
+... ### ... ...  x4
+... #o# ... ...  x4
+... ### g.. ...
+... ### #.. ...  x2
+... ### ... ...  x4
+run open x16
+!hint wallL
+run open x4
+... ... ... ###  x4
+... ... ... #o#  x8
+... ... ... ###  x2
+run open x12
+!check col=1
+run open x8
+
+// together: hop, change walls, hop again
+run open x3
+... ... ... ...  x2
+run open x5
+... ### ... ...  x6
+run open x4
+.:. ... ... ...
+.G. ... ... ...
+.:. ... ... ...
+run open x7
+!hint wallL
+run open x3
+... ... ... ###  x8
+run open x10
+
+// the tunnel opens to a bridge facing the sun
+run bridge x6
+#o# ... ... ...  x4
+### ... ... ...  x2
+!finish
+run bridge x10

@@ -202,6 +202,8 @@ function rendererDraw(R, view) {
   }
   gl.uniform4f(pt.u.u_game, view.simTime || 0, TUNE.beat, TUNE.crumbleDelay, ncr);
   if (ncr) gl.uniform3fv(pt.u.u_crumble, R.crumbleU, 0, ncr * 3);
+  const bo = view.play && view.play.lastBounce;
+  gl.uniform3f(pt.u.u_bounce, bo ? bo.row : -99, bo ? bo.col : -99, bo ? bo.t : -99);
   for (const ch of R.chunks.values()) {
     if (!ch.count) continue;
     if (ch.drum >= 0) {

@@ -203,6 +203,7 @@ uniform mat4 u_viewProj;
 uniform mat4 u_model;
 uniform vec4 u_game;                   // x: sim time, y: beat length, z: crumble delay, w: crumble count
 uniform vec3 u_crumble[16];            // row, column, time touched
+uniform vec3 u_bounce;                 // last pad used: row, column, time
 out vec3 v_pos;
 out vec3 v_nrm;
 out vec2 v_uv;
@@ -222,8 +223,11 @@ void main() {
   float lift = 0.0;     // extra height along the normal
   vec2 shake = vec2(0.0);
   float centre = 1.0 - a_edge;
-  if (type == 2) {                       // bounce pad: springy dome that breathes
-    lift = (0.05 + 0.02 * sin(t * 6.0 + a_info.z)) * centre * step(0.0, w);
+  if (type == 2) {                       // bounce pad: springy dome that breathes, squashes when used
+    float used = (abs(u_bounce.x - a_info.z) < 0.5 && abs(u_bounce.y - a_info.w) < 0.5) ? t - u_bounce.z : 9.0;
+    float sq = used < 0.6 ? exp(-used * 7.0) * cos(used * 30.0) : 0.0;
+    state = sq;
+    lift = (0.05 + 0.02 * sin(t * 6.0 + a_info.z) - 0.14 * sq) * centre * step(0.0, w);
   } else if (type == 4) {                // slow goo: sags in the middle, wobbles
     lift = -0.035 * centre * step(0.0, w) + 0.012 * sin(t * 3.0 + u * 7.0 + v * 5.0 + a_info.z) * centre;
   } else if (type == 8) {                // crumble: shake once touched, then fall away
@@ -370,8 +374,10 @@ void main() {
     float ring = smoothstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * smoothstep(1.0, 0.85, r);
     float dot0 = smoothstep(0.2, 0.15, r);
     topCol = mix(C_PAD, vec3(1.0), max(ring * 0.75, dot0));
-    rimCol = C_PAD * 0.8; sideCol = C_PAD * 0.6;
-    sheen = 0.4; glow = C_PAD * 0.15;
+    // coiled rim: a spiral of light and dark around the edge
+    float coil = step(0.5, fract(atan(cuv.y, cuv.x) * 1.9 + v_w * 30.0));
+    rimCol = mix(C_PAD * 0.7, vec3(0.85, 1.0, 1.0), coil * 0.6); sideCol = mix(C_PAD * 0.55, C_PAD * 0.85, coil);
+    sheen = 0.4; glow = C_PAD * (0.15 + 0.4 * abs(v_state));
   } else if (type == 3) {                            // speed strip: chevrons racing forward
     float ch = chevrons(along * 1.4 - t * 2.6, cuv.x, 0.9);
     topCol = mix(C_SPEED, vec3(1.0, 0.97, 0.85), ch);
@@ -418,21 +424,22 @@ void main() {
     topCol = mix(topCol, vec3(1.0, 0.85, 0.6), touched * 0.25 * (1.0 - crack));
     rimCol = C_CRUMBLE * 0.85; sideCol = vec3(0.62, 0.4, 0.24);
     sheen = 0.06;
-  } else if (type == 9 || type == 10) {              // beat tiles: a ring closes in before each switch
+  } else if (type == 9 || type == 10) {              // beat tiles: A has a ring inset, B a diamond; it shrinks over the beat
     vec3 bc = type == 9 ? C_BEAT_A : C_BEAT_B;
     bool on = v_state >= 1.0;
     float f = fract(v_state);
-    float r = max(abs(cuv.x), abs(cuv.y)) * 2.0;
-    float ringR = 1.0 - f;                        // shrinks to the centre as the switch approaches
-    float ring = smoothstep(0.07, 0.0, abs(r - ringR * 0.9));
+    float r = type == 9 ? length(cuv) * 2.0 : (abs(cuv.x) + abs(cuv.y)) * 1.45;
+    float size = on ? 0.78 * (1.0 - f) + 0.08 : 0.08 + 0.7 * f;   // on: closes in; off: grows back
+    float ins = smoothstep(0.06, 0.0, abs(r - size) - 0.05);
+    float warn = (on && f > 1.0 - 0.25 / u_game.y) ? 0.5 + 0.5 * sin(t * 40.0) : 0.0;  // last 0.25 s: flicker
     if (on) {
-      topCol = mix(bc, vec3(1.0), ring * 0.8);
+      topCol = mix(bc, vec3(1.0), ins * 0.85);
+      topCol = mix(topCol, vec3(1.0), warn * 0.35);
       rimCol = bc * 0.8; sideCol = bc * 0.6;
-      glow = bc * 0.1;
+      glow = bc * (0.1 + 0.15 * warn);
     } else {
-      // off: only a frame remains, plus the countdown ring
-      if (v_edge < 0.78 && ring < 0.5) discard;
-      topCol = mix(bc * 0.7, vec3(1.0), ring * 0.6); rimCol = bc * 0.7; sideCol = bc * 0.5;
+      if (v_edge < 0.8 && ins < 0.5) discard;              // off: a frame and the growing inset only
+      topCol = mix(bc * 0.75, vec3(1.0), ins * 0.5); rimCol = bc * 0.7; sideCol = bc * 0.5;
     }
   } else if (type == 11) {                           // track: two rails across the lane
     float rail = max(smoothstep(0.06, 0.03, abs(uv.y - 0.22)), smoothstep(0.06, 0.03, abs(uv.y - 0.78)));
@@ -444,7 +451,12 @@ void main() {
     topCol = mix(cream, C_DRUM, arrow * 0.8);
     rimCol = mix(C_DRUM, vec3(1.0), 0.35); sideCol = C_DRUM * 0.8;
   }
-  if (drum > 0.5 && type != 11) { rimCol = mix(rimCol, C_DRUM, 0.7); sideCol = mix(sideCol, C_DRUM * 0.8, 0.8); }
+  if (drum > 0.5 && type != 11) {
+    // gear-tooth rims mark the turning section
+    float teeth = step(0.5, fract(uv.y * 4.0 + uv.x * 4.0));
+    rimCol = mix(rimCol, mix(C_DRUM, vec3(0.95, 0.9, 1.0), teeth * 0.5), 0.8);
+    sideCol = mix(sideCol, mix(C_DRUM * 0.6, C_DRUM * 1.05, teeth), 0.9);
+  }
 
   vec3 base = mix(topCol, rimCol, rimBand);
   base = mix(base, sideCol, side);

@@ -43,7 +43,7 @@ export function solve(S, level, char, opts = {}) {
   const allowed = opts.duck ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5];
   const maxIter = opts.maxIter || 6000;
   const sim = S.createSim(level, char, { events: false });
-  let beam = [{ s: S.simSave(sim), acts: null, score: 0 }];
+  let beam = [{ s: S.simSave(sim), acts: null, score: 0, z: sim.p.z, c: sim.p.c }];
   const goldBonus = 6; // metres of progress a golden drop is worth when searching for golds
   for (let it = 0; it < maxIter; it++) {
     const next = [];
@@ -59,20 +59,21 @@ export function solve(S, level, char, opts = {}) {
           const list = []; for (let n = acts; n; n = n.prev) list.push(n.a); list.reverse();
           return { ok: true, actions: list, time: sim.finishTime, golds: sim.golds, drops: sim.drops, iters: it };
         }
-        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + (p.grounded ? 0.3 : 0);
+        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + footing(S, sim);
         // diversity: one state per coarse cell
         const key = `${Math.round(p.z * 2)}|${p.c}|${Math.round(p.d * 5)}|${Math.round(p.h * 4)}|${p.grounded ? 1 : 0}|${Math.round(p.vh)}|${Math.round(p.vl / 2)}|${p.jumpHeld ? 1 : 0}|${wantGolds ? sim.golds : 0}`;
         const prev = seen.get(key);
         if (prev && prev.score >= score) continue;
-        const entry = { s: S.simSave(sim), acts, score };
+        const entry = { s: S.simSave(sim), acts, score, z: p.z, c: p.c, g: p.grounded ? 1 : 0 };
         seen.set(key, entry);
       }
     }
-    if (!seen.size) return { ok: false, reason: 'all branches fell', z: beam[0] ? beam[0].s.p.z : 0, iters: it };
-    // keep variety: round-robin over columns so routes on walls and ceiling survive
+    if (!seen.size) return { ok: false, reason: 'all branches fell', z: beam[0] ? beam[0].z || 0 : 0, iters: it };
+    // keep variety: round-robin over columns (routes on walls and ceiling survive) and over
+    // grounded/airborne (so early jumps are not crowded out by nodes still running)
     const groups = new Map();
     for (const e of seen.values()) {
-      const g = e.s.p.c;
+      const g = e.c * 2 + e.g;
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(e);
     }
@@ -85,10 +86,32 @@ export function solve(S, level, char, opts = {}) {
       if (!added) break;
     }
     beam.sort((x, y) => y.score - x.score);
-    if (opts.progress && it % 200 === 0) opts.progress(it, beam[0].s.p.z);
+    if (opts.progress && it % 200 === 0) opts.progress(it, beam[0].z);
     if (opts.debug) opts.debug(it, beam);
   }
-  return { ok: false, reason: 'iteration limit', z: beam[0].s.p.z };
+  return { ok: false, reason: 'iteration limit', z: beam[0].z };
+}
+
+// Cheap look-ahead: is there something to land on (or keep running on)? Ballistic landing estimate
+// for airborne states, the tile ahead for grounded ones. Keeps doomed states out of the beam.
+function footing(S, sim) {
+  const p = sim.p, T = S.TUNE, lv = sim.level;
+  const solidNear = (z) => {
+    const row = Math.floor(z / S.ROW_LEN);
+    if (row >= lv.rows) return true;
+    const C = sim.P.C;
+    for (const dc of [0, -1, 1]) { const c = (p.c + dc + C) % C; if (S.tileSolidNow(sim, row, c) || S.tileAt(lv, row, c) === S.TILE.TRACK) return true; }
+    return false;
+  };
+  if (p.grounded) return solidNear(p.z + p.vz * 0.15) ? 0.3 : 0;
+  if (p.cling) return 0.2;
+  // time until h comes back to 0 (up with gravUp, down with gravDown)
+  let t = 0;
+  const h = Math.max(0, p.h);
+  if (p.vh > 0) { const tu = p.vh / T.gravUp; const hm = h + p.vh * p.vh / (2 * T.gravUp); t = tu + Math.sqrt(2 * hm / T.gravDown); }
+  else { const v = -p.vh; t = (-v + Math.sqrt(v * v + 2 * T.gravDown * h)) / T.gravDown; }
+  const zl = p.z + p.vz * t;
+  return solidNear(zl + 0.15) ? 0.25 : -3;
 }
 
 export function pathFile(levelName, char) {

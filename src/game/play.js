@@ -183,6 +183,7 @@ function playEvent(P, e) {
       break;
     }
     case EV.BOUNCE: {
+      P.lastBounce = { row: Math.floor(p.z / ROW_LEN), col: p.c, t: P.sim.t };
       for (let i = 0; i < 10; i++) {
         const ang = (i / 10) * Math.PI * 2;
         const out = 3 + rng(i) * 2;

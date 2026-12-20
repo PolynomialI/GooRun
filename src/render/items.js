@@ -67,6 +67,11 @@ void main() {
     col += vec3(1.0, 0.95, 0.7) * fres * 0.5;
     float glint = pow(max(0.0, sin(u_time * 4.0 + v_local.y * 9.0)), 30.0);
     col += vec3(1.0) * glint * 0.5;
+    if (v_part > 0.5) {                         // sparkle ring: beads of light running round
+      float a = atan(v_local.z, v_local.x);
+      float bead = pow(max(0.0, sin(a * 9.0 - u_time * 5.0)), 6.0);
+      col = mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 1.0, 0.92), bead) * (0.9 + bead * 0.6);
+    }
   } else if (u_kind == 4) {                     // low bar: candy stick across the lane, between posts
     vec3 base;
     if (v_part < 0.5) {
@@ -95,7 +100,7 @@ function buildItemMesh(kind) {
   const mb = makeMeshBuilder();
   switch (kind) {
     case ITEM.DROP: mb.drop([0, -0.05, 0], 0.17, 0, 2); break;
-    case ITEM.GOLD: mb.drop([0, -0.08, 0], 0.27, 0, 3); break;
+    case ITEM.GOLD: mb.drop([0, -0.08, 0], 0.27, 0, 3); mb.torus([0, -0.02, 0], 0.46, 0.022, 1, 40, 6, true); break;
     case ITEM.RING: mb.torus([0, 0, 0], 0.48, 0.085, 0, 36, 10); break;
     case ITEM.BAR:
       // hit slab is 0.48..0.90 above the floor; the stick fills it, posts reach the floor

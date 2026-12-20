@@ -424,6 +424,40 @@ test('drum: turns one face per beat, and you can ride through it', () => {
   return sim.falls ? 'fell (drum orientation at entry decides; the bot handles timing)' : 'rode through';
 });
 
+// ---------------------------------------------------------------- validator
+const vmsgs = (txt, strict) => S.validateLevel(level(txt), strict).errors.map((e) => e.msg).join(' | ');
+test('validator: a clean layout passes', () => {
+  const m = vmsgs(SQ('### ### ### ###  x10\n!finish\n### ### ### ###  x10'));
+  assert(m === '', m);
+});
+test('validator: missing finish, short run-out, open start lane', () => {
+  assert(/no !finish/.test(vmsgs(SQ('### ### ### ###  x10'))));
+  assert(/rows after the finish/.test(vmsgs(SQ('### ### ### ###  x10\n!finish\n### ### ### ###  x3'))));
+  assert(/start lane/.test(vmsgs(SQ('#.# ### ### ###  x10\n!finish\n### ### ### ###  x10'))));
+});
+test('validator: drums need open rows around them', () => {
+  const m = vmsgs(SQ('### ### ### ###  x8\n!drum beat=2\n### ### ### ###  x4\n!enddrum\n### ### ### ###  x4\n!finish\n### ### ### ###  x10'));
+  assert(/just before/.test(m) && /just after/.test(m), m);
+});
+test('validator: a moving-tile track may not wrap round a corner', () => {
+  const m = vmsgs(SQ('### ### ### ###  x8\n#mm mm# ### ###  x2\n### ### ### ###  x4\n!finish\n### ### ### ###  x10'));
+  assert(/one face/.test(m), m);
+});
+test('validator: strict levels need 2-5 checkpoints, 3 golds, 45-120 s and a title', () => {
+  const m = vmsgs(SQ('### ### ### ###  x10\n!finish\n### ### ### ###  x10'), true);
+  assert(/checkpoints/.test(m) && /golden/.test(m) && /long/.test(m) && /title/.test(m), m);
+});
+test('validator: every dev layout parses and validates without errors (except missing finish in shot layouts)', () => {
+  const out = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'levels/dev'))) {
+    const lv = S.parseLevel(fs.readFileSync(path.join(ROOT, 'levels/dev', f), 'utf8'), f);
+    const errs = S.validateLevel(lv, false).errors.filter((e) => !/no !finish/.test(e.msg));
+    assert(!errs.length, f + ': ' + errs.map((e) => e.msg).join(', '));
+    out.push(f);
+  }
+  return out.length + ' layouts';
+});
+
 // ---------------------------------------------------------------- recorded bot paths
 const pathDir = path.join(ROOT, 'levels', 'paths');
 for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
@@ -435,6 +469,20 @@ for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
     assert(sim.falls === 0, 'falls ' + sim.falls);
     return `finished in ${sim.finishTime.toFixed(1)} s, golds ${sim.golds}`;
   });
+}
+
+// every real level validates strictly and has a saved bot path that finishes it
+for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.test(d)).sort()) {
+  for (const f of fs.readdirSync(path.join(ROOT, 'levels', w)).filter((f) => f.endsWith('.txt'))) {
+    const name = `${w}/${f.replace(/\.txt$/, '')}`;
+    test(`level ${name}: strict validation and a bot path exist`, () => {
+      const lv = S.parseLevel(readLevel(`levels/${name}.txt`), name);
+      const v = S.validateLevel(lv, true);
+      assert(!v.errors.length, v.errors.map((e) => e.msg).join(', '));
+      assert(fs.existsSync(path.join(pathDir, `${name.replace(/\//g, '_')}.goob.json`)), 'no bot path (run node tools/levels.mjs)');
+      return `${v.info.seconds.toFixed(1)} s at run speed, ${v.info.drops} drops`;
+    });
+  }
 }
 
 // ----------------------------------------------------------------
