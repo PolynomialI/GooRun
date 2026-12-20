@@ -17,9 +17,15 @@ function levelText(name) {
     .then((t) => { if (name.startsWith('menu/')) LEVEL_CACHE[name] = t; return t; });
 }
 // Which real levels exist in this build (dev: the worlds whose files are in the repo)
+const DEV_LEVELS = new Set();
 function hasLevel(name) {
   if (typeof LEVEL_TEXT !== 'undefined') return !!LEVEL_TEXT[name];
-  return /^w1\/[1-8]$/.test(name);
+  return DEV_LEVELS.has(name);
+}
+// Dev (unbuilt) mode: the real levels are listed in levels/manifest.json (written by the tools).
+async function probeDevWorlds() {
+  if (typeof LEVEL_TEXT !== 'undefined') return;
+  try { for (const n of await (await fetch('levels/manifest.json?' + Date.now())).json()) DEV_LEVELS.add(n); } catch (e) { /* no manifest: no map levels */ }
 }
 
 function resize() {
@@ -178,6 +184,7 @@ async function boot() {
   const canvas = document.getElementById('c');
   GAME.R = makeRenderer(canvas);
   if (!GAME.R) { document.body.classList.add('nogl'); return; }
+  await probeDevWorlds();
   GAME.store = makeStore();
   GAME.save = GAME.store.load();
   GAME.input = makeInput(window);

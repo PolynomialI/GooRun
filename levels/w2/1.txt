@@ -1,0 +1,105 @@
+// World 2, level 1: conveyors. Tiles that drift you sideways; lean against them.
+title  Tide Pull
+speed  9.5
+sky    time=0.4 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a whole floor of current, safe all round: feel the pull
+[[[ ### ### ###  x10
+run open x6
+]]] ### ### ###  x10
+run open x8
+
+// now the current carries you towards a hole: lean the other way
+!hint right
+.[[ ### ### ###  x10
+o## ### ### ###  x2
+run open x6
+!hint left
+]]. ### ### ###  x10
+##o ### ### ###  x2
+run open x8
+
+// ride the current on purpose: it sweeps you across to the drops
+#]] ### ### ###
+#]o ### ### ###  x3
+.]o ### ### ###  x3
+..o ### ### ###  x4
+run open x8
+!check col=1
+run open x6
+
+// current then a ring jump: line up before the edge
+[[[ ### ### ###  x6
+.o. ### ### ###
+run ring
+.:. ... ... ...
+run ring
+run open x8
+]]] ### ### ###  x6
+run ring
+run ring
+.:. ... ... ...
+run open x10
+
+// the current pulls you up the wall; a golden drop waits on the ceiling for whoever lets it
+!hint wallL
+[[[ ### ### ###  x8
+[[. ### ### ###  x4
+... ### ### ###  x4
+... ### #g# ###
+... ### ### ###  x5
+run open x10
+!check col=1
+run open x6
+
+// two currents, two ways: a zigzag
+[[[ ### ### ###  x5
+]]] ### ### ###  x5
+[[[ ### ### ###  x5
+]]] ### ### ###  x5
+run open x6
+// the floor narrows to one lane of current over the sky
+#[# ... ... ...  x6
+.[. ... ... ...  x8
+.o. ... ... ...  x2
+#o# ### ### ###  x4
+run open x8
+// a golden drop on a lane the current would steal you from
+.#] ### ### ###  x6
+.#G ### ### ###
+.#] ### ### ###  x4
+.## ### ### ###  x2
+run open x12
+// current on the walls too
+### ]]] ### [[[  x10
+run open x6
+!check col=1
+run open x6
+
+// last stretch: current, holes, a ring, and a golden drop hanging in the gap
+[[. ### ### ###  x6
+[[[ ### ### ###  x3
+.]] ### ### ###  x6
+run open x6
+run ring
+.G. ... ... ...
+run ring
+run open x6
+o#o ### ### ###  x4
+run open x10
+// out onto the bridge, the moon ahead
+### ... ... ...  x16
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

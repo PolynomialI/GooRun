@@ -19,7 +19,22 @@ function walk(dir) {
   return out;
 }
 
+// levels/manifest.json: the real levels (w<n>/<k>), so the unbuilt dev page knows which exist
+// without asking for files that aren't there. Written by the build and by tools/levels.mjs;
+// tools/test.mjs checks it matches the files.
+export function realLevels() {
+  const out = [];
+  for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.test(d)).sort())
+    for (const f of fs.readdirSync(path.join(ROOT, 'levels', w)).filter((f) => /^\d+\.txt$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b)))
+      out.push(`${w}/${f.replace(/\.txt$/, '')}`);
+  return out;
+}
+export function writeManifest() {
+  fs.writeFileSync(path.join(ROOT, 'levels', 'manifest.json'), JSON.stringify(realLevels()) + '\n');
+}
+
 export function build(opts = {}) {
+  writeManifest();
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const scripts = listScripts();
   const levels = {};

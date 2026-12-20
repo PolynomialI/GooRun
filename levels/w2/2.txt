@@ -1,0 +1,104 @@
+// World 2, level 2: slow goo. It holds you back; a jump off it falls short, so plan the gaps.
+title  Treacle Bay
+speed  10
+sky    time=0.45 clouds=0.35
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a patch of goo, safe: feel it drag
+~~~ ### ### ###  x8
+run open x10
+// goo in one lane only: steer round it to keep your speed
+#~~ ### ### ###  x6
+o~~ ### ### ###  x4
+run open x6
+~~# ### ### ###  x6
+~~o ### ### ###  x4
+run open x8
+
+// a short gap straight after goo: two rows is all it lets you clear
+~~~ ### ### ###  x6
+.:. ... ... ...  x2
+run open x8
+// a longer gap: skip the goo lane to keep your speed for it
+~#~ ### ### ###  x6
+~o~ ### ### ###  x2
+run ring
+.:. ... ... ...
+run ring
+run open x10
+!check col=1
+run open x6
+
+// goo as a brake: slow down for a winding one-lane path
+~~~ ### ### ###  x4
+#.. ... ... ...  x4
+##. ... ... ...  x2
+.#. ... ... ...  x3
+.## ... ... ...  x2
+..# ... ... ...  x4
+.o# ... ... ...  x2
+.#. ... ... ...  x3
+##. ... ... ...  x2
+#o. ... ... ...  x3
+run open x10
+
+// goo on the floor, clean walls: take the wall to stay fast; a golden drop up there
+~~~ ### ### ###  x12
+~~~ #o# ### ###  x4
+~~~ ### ### ###  x2
+~~~ #g# ### ###
+~~~ ### ### ###  x5
+run open x10
+!check col=1
+run open x6
+
+// a pad and goo: the pad throws you far, the goo catches you
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+~~~ ### ### ###  x4
+run open x8
+// a golden drop beyond a gap only a fast run reaches: stay off the goo lane
+~## ### ### ###  x8
+~## ### ### ###  x2
+... ... ... ...
+.G. ... ... ...
+... ... ... ...
+run open x10
+// goo stripes across the floor: hop them to keep your speed
+### ### ### ###  x4
+~~~ ### ### ###  x2
+### ### ### ###  x3
+~~~ ### ### ###  x2
+o#o ### ### ###  x3
+~~~ ### ### ###  x2
+run open x8
+!check col=1
+run open x6
+
+// last: goo, a short gap, the wall, and a golden drop at the end of the ceiling run
+~~~ ### ### ###  x4
+... ... ... ...
+run open x6
+... ### ### ###  x6
+... ### #o# ###  x4
+... ### ### ###  x4
+... ### #g# ###
+### ### ### ###  x8
+run open x8
+### ... ... ...  x14
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

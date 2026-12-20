@@ -1,0 +1,99 @@
+// World 2, level 5: beat tiles and goo. The goo slows you into step with the beat.
+title  Moon Steps
+speed  10
+sky    time=0.6 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// warm up: the two kinds of beat tile take turns
+AAA ### ### ###  x4
+BBB ### ### ###  x4
+AAA ### ### ###  x4
+BBB ### ### ###  x4
+run open x8
+// lanes beat in turn: hop to the lane that's there
+ABA ### ### ###  x8
+BAB ### ### ###  x8
+run open x8
+!check col=1
+run open x6
+
+// goo before the beat: it slows you, so you arrive in step
+~~~ ### ### ###  x4
+AAA ### ### ###  x6
+run open x4
+~~~ ### ### ###  x4
+BBB ### ### ###  x6
+run open x8
+// beat tiles over the sky: a stepping path
+#A# ... ... ...  x4
+.A. ... ... ...  x4
+.B. ... ... ...  x4
+.A. ... ... ...  x4
+.o. ... ... ...
+.#. ... ... ...  x3
+run open x8
+// a golden drop on the off-beat lane
+AAB ### ### ###  x6
+AAg ### ### ###
+AAB ### ### ###  x3
+run open x10
+!check col=1
+run open x6
+
+// the walls beat too: hop off the floor goo onto whichever wall is solid
+~~~ AAA ### BBB  x6
+... AAA ### BBB  x6
+... BBB ### AAA  x6
+... ### #o# ###  x4
+run open x8
+// a gold on the ceiling, reached on the beat
+### ### ### ###  x4
+... ### ### ###  x2
+... A#A ### B#B  x4
+... ### #G# ###
+... ### ### ###  x4
+run open x10
+!check col=1
+run open x6
+// a beat slalom: one lane at a time is there, in turn
+A## ### ### ###  x3
+#B# ### ### ###  x3
+##A ### ### ###  x3
+#B# ### ### ###  x3
+A## ### ### ###  x3
+o#o ### ### ###  x3
+run open x8
+// a beat ring: the whole tunnel blinks; cross it on its beat
+AAA AAA AAA AAA  x3
+### ### ### ###  x2
+BBB BBB BBB BBB  x3
+### ### ### ###  x2
+run open x8
+// last: beats and goo, then a ring, a gold over it
+AAA ### ### ###  x3
+~~~ ### ### ###  x3
+BBB ### ### ###  x3
+run open x4
+run ring
+.g. ### ### ###
+run open x8
+// beat stepping stones out to the bridge
+#A# ... ... ...  x3
+.B. ... ... ...  x3
+.A. ... ... ...  x3
+.B. ... ... ...  x3
+.o. ... ... ...
+### ... ... ...  x20
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

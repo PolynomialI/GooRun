@@ -1,0 +1,97 @@
+// World 2, level 3: a hexagon tunnel with currents that carry you from face to face.
+title  Current Lines
+speed  10
+sky    time=0.5 clouds=0.45
+shape  hex
+start  col=0
+
+pattern hx
+## ## ## ## ## ##
+
+pattern ring
+.. .. .. .. .. ..
+
+run hx x20
+#o ## ## ## ## ##  x4
+
+// a current on the floor rolls you onto the next face, the wall to your right
+!hint right
+#] ## ## ## ## ##  x4
+]] ## ## ## ## ##  x8
+.. ]] ## ## ## ##  x4
+.. #o ## ## ## ##  x4
+run hx x8
+// and back the other way
+!hint left
+## ## ## ## ## [[  x10
+## ## ## ## ## [[  x2
+.. ## ## ## ## o#  x4
+run hx x10
+!check col=0
+run hx x6
+
+// ride round: each face's current hands you to the next
+]] ]] ]] ## ## ##  x8
+.. ]] ]] ]] ## ##  x6
+.. .. ]] ]] ## ##  x4
+.. .. #o o# ## ##  x4
+run hx x10
+// a golden drop on the face the current skips past
+]] ]] ## ## ## ##  x6
+.. ]] ]] ## ## ##  x6
+.. .. ]] ## ## ##  x2
+.. .. ]g ## ## ##
+.. .. ]] ## ## ##  x2
+run hx x10
+!check col=0
+run hx x6
+
+// rings in the hexagon: jump straight, the currents beyond push you aside
+run ring
+.: .. .. .. .. ..
+run ring
+[[ [[ ## ## ## ##  x6
+run hx x4
+run ring
+run ring
+.: .. .. .. .. ..
+]] ]] ## ## ## ##  x6
+run hx x8
+// one-lane path round the hexagon, steered by currents
+#] .. .. .. .. ..  x4
+.] .. .. .. .. ..  x2
+.. ]. .. .. .. ..  x4
+.. .] .. .. .. ..  x4
+.. .. #o .. .. ..  x4
+.. .. ## .. .. ..  x4
+.. .. #G .. .. ..
+.. .. ## ## ## ##  x6
+run hx x10
+!check col=2
+run hx x6
+
+// a slow spiral: holes chase you round the hexagon, the currents help you stay ahead
+.. ## ## ## ## ##  x4
+]] .. ## ## ## ##  x4
+## ]] .. ## ## ##  x4
+## ## ]] .. ## ##  x4
+## ## #o ]] .. ##  x4
+## ## ## ## ]] ..  x4
+.. ## ## ## o# ]]  x4
+]] .. ## ## ## ##  x4
+run hx x8
+// two holes and a current between them, twice
+## .. ]] .. ## ##  x6
+## ## ## ## ## ##  x4
+## .. [[ .. ## ##  x6
+## ## o# ## ## ##  x4
+run hx x8
+
+// the last current pulls you down onto the floor for the finish; a golden drop on the way
+[[ [[ [[ [[ [[ [[  x10
+## ## ## ## ## ##  x6
+#g ## ## ## ## ##
+## ## ## ## ## ##  x8
+#o .. .. .. .. ..  x4
+!finish
+## .. .. .. .. ..  x10

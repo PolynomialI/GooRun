@@ -1,5 +1,6 @@
 // Automated checks. Run: node tools/test.mjs [filter]
 import fs from 'node:fs';
+import { realLevels } from './build.mjs';
 import path from 'node:path';
 import { loadSim, readLevel, ROOT } from './simload.mjs';
 import { decode, replay } from './bot.mjs';
@@ -688,6 +689,12 @@ test('validator: every dev layout parses and validates without errors (except mi
     out.push(f);
   }
   return out.length + ' layouts';
+});
+
+test('levels/manifest.json lists exactly the real level files (run node tools/build.mjs to refresh it)', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'levels', 'manifest.json'), 'utf8'));
+  assert(JSON.stringify(m) === JSON.stringify(realLevels()), 'manifest is stale');
+  return m.length + ' levels';
 });
 
 // ---------------------------------------------------------------- ability spots: all 7 abilities, each with a proven path

@@ -1,0 +1,95 @@
+// World 2, level 7: speed strips, currents, crumbling floors and moving tiles: keep moving.
+title  Slipstream
+speed  10.5
+sky    time=0.68 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a speed strip and a current: fast and sideways at once
+>>> ### ### ###  x2
+]]] ### ### ###  x6
+run ring
+run ring
+run ring
+.:. ... ... ...
+run open x10
+// a crumbling floor with a current: don't let it drag you back
+%%% ### ### ###  x10
+[[[ ### ### ###  x2
+%%% ### ### ###  x6
+o#o ### ### ###  x4
+run open x8
+!check col=1
+run open x6
+
+// moving tiles over the lagoon; a current lines you up for each one
+mmm ... ... ...  x8
+### ... ... ...  x2
+[[[ ... ... ...  x4
+mmm ... ... ...  x8
+### ... ... ...  x2
+#o# ... ... ...  x4
+run open x8
+// a golden drop on a crumbling side path; the safe lane has a current
+%%g ### ### ###
+%%% ### ### ###  x8
+]]] ### ### ###  x4
+run open x8
+// speed strip over a long ring gap
+>>> ### ### ###  x2
+run ring
+run ring
+.:. ... ... ...
+.:. ... ... ...
+### ### ### ###  x8
+// a long slide on the walls: speed strips on the right wall, crumble on the floor
+%%% >>> ### ###  x10
+%%% ### ### ###  x6
+... ### ### ###  x10
+... #o# ### ###  x4
+### ### ### ###  x6
+// movers on the walls, a current on the floor between them
+### mmm ]]] mmm  x8
+### ### ### ###  x4
+run open x8
+run open x8
+!check col=1
+run open x6
+// crumble in stripes: run across them before they go; a golden drop on the last stripe
+%%% %%% ### ###  x4
+### ### ### ###  x2
+%%% %%% %%% ###  x3
+%g% %%% %%% ###
+o#o ### ### ###  x4
+run open x8
+// currents on all four faces, turning you round
+]]] ]]] ]]] ]]]  x8
+... ]]] ]]] ]]]  x6
+... ... ]]] ]]]  x6
+... ... #o# ###  x4
+run open x10
+!check col=1
+run open x6
+// last: crumble, speed and a mover, a golden drop on the mover
+%%% ### ### ###  x6
+>>> ### ### ###  x2
+... ... ... ...  x3
+### ### ### ###  x6
+mmm ... ... ...  x8
+### ... ... ...  x2
+... ... ... ...
+.G. ... ... ...
+... ... ... ...
+### ... ... ...  x16
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

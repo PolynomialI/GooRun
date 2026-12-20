@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadSim, readLevel, ROOT } from './simload.mjs';
 import { solve, replay, encode, pathFile, INTERVAL } from './bot.mjs';
+import { writeManifest } from './build.mjs';
+writeManifest();
 
 const S = loadSim();
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
