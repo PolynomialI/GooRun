@@ -16,11 +16,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; tou
 #load .bar i { display: block; height: 100%; width: 8%; border-radius: inherit; background: linear-gradient(#fff, #ffe3ef); transition: width .25s; }
 @keyframes squish { 0%, 100% { transform: scale(1, 1) translateY(0); } 45% { transform: scale(1.1, .88) translateY(1vmin); } 70% { transform: scale(.94, 1.08) translateY(-2vmin); } }
 body.nogl #load .bar { display: none; }
+#turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, #ffb3cf, #e2558f 70%, #a8336a); z-index: 6; }
+#turn svg { width: 56vmin; height: 56vmin; color: #fff; filter: drop-shadow(0 1vmin 1.5vmin rgba(90,20,60,.4)); }
+#turn .ph { transform-origin: 50px 50px; animation: turnph 2.4s ease-in-out infinite; }
+@keyframes turnph { 0%, 25% { transform: rotate(0deg); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
 body.nogl #load .blob { animation: none; filter: grayscale(1); }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="turn"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="20" y="36" width="60" height="28" rx="6" stroke-dasharray="5 6" opacity=".45"/>
+<g class="ph"><rect x="36" y="20" width="28" height="60" rx="6" fill="rgba(255,255,255,.18)"/><path d="M46 72h8"/></g></svg></div>
 <div id="load"><div class="blob"></div><div class="bar"><i></i></div></div>
 <!-- SCRIPTS -->
 <script src="src/core/math.js"></script>
@@ -43,6 +51,7 @@ body.nogl #load .blob { animation: none; filter: grayscale(1); }
   <script src="src/game/progress.js"></script>
 <script src="src/game/endless.js"></script>
   <script src="src/game/ui.js"></script>
+<script src="src/game/touch.js"></script>
 <script src="src/game/devpanel.js"></script>
   <script src="src/game/devlive.js"></script>
 <script src="src/game/audio.js"></script>

@@ -14,6 +14,8 @@ const ICON = {
   clock: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 9.4 3.5 2.1-1 1.7L11 13V7h2z"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
+  up: '<path d="M5 15l7-7 7 7"/>',
+  down: '<path d="M5 9l7 7 7-7"/>',
   check: '<path d="M5 12l4 4 10-10"/>',
   skip: '<path d="M5 5v14l9-7zM15 5h3v14h-3z"/>',
   music: '<path d="M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/>',
@@ -30,7 +32,7 @@ const ICON = {
   dist: '<path d="M4 17l4-10 4 6 3-4 5 8z"/>',
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
 };
-const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall', 'infinity']);
+const STROKE_ICONS = new Set(['left', 'right', 'up', 'down', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall', 'infinity']);
 function icon(name, cls) {
   const st = STROKE_ICONS.has(name) ? 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"';
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" ${st}>${ICON[name]}</svg>`;

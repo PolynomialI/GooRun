@@ -39,6 +39,8 @@ function resize() {
   // UI scale: one unit for every screen, from the short side (640x360 phones up to big desktops)
   const s = Math.max(14, Math.min(30, Math.min(w / 34, h / 17)));
   document.documentElement.style.setProperty('--s', s + 'px');
+  // an upright phone shows the turn-sideways screen (index.html #turn); the round waits paused
+  if (window.matchMedia && matchMedia('(orientation: portrait) and (pointer: coarse)').matches && GAME.mode === 'play' && GAME.pause) GAME.pause(true);
 }
 
 function frame(now) {
@@ -117,6 +119,7 @@ async function startLevel(name, charName) {
     if (e.type === EV.FINISH) GAME.resultsAt = performance.now() + 1200;
   };
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  if (GAME.touch) { GAME.touch.setBlob(blob); GAME.touch.reset(); }
   P.onSound = gameSound;
   if (GAME.audio) GAME.audio.music(worldOf(P.level));
   if (GAME.portal) GAME.portal.gameplayStart();
@@ -141,6 +144,7 @@ async function startEndless(seed) {
     }
   };
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  if (GAME.touch) { GAME.touch.setBlob(blob); GAME.touch.reset(); }
   P.onSound = gameSound;
   if (GAME.audio) GAME.audio.music(1);
   if (GAME.portal) GAME.portal.gameplayStart();
@@ -241,7 +245,7 @@ const GAMEAPI = {
   pause(on) {
     if (GAME.mode !== 'play' && GAME.mode !== 'pause') return;
     GAME.play.paused = on; GAME.mode = on ? 'pause' : 'play';
-    GAME.input.clear();
+    GAME.input.clear(); if (GAME.touch) GAME.touch.reset();
     GAME.ui.show(on ? 'pause' : 'hud');
     if (on) persist();
     if (GAME.portal) { if (on) GAME.portal.gameplayStop(); else GAME.portal.gameplayStart(); }
@@ -281,7 +285,7 @@ async function boot() {
   // the portal's SDK starts first (a failed or missing SDK never stops the game)
   GAME.portal = makePortal(window, {
     mute: (on) => GAME.audio && GAME.audio.mute('ad', on),
-    block: (on) => { if (GAME.input) { GAME.input.enabled = !on; GAME.input.clear(); } if (GAME.ui) GAME.ui.root.classList.toggle('ad', on); },
+    block: (on) => { if (GAME.input) { GAME.input.enabled = !on; GAME.input.clear(); } if (GAME.touch) GAME.touch.reset(); if (GAME.ui) GAME.ui.root.classList.toggle('ad', on); },
   });
   await GAME.portal.init();
   loadBar(0.3);
@@ -305,6 +309,7 @@ async function boot() {
   Object.defineProperty(GAMEAPI, 'save', { get: () => GAME.save });
   Object.defineProperty(GAMEAPI, 'level', { get: () => GAME.level });
   GAME.ui = makeUI(GAMEAPI);
+  GAME.touch = makeTouch(GAME.input, GAME.ui);
   GAME.input.onPause = () => {
     if (GAME.ui.screens.settings.classList.contains('on')) GAME.ui.hideSettings();
     else if (GAME.mode === 'play') GAMEAPI.pause(true);

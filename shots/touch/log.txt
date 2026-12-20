@@ -1,0 +1,32 @@
+ok: touch buttons show on a touch device
+ok: no duck button for Goob
+sizes px: left 73, right 73, jump 100; gap from screen edge 8/8
+ok: left held
+ok: rolled to right without lifting
+ok: right and jump at once (two fingers)
+pressed classes: left right* duck jump*
+held right+jump 0.2 s: lane 1.80 -> 2.00, height 0.00 -> 1.11
+ok: the fingers move and lift the blob
+ok: all released
+ok: key press hides touch buttons
+ok: touch shows them again
+ok: duck button for Penguin
+ok: duck held
+ok: tap on pause pauses
+ok: touch buttons show on a touch device
+ok: no duck button for Goob
+sizes px: left 117, right 117, jump 159; gap from screen edge 14/14
+ok: left held
+ok: rolled to right without lifting
+ok: right and jump at once (two fingers)
+pressed classes: left right* duck jump*
+held right+jump 0.2 s: lane 1.80 -> 2.00, height 0.00 -> 1.11
+ok: the fingers move and lift the blob
+ok: all released
+ok: key press hides touch buttons
+ok: touch shows them again
+ok: duck button for Penguin
+ok: duck held
+ok: tap on pause pauses
+ok: upright phone: turn-sideways screen shows
+ok: round paused while upright
