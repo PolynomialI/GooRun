@@ -229,6 +229,7 @@ function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 function addEyes(mb, opts) {
   opts = opts || {};
   const spread = opts.spread || 0.34, lift = opts.lift || 0.95, size = opts.size || 0.28;
+  mb.eyeY = norm3([spread, lift, 0.6])[1] * 0.86;
   for (const sx of [-1, 1]) {
     const e = norm3([sx * spread, lift, 0.6]);
     const c = [e[0] * 0.86, e[1] * 0.86, e[2] * 0.86];
@@ -241,13 +242,96 @@ function addEyes(mb, opts) {
 
 // Body + eyes + the character's features. Features are placed in the undeformed local space,
 // so the vertex shader squashes and stretches them with the body.
+// Parts: 0 body, 1 eye white, 2 pupil, 3 feature A, 4 feature B, 5 dark detail, 6 wing (flaps),
+// 7 spike (pops out when puffed), 8 arm (wiggles), 9 shell (swirl pattern).
 function buildBlobMesh(charName) {
   const mb = makeMeshBuilder();
-  mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
-  addEyes(mb);
+  const n3 = norm3;
   switch (charName) {
+    case 'frog': {
+      mb.ellipsoid([0, -0.04, 0], [1.06, 0.92, 1.0], 0, 3);
+      // eyes up on two bumps
+      for (const sx of [-1, 1]) mb.ellipsoid([sx * 0.4, 0.72, 0.32], [0.3, 0.28, 0.28], 3, 2);
+      addEyes(mb, { spread: 0.42, lift: 1.25, size: 0.24 });
+      // a wide mouth line across the front
+      mb.ellipsoid([0, 0.12, 0.93], [0.52, 0.035, 0.08], 5, 2);
+      break;
+    }
+    case 'fox': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.32, size: 0.25 });
+      for (const sx of [-1, 1]) {
+        mb.cone([sx * 0.45, 0.74, -0.02], [sx * 0.35, 1, -0.1], 0.6, 0.27, 0, 10);
+        mb.cone([sx * 0.62, 1.13, -0.08], [sx * 0.35, 1, -0.1], 0.2, 0.1, 4, 8);   // dark ear tips
+        mb.ellipsoid([sx * 0.55, 0.05, 0.72], [0.3, 0.22, 0.2], 3, 2);           // cream cheeks
+      }
+      mb.ellipsoid([0, 0.22, 0.98], [0.09, 0.07, 0.06], 4, 1);                     // nose
+      mb.cone([0, -0.35, -0.85], [0, 0.35, -1], 0.55, 0.32, 0, 10);                // tail
+      mb.ellipsoid([0, -0.17, -1.38], [0.2, 0.2, 0.22], 3, 2);                      // cream tail tip
+      break;
+    }
+    case 'puffer': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.36, size: 0.27 });
+      // round spikes spread over the body (golden-angle spiral), skipping the face and the bottom
+      for (let i = 0; i < 46; i++) {
+        const y = 1 - (i + 0.5) / 46 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+        const d = [Math.cos(a) * r, y, Math.sin(a) * r];
+        if (d[1] < -0.55 || (d[2] > 0.55 && d[1] > -0.1 && d[1] < 0.75)) continue;
+        mb.cone([d[0] * 0.92, d[1] * 0.92, d[2] * 0.92], d, 0.36, 0.1, 7, 6);
+      }
+      mb.ellipsoid([0, 0.1, 0.96], [0.14, 0.09, 0.08], 4, 1);                      // little lips
+      break;
+    }
+    case 'octopus': {
+      mb.ellipsoid([0, 0.08, -0.06], [0.98, 1.02, 1.04], 0, 3);
+      addEyes(mb, { spread: 0.36, lift: 0.85, size: 0.26 });
+      // eight short arms round the bottom, curling outward
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const bx = Math.cos(a), bz = Math.sin(a);
+        mb.cone([bx * 0.55, -0.62, bz * 0.55], [bx * 0.9, -0.45, bz * 0.9], 0.62, 0.2, 8, 8);
+        mb.ellipsoid([bx * 1.02, -0.9, bz * 1.02], [0.12, 0.1, 0.12], 8, 1);
+      }
+      break;
+    }
+    case 'penguin': {
+      mb.ellipsoid([0, 0.04, 0], [0.95, 1.04, 0.96], 0, 3);
+      addEyes(mb, { spread: 0.3, size: 0.24 });
+      mb.cone([0, 0.34, 0.84], [0, -0.2, 1], 0.42, 0.2, 4, 12);                     // beak
+      for (const sx of [-1, 1]) {
+        mb.ellipsoid([sx * 0.95, -0.05, -0.05], [0.13, 0.5, 0.32], 6, 2);          // flippers
+        mb.ellipsoid([sx * 0.35, -0.96, 0.35], [0.24, 0.08, 0.3], 4, 1);            // feet
+      }
+      break;
+    }
+    case 'bat': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.34, size: 0.26 });
+      for (const sx of [-1, 1]) {
+        mb.cone([sx * 0.4, 0.78, 0.0], [sx * 0.45, 1, 0.05], 0.55, 0.22, 0, 10);  // ears
+        // wings: flat, wide, scalloped by three lobes
+        mb.ellipsoid([sx * 1.25, 0.15, -0.1], [0.65, 0.42, 0.07], 6, 2);
+        mb.ellipsoid([sx * 1.7, 0.1, -0.12], [0.35, 0.3, 0.06], 6, 1);
+        mb.ellipsoid([sx * 0.9, -0.12, -0.1], [0.35, 0.3, 0.07], 6, 1);
+        mb.cone([sx * 0.12, 0.05, 0.94], [0, -1, 0.3], 0.16, 0.05, 4, 6);          // tiny fangs
+      }
+      break;
+    }
+    case 'snail': {
+      mb.ellipsoid([0, -0.18, 0.1], [0.9, 0.82, 1.12], 0, 3);
+      addEyes(mb, { spread: 0.3, lift: 1.5, size: 0.2 });
+      for (const sx of [-1, 1]) mb.cone([sx * 0.22, 0.5, 0.52], [sx * 0.25, 1, 0.12], 0.62, 0.09, 0, 8); // eye stalks
+      mb.ellipsoid([0, 0.38, -0.5], [0.66, 0.78, 0.8], 9, 3);                       // swirled shell
+      break;
+    }
     default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb);
       mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
   }
-  return mb.build();
+  void n3;
+  const out = mb.build();
+  out.eyeY = mb.eyeY;
+  return out;
 }

@@ -2,7 +2,14 @@
 // A running level: owns the sim, interpolation, camera, blob visuals and effects.
 
 const BLOB_LOOKS = {
-  goob: { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
+  goob:    { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
+  frog:    { body: hex('#45c46b'), belly: hex('#eaf8c6'), featA: hex('#3fb862'), featB: hex('#2c5a33'), glow: hex('#36ad57') },
+  fox:     { body: hex('#ff8c3e'), belly: hex('#fff1dc'), featA: hex('#fff1dc'), featB: hex('#3a2622'), glow: hex('#ff7a2a') },
+  puffer:  { body: hex('#ffe07a'), belly: hex('#fff8d8'), featA: hex('#f3ad45'), featB: hex('#e2775e'), glow: hex('#ffcf45') },
+  octopus: { body: hex('#9d70f2'), belly: hex('#dccbff'), featA: hex('#8a5ce2'), featB: hex('#ffffff'), glow: hex('#8b5cf0') },
+  penguin: { body: hex('#2f3c72'), belly: hex('#ffffff'), featA: hex('#26315e'), featB: hex('#ff9a1f'), glow: hex('#4b5ba6') },
+  bat:     { body: hex('#7c3c70'), belly: hex('#cd8fbd'), featA: hex('#47203f'), featB: hex('#ffffff'), glow: hex('#8f4a82') },
+  snail:   { body: hex('#ffc49c'), belly: hex('#ffe5d2'), featA: hex('#cf6a5c'), featB: hex('#f6c0a8'), glow: hex('#ffa47c') },
 };
 
 function snapOf(sim) {
@@ -32,7 +39,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0,
   };
   P.view = Object.assign({}, P.cur);
   rendererSetBlob(R, charName);
@@ -131,6 +138,14 @@ function playVisuals(P, dt, alpha) {
   b.lookX = clamp(v.vl / TUNE.steerMax, -1, 1); b.lookY = clamp(v.vh * 0.08, -1, 1);
   const L = P.look;
   b.body = L.body; b.belly = L.belly; b.featA = L.featA; b.featB = L.featB; b.glow = L.glow;
+  // character animation: wings flap (faster in the air), the puffer swells while floating, arms curl when grabbing
+  const simP = P.sim.p;
+  P.flapT += dt * (v.grounded ? 5 : 16);
+  b.flap = Math.sin(P.flapT) * (v.grounded ? 0.18 : 0.55) + (v.grounded ? 0.1 : 0.15);
+  P.puffV += ((simP.puffing ? 1 : 0) - P.puffV) * Math.min(1, dt * 12);
+  b.puff = P.puffV;
+  P.curlV += ((simP.grabT > 0 ? 1 : 0) - P.curlV) * Math.min(1, dt * 14);
+  b.curl = P.curlV;
   P.blobView = b;
 }
 

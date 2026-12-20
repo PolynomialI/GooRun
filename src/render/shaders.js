@@ -486,10 +486,34 @@ uniform vec4 u_squash;                // x: vertical scale, y: lean (shear x by 
 uniform vec4 u_stretch;               // xyz: local stretch dir, w: stretch factor (>=1)
 uniform vec4 u_wobble;                // x: time, y: amplitude, z: landing splat (0..1), w: blink
 uniform vec2 u_look;
+uniform vec4 u_anim;                  // x: flap angle, y: puff (0..1), z: time, w: arm curl
+uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it)
 out vec3 v_pos;
 out vec3 v_nrm;
 out float v_part;
 out vec3 v_local;
+
+// Character parts that move on their own: wings flap, spikes pop out, arms wiggle.
+vec3 partMove(vec3 p, float part) {
+  if (part == 6.0) {
+    // rotate about a hinge at the body's side, around the forward axis
+    float sx = sign(p.x);
+    vec2 hinge = vec2(sx * 0.7, 0.1);
+    float a = sx * u_anim.x;
+    vec2 q = p.xy - hinge;
+    p.xy = hinge + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+  } else if (part == 7.0) {
+    float L = length(p);
+    p = p / L * (1.0 + (L - 1.0) * (0.35 + 0.9 * u_anim.y));
+  } else if (part == 8.0) {
+    float a = atan(p.z, p.x);
+    float k = clamp(-p.y - 0.55, 0.0, 1.0);
+    p.xz += vec2(cos(a), sin(a)) * k * (0.12 * sin(u_anim.z * 7.0 + a * 3.0) + 0.25 * u_anim.w);
+    p.y += k * 0.2 * u_anim.w;
+  }
+  // puffed up: the whole blob swells
+  return p * (1.0 + 0.22 * u_anim.y);
+}
 
 vec3 deform(vec3 p) {
   // goo wobble: low-frequency surface waves
@@ -517,11 +541,11 @@ vec3 deform(vec3 p) {
 }
 
 void main() {
-  vec3 p = a_pos;
+  vec3 p = partMove(a_pos, a_part);
   if (a_part == 2.0) p.xy += u_look * 0.06;
   if (a_part == 1.0 || a_part == 2.0) {
     // blink: squash eyes vertically around their own centre height
-    p.y = mix(p.y, 0.55, u_wobble.w * 0.85);
+    p.y = mix(p.y, u_anim2.x, u_wobble.w * 0.85);
   }
   vec3 q = deform(p);
   // normal by finite differences of the deformation (cheap enough for ~800 verts)
@@ -564,8 +588,16 @@ void main() {
     col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(-0.3, 0.7, 0.2))), 0.0), 50.0) * 0.6;
   } else {
     vec3 base = u_body;
-    if (v_part == 3.0) base = u_featA;
+    if (v_part == 3.0 || v_part == 6.0 || v_part == 7.0 || v_part == 8.0) base = u_featA;
     else if (v_part == 4.0) base = u_featB;
+    else if (v_part == 5.0) base = vec3(0.13, 0.07, 0.12);
+    else if (v_part == 9.0) {
+      // shell: a spiral stripe winding into the centre of its side
+      vec2 q = vec2(v_local.z + 0.5, v_local.y - 0.38);
+      float r = length(q), a = atan(q.y, q.x) / 6.2832;
+      float sp = fract(a + r * 2.6);
+      base = mix(u_featA, u_featB, smoothstep(0.42, 0.5, sp) * (1.0 - smoothstep(0.92, 1.0, sp)));
+    }
     else base = mix(u_body, u_belly, smoothstep(0.2, 0.95, v_local.z * 0.6 - v_local.y * 0.55));
     float dif = clamp((dot(n, l) + 0.8) / 1.8, 0.0, 1.0);
     vec3 fill = mix(mix(u_below, u_cloudCol, 0.5), u_upper, n.y * 0.5 + 0.5);
