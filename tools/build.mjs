@@ -53,11 +53,24 @@ export function build(opts = {}) {
   const dir = path.join(ROOT, 'dist');
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, opts.out || 'index.html');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, out);
   return { file, bytes: Buffer.byteLength(out), scripts: scripts.length, levels: Object.keys(levels).length };
 }
 
+// Portal builds: the same file plus the one SDK <script> tag each portal requires (PLAN F4).
+// The game finds the SDK if it loaded; if it did not (blocked, offline), it runs as the plain build.
+export const PORTALS = {
+  poki: '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>',
+  crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
+};
+export function buildAll(opts = {}) {
+  const out = [build(opts)];
+  for (const k in PORTALS) out.push(build(Object.assign({}, opts, { portalTag: PORTALS[k], out: `${k}/index.html` })));
+  return out;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const r = build({ includeDev: process.argv.includes('--dev-levels') });
-  console.log(`built ${path.relative(ROOT, r.file)}: ${(r.bytes / 1024).toFixed(1)} kB, ${r.scripts} scripts, ${r.levels} levels`);
+  for (const r of buildAll({ includeDev: process.argv.includes('--dev-levels') }))
+    console.log(`built ${path.relative(ROOT, r.file)}: ${(r.bytes / 1024).toFixed(1)} kB, ${r.scripts} scripts, ${r.levels} levels`);
 }

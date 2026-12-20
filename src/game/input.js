@@ -20,11 +20,14 @@ function makeInput(target) {
   };
   const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space']);
   target.addEventListener('keydown', (e) => {
+    if (!I.enabled) { if (GAME_KEYS.has(e.code)) e.preventDefault(); return; }
     if (I.onAny) I.onAny();
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat && I.onPause) I.onPause(); e.preventDefault(); return; }
     if (GAME_KEYS.has(e.code)) { keys.add(e.code); e.preventDefault(); }
   });
   target.addEventListener('keyup', (e) => { keys.delete(e.code); });
   window.addEventListener('blur', () => I.clear());
+  // the page must never scroll under the game (portal rule): wheel and touch-move do nothing
+  window.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
   return I;
 }

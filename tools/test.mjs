@@ -14,6 +14,12 @@ function test(name, fn) {
   try { const note = fn(); pass++; results.push(`  ok   ${name}${note ? '  — ' + note : ''}`); }
   catch (e) { fail++; results.push(`  FAIL ${name}\n       ${e.stack.split('\n').slice(0, 3).join('\n       ')}`); }
 }
+const pending = [];
+function atest(name, fn) {
+  if (filter && !name.includes(filter)) return;
+  pending.push(Promise.resolve().then(fn).then((note) => { pass++; results.push(`  ok   ${name}${note ? '  — ' + note : ''}`); },
+    (e) => { fail++; results.push(`  FAIL ${name}\n       ${String(e && e.stack || e).split('\n').slice(0, 3).join('\n       ')}`); }));
+}
 function assert(c, msg) { if (!c) throw new Error(msg || 'assertion failed'); }
 function near(a, b, eps, msg) { if (Math.abs(a - b) > eps) throw new Error(`${msg || ''} expected ${b} got ${a} (eps ${eps})`); }
 
@@ -807,7 +813,109 @@ for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.
   }
 }
 
+// ---------------------------------------------------------------- portal adapter (src/game/portal.js)
+// Fake SDKs that follow each portal's documented calls; every call is written to a shared log.
+function fakeHooks(log) { return { mute: (on) => log.push('mute ' + on), block: (on) => log.push('block ' + on) }; }
+function fakePoki(log, o = {}) {
+  return { PokiSDK: {
+    init: () => { log.push('poki.init'); return o.initFails ? Promise.reject(new Error('blocked')) : Promise.resolve(); },
+    gameLoadingFinished: () => log.push('poki.loaded'),
+    gameplayStart: () => { log.push('poki.start'); if (o.throwStart) throw new Error('boom'); },
+    gameplayStop: () => log.push('poki.stop'),
+    commercialBreak: (onStart) => { log.push('poki.break'); if (o.hang) return new Promise(() => {}); if (o.adPlays !== false) onStart(); return Promise.resolve(); },
+    rewardedBreak: (opts) => { log.push('poki.rewarded ' + opts.size); if (o.adPlays !== false) opts.onStart(); return Promise.resolve(o.reward !== false); },
+  } };
+}
+function fakeCG(log, o = {}) {
+  return { CrazyGames: { SDK: {
+    init: () => { log.push('cg.init'); return Promise.resolve(); },
+    game: { loadingStart: () => log.push('cg.loadingStart'), loadingStop: () => log.push('cg.loadingStop'),
+      gameplayStart: () => log.push('cg.start'), gameplayStop: () => log.push('cg.stop') },
+    ad: { requestAd: (type, cb) => {
+      log.push('cg.ad ' + type);
+      setTimeout(() => { if (o.error) cb.adError({ code: 'unfilled' }); else { cb.adStarted(); cb.adFinished(); } }, 1);
+    } },
+  } } };
+}
+atest('portal: no SDK -> stub; breaks end at once with no sound change and no reward', async () => {
+  const log = [], P = S.makePortal({}, fakeHooks(log));
+  assert(P.kind === 'stub' && !P.canReward(), 'stub');
+  await P.init(); P.loadingDone(); P.gameplayStart(); P.gameplayStart();
+  assert(P.playing, 'playing');
+  const br = await P.commercialBreak(), rw = await P.rewardedBreak();
+  assert(br === false && rw === false, 'no reward from the stub');
+  assert(!P.playing && !P.inBreak, 'gameplay stopped by the break, break over');
+  assert(!log.some((l) => l.startsWith('mute')), 'stub never mutes: ' + log);
+  assert(log.join() === 'block true,block false,block true,block false', log.join());
+  return P.log.join(' | ');
+});
+atest('portal: Poki calls in order; break mutes only while the ad plays; gameplay stops first', async () => {
+  const log = [], P = S.makePortal(fakePoki(log), fakeHooks(log));
+  assert(P.kind === 'poki' && P.canReward());
+  await P.init(); P.loadingDone(); P.gameplayStart();
+  const r = await P.commercialBreak();
+  P.gameplayStart(); P.gameplayStop();
+  const want = 'poki.init,poki.loaded,poki.start,poki.stop,block true,poki.break,mute true,mute false,block false,poki.start,poki.stop';
+  assert(log.join() === want, log.join());
+  assert(r === false, 'a commercial break is not a reward');
+  return 'calls: ' + log.length;
+});
+atest('portal: Poki rewarded break grants only when the SDK says true', async () => {
+  const log = [], P = S.makePortal(fakePoki(log), fakeHooks(log));
+  await P.init();
+  assert(await P.rewardedBreak() === true, 'reward');
+  const log2 = [], P2 = S.makePortal(fakePoki(log2, { reward: false }), fakeHooks(log2));
+  await P2.init();
+  assert(await P2.rewardedBreak() === false, 'no reward when skipped');
+  assert(log2.includes('mute false') && log2[log2.length - 1] === 'block false', 'sound and input come back: ' + log2);
+});
+atest('portal: Poki init failing (adblock) still starts the game; a throwing SDK call is caught', async () => {
+  const log = [], P = S.makePortal(fakePoki(log, { initFails: true, throwStart: true }), fakeHooks(log));
+  await P.init();
+  assert(P.ready, 'ready after a failed init');
+  P.gameplayStart();
+  assert(P.playing && P.log.some((l) => l.startsWith('error')), 'error noted, game goes on');
+});
+atest('portal: CrazyGames v3 calls; rewarded pays on adFinished, not on adError (mute never set)', async () => {
+  const log = [], P = S.makePortal(fakeCG(log), fakeHooks(log));
+  assert(P.kind === 'crazygames');
+  await P.init(); P.loadingDone(); P.gameplayStart();
+  assert(await P.commercialBreak() === false);
+  assert(await P.rewardedBreak() === true, 'reward on adFinished');
+  const want = 'cg.init,cg.loadingStart,cg.loadingStop,cg.start,cg.stop,block true,cg.ad midgame,mute true,mute false,block false,block true,cg.ad rewarded,mute true,mute false,block false';
+  assert(log.join() === want, log.join());
+  const log2 = [], P2 = S.makePortal(fakeCG(log2, { error: true }), fakeHooks(log2));
+  await P2.init();
+  assert(await P2.rewardedBreak() === false, 'no reward on adError');
+  assert(!log2.some((l) => l.startsWith('mute')), 'never muted when no ad started: ' + log2);
+});
+atest('portal: an SDK that never answers ends the break by timeout; a second break while one runs is refused', async () => {
+  const log = [], P = S.makePortal(fakePoki(log, { hang: true, adPlays: false }), fakeHooks(log), 0.05);
+  await P.init();
+  const a = P.commercialBreak(), b = await P.commercialBreak();
+  assert(b === false && P.inBreak, 'second break refused while the first runs');
+  assert(await a === false && !P.inBreak, 'first break ended by timeout');
+  assert(log[log.length - 1] === 'block false', 'input comes back: ' + log);
+  P.gameplayStart();
+  assert(log[log.length - 1] === 'poki.start', 'gameplay can start after');
+});
+test('rewarded double drops: only when doubling beats the best; counts twice toward unlocks', () => {
+  const s = S.newSave();
+  S.recordRun(s, 'w1/1', { finished: true, golds: [false, false, false], drops: 25, time: 50, falls: 0 });
+  assert(S.canDouble(s, 'w1/1', 25) && !S.canDouble(s, 'w1/1', 12) && !S.canDouble(s, 'w1/1', 0), 'offer rules');
+  assert(!S.canDouble(s, 'w1/2', 10), 'no offer on an unplayed level');
+  const before = S.totalDrops(s);
+  const r = S.recordDouble(s, 'w1/1', 25);
+  assert(r.dropsGained === 25 && S.totalDrops(s) === before + 25, 'gained ' + r.dropsGained);
+  assert(!S.canDouble(s, 'w1/1', 25), 'no second double of the same haul');
+  const t = S.newSave(); for (const n of ['w1/1', 'w1/2']) S.recordRun(t, n, { finished: true, golds: [false, false, false], drops: 20, time: 50, falls: 0 });
+  const r2 = S.recordDouble(t, 'w1/2', 20);
+  assert(r2.newBlobs.includes('frog'), 'frog unlocks at 60 drops: ' + JSON.stringify(r2));
+  return `+${r.dropsGained}, frog at ${S.totalDrops(t)}`;
+});
+
 // ----------------------------------------------------------------
+await Promise.all(pending);
 console.log(results.join('\n'));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

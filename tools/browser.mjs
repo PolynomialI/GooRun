@@ -36,10 +36,15 @@ export async function launch() {
 }
 
 // Open the game; collects console errors into page.__errors.
-export async function openGame(browser, base, { w = 1100, h = 720, query = '', file = 'index.html', touch = false } = {}) {
+export async function openGame(browser, base, { w = 1100, h = 720, query = '', file = 'index.html', touch = false, init = null, routes = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
   const page = await ctx.newPage();
   page.__errors = [];
+  // every request that leaves the local test server is noted (the plain build must make none)
+  page.__outside = [];
+  page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) page.__outside.push(r.url()); });
+  if (init) await page.addInitScript(init);
+  if (routes) for (const pat in routes) await page.route(pat, (rt) => rt.fulfill({ status: 200, contentType: 'text/javascript', body: routes[pat] }));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') page.__errors.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => page.__errors.push('pageerror: ' + e.message));
   const t0 = Date.now();

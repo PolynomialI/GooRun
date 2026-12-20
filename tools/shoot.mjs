@@ -2,11 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { startServer, launch, openGame, shotsDir } from './browser.mjs';
-import { build } from './build.mjs';
+import { buildAll } from './build.mjs';
 
 const scen = process.argv[2] || 'm1';
 const useDist = process.argv.includes('--dist');
-if (useDist) build({ includeDev: true });
+if (useDist) buildAll({ includeDev: true });
 const file = useDist ? 'dist/index.html' : 'index.html';
 const SCEN = (await import(`./scenarios/${scen}.mjs`)).default;
 
@@ -17,7 +17,7 @@ const log = [];
 let failed = false;
 try {
   for (const size of SCEN.sizes || [[1100, 720]]) {
-    const page = await openGame(browser, url, { w: size[0], h: size[1], query: SCEN.query || '', file });
+    const page = await openGame(browser, url, { w: size[0], h: size[1], query: SCEN.query || '', file: SCEN.file || file, init: SCEN.init, routes: SCEN.routes, touch: SCEN.touch });
     const api = {
       page, size, log: (s) => { log.push(s); console.log(s); },
       adv: (sec, input) => page.evaluate(([s, i]) => window.__goo.advance(s, i), [sec, input || null]),
@@ -29,7 +29,7 @@ try {
     };
     await SCEN.run(api);
     if (page.__errors.length) { failed = true; console.log('CONSOLE ERRORS', size, page.__errors); }
-    else console.log(`console clean at ${size[0]}x${size[1]} (load ${page.__loadMs} ms)`);
+    else console.log(`console clean at ${size[0]}x${size[1]} (load ${page.__loadMs} ms, ${page.__outside.length} outside requests)`);
     await page.context().close();
   }
 } catch (e) { failed = true; console.error(e); }

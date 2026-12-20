@@ -56,6 +56,7 @@ function playStep(P, input) {
     if (evs[i].type === EV.RESPAWN) P.snap = true;
     playEvent(P, evs[i]);
     if (P.onEvent) P.onEvent(evs[i]);
+    if (P.onSound) P.onSound(evs[i]);
   }
   evs.length = 0;
 }

@@ -117,6 +117,9 @@ async function startLevel(name, charName) {
     if (e.type === EV.FINISH) GAME.resultsAt = performance.now() + 1200;
   };
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  P.onSound = gameSound;
+  if (GAME.audio) GAME.audio.music(worldOf(P.level));
+  if (GAME.portal) GAME.portal.gameplayStart();
   return P;
 }
 
@@ -138,12 +141,28 @@ async function startEndless(seed) {
     }
   };
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  P.onSound = gameSound;
+  if (GAME.audio) GAME.audio.music(1);
+  if (GAME.portal) GAME.portal.gameplayStart();
   return P;
+}
+// The few sounds of a round (brief: soft landing, pad, checkpoint, fall, finish; plus golden drops).
+function gameSound(e) {
+  const A = GAME.audio;
+  if (!A || GAME.mode !== 'play') return;
+  switch (e.type) {
+    case EV.LAND: if (e.a > 2.5) A.play('land', e.a / 12); break;
+    case EV.BOUNCE: A.play('boing'); break;
+    case EV.CHECK: A.play('check'); break;
+    case EV.FALL: A.play('fall'); break;
+    case EV.FINISH: A.play('finish'); break;
+    case EV.PICK: if (e.b === ITEM.GOLD) A.play('gold'); break;
+  }
 }
 // The sky moves on to the next world every ENDLESS.worldEvery rows, blending over 3 s.
 function endlessSky(E, P, dt) {
   const R = P.R, w = endlessWorld(Math.floor(P.sim.p.z / ROW_LEN));
-  if (w !== E.world) { E.world = w; E.from = R.world; E.to = worldLook(w, { time: 0.5 }); E.t = 0; }
+  if (w !== E.world) { E.world = w; E.from = R.world; E.to = worldLook(w, { time: 0.5 }); E.t = 0; if (GAME.audio) GAME.audio.music(w); }
   if (E.t < 1 && E.to) { E.t = Math.min(1, E.t + dt / 3); R.world = lerpWorld(E.from, E.to, E.t * E.t * (3 - 2 * E.t)); }
 }
 function showEndlessResults() {
@@ -153,6 +172,7 @@ function showEndlessResults() {
   persist();
   GAME.mode = 'results';
   P.paused = true; P.idle = true;
+  if (GAME.portal) GAME.portal.gameplayStop();
   GAME.ui.endlessResults(E.dist, rec);
 }
 
@@ -168,6 +188,8 @@ function showResults() {
   persist();
   GAME.mode = 'results';
   P.paused = true; P.idle = true;
+  if (GAME.portal) GAME.portal.gameplayStop();
+  GAME.lastRun = { level: P.level.name, drops: sim.drops, doubled: false };
   GAME.ui.results(sim, rec, P.level);
 }
 
@@ -175,12 +197,21 @@ function persist() { if (GAME.store && GAME.save) GAME.store.save(GAME.save); }
 
 async function goMenu(mode) {
   GAME.endless = null;
+  if (GAME.portal) GAME.portal.gameplayStop();
   if (!GAME.play || GAME.play.level.name !== MENU_LEVEL || GAME.play.charName !== GAME.save.blob) {
     GAME.play = await makeLevelPlay(MENU_LEVEL, GAME.save.blob);
   }
   GAME.play.paused = false; GAME.play.idle = false; GAME.play.camOverride = null;
   GAME.mode = mode;
+  if (GAME.audio) GAME.audio.music(0);
   GAME.ui.show(mode);
+}
+
+// An ad break may play before the next round when the player goes on from a results screen
+// (the portal decides whether one really plays; the stub never shows one).
+async function afterBreak(fn) {
+  if (GAME.portal && GAME.mode === 'results') { GAME.mode = 'break'; await GAME.portal.commercialBreak(); }
+  return fn();
 }
 
 const GAMEAPI = {
@@ -203,20 +234,36 @@ const GAMEAPI = {
     GAME.play = P;
   },
   startLevel: (name) => startLevel(name),
-  restart: () => (GAME.endless || GAME.level.name === 'endless' ? startEndless() : startLevel(GAME.level.name)),
+  restart: () => afterBreak(() => (GAME.endless || GAME.level.name === 'endless' ? startEndless() : startLevel(GAME.level.name))),
   startEndless: () => startEndless(),
   endlessOpen: () => endlessUnlocked(GAME.save),
-  nextLevel: () => { const i = LEVEL_ORDER.indexOf(GAME.level.name); if (i >= 0 && i + 1 < LEVEL_ORDER.length) startLevel(LEVEL_ORDER[i + 1]); },
+  nextLevel: () => { const i = LEVEL_ORDER.indexOf(GAME.level.name); if (i >= 0 && i + 1 < LEVEL_ORDER.length) return afterBreak(() => startLevel(LEVEL_ORDER[i + 1])); },
   pause(on) {
     if (GAME.mode !== 'play' && GAME.mode !== 'pause') return;
     GAME.play.paused = on; GAME.mode = on ? 'pause' : 'play';
     GAME.input.clear();
     GAME.ui.show(on ? 'pause' : 'hud');
     if (on) persist();
+    if (GAME.portal) { if (on) GAME.portal.gameplayStop(); else GAME.portal.gameplayStart(); }
   },
-  skipLevel() {
+  // Skip after many falls (F13). On a portal it is a rewarded ad the player picks; with no portal it is free.
+  async skipLevel() {
+    if (GAME.portal && GAME.portal.canReward()) { if (!(await GAME.portal.rewardedBreak())) return false; }
     recordSkip(GAME.save, GAME.level.name); persist();
-    GAMEAPI.nextLevel();
+    const i = LEVEL_ORDER.indexOf(GAME.level.name);
+    if (i >= 0 && i + 1 < LEVEL_ORDER.length) await startLevel(LEVEL_ORDER[i + 1]);
+    return true;
+  },
+  canReward: () => !!(GAME.portal && GAME.portal.canReward()),
+  // Rewarded double drops on the results screen; resolves to what changed, or null with no reward.
+  async doubleDrops() {
+    const run = GAME.lastRun;
+    if (!run || run.doubled || !GAMEAPI.canReward() || !canDouble(GAME.save, run.level, run.drops)) return null;
+    if (!(await GAME.portal.rewardedBreak())) return null;
+    run.doubled = true;
+    const r = recordDouble(GAME.save, run.level, run.drops);
+    persist();
+    return Object.assign({ drops: run.drops * 2 }, r);
   },
   mapPreview() {},
   applySettings() { if (GAME.scaler) GAME.scaler.reset(); resize(); if (GAME.audio) GAME.audio.setVolumes(GAME.save.settings); },
@@ -224,17 +271,33 @@ const GAMEAPI = {
   eraseProgress() { const keep = GAME.save.settings; GAME.save = newSave(); GAME.save.settings = keep; persist(); GAMEAPI.goHome(); },
   hasLevel,
   goldsOf,
+  audioTap: () => GAME.audio && GAME.audio.play('tap'),
 };
+
+function loadBar(f) { const b = document.querySelector('#load .bar i'); if (b) b.style.width = Math.round(f * 100) + '%'; }
 
 async function boot() {
   const canvas = document.getElementById('c');
+  // the portal's SDK starts first (a failed or missing SDK never stops the game)
+  GAME.portal = makePortal(window, {
+    mute: (on) => GAME.audio && GAME.audio.mute('ad', on),
+    block: (on) => { if (GAME.input) { GAME.input.enabled = !on; GAME.input.clear(); } if (GAME.ui) GAME.ui.root.classList.toggle('ad', on); },
+  });
+  await GAME.portal.init();
+  loadBar(0.3);
   GAME.R = makeRenderer(canvas);
   if (!GAME.R) { document.body.classList.add('nogl'); return; }
+  loadBar(0.55);
   await probeDevWorlds();
   GAME.store = makeStore();
   GAME.save = GAME.store.load();
   GAME.input = makeInput(window);
   GAME.scaler = makeScaler();
+  GAME.audio = makeAudio();
+  GAME.audio.setVolumes(GAME.save ? GAME.save.settings : { music: 0.6, sfx: 0.8 });
+  // sound may only start after the player's first tap or key press
+  const unlock = () => GAME.audio.unlock();
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true, passive: true });
   window.addEventListener('resize', resize);
   resize();
   Object.assign(GAME, GAMEAPI);
@@ -251,7 +314,7 @@ async function boot() {
   // pause when the tab or window loses focus
   const autoPause = () => { if (GAME.mode === 'play') GAMEAPI.pause(true); };
   window.addEventListener('blur', autoPause);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); GAME.audio.mute('hidden', document.hidden); });
   menuKeys();
   const q = new URLSearchParams(location.search);
   if (q.has('level')) {
@@ -265,14 +328,21 @@ async function boot() {
   if (q.has('manual')) GAME.manual = true;
   devPanelInit();
   devLiveInit();
-  requestAnimationFrame(frame);
+  loadBar(1);
+  // the first frame is drawn before the loading screen fades, so nothing flashes
+  requestAnimationFrame((t) => {
+    frame(t);
+    const L = document.getElementById('load');
+    if (L) { L.classList.add('gone'); setTimeout(() => L.remove(), 400); }
+    GAME.portal.loadingDone();
+  });
   window.__goo.ready = true;
 }
 
 // Arrow keys and Enter move round the buttons of menus (not while playing).
 function menuKeys() {
   window.addEventListener('keydown', (e) => {
-    if (GAME.mode === 'play') return;
+    if (GAME.mode === 'play' || (GAME.input && !GAME.input.enabled)) return;
     const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
     const d = dirs[e.code];
     if (!d) return;
@@ -345,6 +415,7 @@ window.__goo = {
   debug() { const P = GAME.play; return { blob: P.blobView, cam: { eye: Array.from(P.cam.eye), target: Array.from(P.cam.target), up: Array.from(P.cam.up), fov: P.cam.fov }, fx: GAME.R.fx.parts.filter((p) => p.life > 0).length }; },
   tune(k, v) { if (k in TUNE) TUNE[k] = v; else if (k in CAM) CAM[k] = v; return [TUNE[k], CAM[k]]; },
   start: startLevel,
+  portal() { const P = GAME.portal; return { kind: P.kind, playing: P.playing, inBreak: P.inBreak, log: P.log.slice() }; },
   mode() { return GAME.mode; },
   ui(fn) { return fn(GAME); },
   go(screen) { return screen === 'map' ? GAMEAPI.goMap() : screen === 'closet' ? GAMEAPI.goCloset() : GAMEAPI.goHome(); },

@@ -7,10 +7,21 @@
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; touch-action: none; user-select: none; -webkit-user-select: none; }
 #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vmin; background: radial-gradient(ellipse at 50% 40%, #ffb3cf, #e2558f 70%, #a8336a); transition: opacity .35s; z-index: 5; }
+#load.gone { opacity: 0; pointer-events: none; }
+#load .blob { width: 22vmin; height: 19vmin; border-radius: 52% 48% 46% 54% / 60% 60% 40% 40%; background: radial-gradient(circle at 34% 28%, #fff 0 6%, #d9ffb8 8%, #8fe36a 38%, #3f9e2c 100%); box-shadow: inset -1.5vmin -2vmin 3vmin rgba(20,70,20,.45), 0 2.2vmin 3vmin rgba(90,20,60,.35); position: relative; animation: squish 1.1s ease-in-out infinite; }
+#load .blob::before, #load .blob::after { content: ''; position: absolute; top: 36%; width: 3.4vmin; height: 4.6vmin; border-radius: 50%; background: #1d1424; box-shadow: inset .7vmin .6vmin 0 -.25vmin #fff; }
+#load .blob::before { left: 30%; } #load .blob::after { right: 30%; }
+#load .bar { width: 36vmin; height: 2.6vmin; border-radius: 9vmin; background: rgba(90,20,60,.35); overflow: hidden; }
+#load .bar i { display: block; height: 100%; width: 8%; border-radius: inherit; background: linear-gradient(#fff, #ffe3ef); transition: width .25s; }
+@keyframes squish { 0%, 100% { transform: scale(1, 1) translateY(0); } 45% { transform: scale(1.1, .88) translateY(1vmin); } 70% { transform: scale(.94, 1.08) translateY(-2vmin); } }
+body.nogl #load .bar { display: none; }
+body.nogl #load .blob { animation: none; filter: grayscale(1); }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="load"><div class="blob"></div><div class="bar"><i></i></div></div>
 <!-- SCRIPTS -->
 <script src="src/core/math.js"></script>
 <script src="src/sim/tunnel.js"></script>
@@ -34,6 +45,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; tou
   <script src="src/game/ui.js"></script>
 <script src="src/game/devpanel.js"></script>
   <script src="src/game/devlive.js"></script>
+<script src="src/game/audio.js"></script>
+<script src="src/game/portal.js"></script>
 <script src="src/game/main.js"></script>
 <!-- /SCRIPTS -->
 </body>

@@ -10,6 +10,7 @@ const ICON = {
   gear: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-1.9-.4a6.9 6.9 0 0 1-.6 1.5l1.1 1.6-1.8 1.8-1.6-1.1c-.5.3-1 .5-1.5.6l-.4 1.9h-2.6l-.4-1.9a6.9 6.9 0 0 1-1.5-.6l-1.6 1.1-1.8-1.8 1.1-1.6c-.3-.5-.5-1-.6-1.5l-1.9-.4v-2.6l1.9-.4c.1-.5.3-1 .6-1.5L5.4 6.5l1.8-1.8 1.6 1.1c.5-.3 1-.5 1.5-.6l.4-1.9h2.6l.4 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.8 1.8-1.1 1.6c.3.5.5 1 .6 1.5l1.9.4z"/>',
   lock: '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>',
   drop: '<path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z"/>',
+  ad: '<path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm6 3.5v7l6-3.5z"/>',
   clock: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 9.4 3.5 2.1-1 1.7L11 13V7h2z"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
@@ -120,6 +121,13 @@ const UI_CSS = `
 #ui .blobname { font-size: calc(var(--s) * 1.5); text-shadow: 0 .08em 0 rgba(120,20,70,.6), 0 .2em .4em rgba(60,10,50,.4); }
 #ui .cost { font-size: calc(var(--s) * 1.1); }
 #ui .abil { width: 2.2em; height: 2.2em; font-size: var(--s); color: #fff; background: rgba(60,20,60,.4); border-radius: 50%; padding: .35em; box-sizing: border-box; }
+#ui .badge { position: absolute; right: -.35em; top: -.35em; width: 1.25em; height: 1.25em; font-size: .7em; border-radius: 50%; background: #fff; color: #e2558f; display: flex; align-items: center; justify-content: center; box-shadow: 0 .08em .2em rgba(60,10,50,.4); }
+#ui .badge .ic { width: .8em; height: .8em; }
+#ui button.round { position: relative; }
+#ui button.offer { height: 2.3em; padding: 0 .9em; font-size: calc(var(--s) * .9); background: linear-gradient(#8fe36a, #4fb43a); box-shadow: 0 .18em 0 #2f7d22, 0 .3em .6em rgba(20,60,20,.3), inset 0 .12em .1em rgba(255,255,255,.45); text-shadow: 0 .06em 0 rgba(20,80,20,.5); }
+#ui button.offer .ic { width: 1.1em; height: 1.1em; }
+#ui .adcover { position: fixed; inset: 0; z-index: 50; display: none; pointer-events: auto; background: rgba(20,5,20,.35); }
+#ui.ad .adcover { display: block; }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
 #ui .pop { animation: pop .35s ease-out both; }
 `;
@@ -127,6 +135,7 @@ const UI_CSS = `
 function makeUI(G) {
   const st = document.createElement('style'); st.textContent = UI_CSS; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'ui'; document.body.appendChild(root);
+  const cover = document.createElement('div'); cover.className = 'adcover'; root.appendChild(cover);
   const U = { root, screens: {}, G, cur: null, closetIx: 0, mapWorld: 1 };
   const scr = (id, html) => { const d = document.createElement('div'); d.className = 'scr'; d.id = 'ui-' + id; d.innerHTML = html; root.appendChild(d); U.screens[id] = d; return d; };
   const $ = (sel, el) => (el || root).querySelector(sel);
@@ -184,7 +193,7 @@ function makeUI(G) {
       <button class="big" data-a="resume">${icon('play')}</button>
       <div style="display:flex;flex-direction:column;gap:.6em">
         <div class="row"><button class="round cream" data-a="restart">${icon('restart')}</button><button class="round cream" data-a="map">${icon('map')}</button></div>
-        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" title="skip">${icon('skip')}</button></div>
+        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" title="skip">${icon('skip')}<span class="badge" data-v="skipad">${icon('ad')}</span></button></div>
       </div></div></div>`);
   on($('[data-a=resume]', U.screens.pause), () => G.pause(false));
   on($('[data-a=restart]', U.screens.pause), () => G.restart());
@@ -217,11 +226,23 @@ function makeUI(G) {
         <span class="row" style="gap:.25em">${icon('drop')}<span data-v="drops"></span></span>
       </div>
       <div class="row" data-v="news"></div>
+      <button class="offer" data-a="double">${icon('ad')}${icon('drop')}×2</button>
       <div class="row"><button class="round cream" data-a="map">${icon('map')}</button><button class="round cream" data-a="again">${icon('restart')}</button><button class="big" data-a="next" style="font-size:calc(var(--s)*.8)">${icon('next')}</button></div>
     </div></div>`);
   on($('[data-a=map]', U.screens.results), () => G.goMap());
   on($('[data-a=again]', U.screens.results), () => G.restart());
   on($('[data-a=next]', U.screens.results), () => G.nextLevel());
+  on($('[data-a=double]', U.screens.results), async (b) => {
+    const el = U.screens.results, btn = $('[data-a=double]', el);
+    btn.disabled = true;
+    const r = await G.doubleDrops();
+    if (!r) { btn.disabled = false; return; }
+    btn.style.display = 'none';
+    U.set('drops', r.drops, el);
+    const news = $('[data-v=news]', el);
+    news.innerHTML += `<span class="new pop row">${icon('drop')}+${r.dropsGained}</span>`;
+    for (const k of r.newBlobs) news.innerHTML += `<span class="new pop row"><svg class="ic" viewBox="0 0 24 24">${ABILITY_ICON[k]}</svg>${BLOB_NAMES[k]}</span>`;
+  });
 
   // ---- settings (an overlay on whatever screen is showing)
   scr('settings', `
@@ -280,7 +301,7 @@ function makeUI(G) {
     eb.disabled = !eo; eb.innerHTML = eo ? icon('infinity') : icon('lock');
     if (U.cur === 'map') U.buildMap();
     if (U.cur === 'closet') U.buildCloset();
-    if (U.cur === 'pause') $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none';
+    if (U.cur === 'pause') { $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none'; $('[data-v=skipad]', U.screens.pause).style.display = G.canReward() ? '' : 'none'; }
   };
 
   U.buildMap = () => {
@@ -385,6 +406,7 @@ function makeUI(G) {
     const news = $('[data-v=news]', el); news.innerHTML = '';
     if (rec.newBest) news.innerHTML += `<span class="new pop">${icon('clock')}</span>`;
     for (const b of rec.newBlobs) news.innerHTML += `<span class="new pop row"><svg class="ic" viewBox="0 0 24 24">${ABILITY_ICON[b]}</svg>${BLOB_NAMES[b]}</span>`;
+    const dbl = $('[data-a=double]', el); dbl.disabled = false; dbl.style.display = G.canReward() && canDouble(G.save, level.name, sim.drops) ? '' : 'none';
     $('[data-a=next]', el).disabled = !(rec.nextLevel && G.hasLevel(rec.nextLevel) && levelUnlocked(G.save, rec.nextLevel));
     U.show('results');
   };

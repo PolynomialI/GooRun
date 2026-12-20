@@ -1,0 +1,2 @@
+{"steps":6028,"golds":[false,false,true],"falls":0,"drops":18}
+{"steps":6028,"golds":[false,false,true],"falls":0,"drops":18}

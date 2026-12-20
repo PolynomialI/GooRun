@@ -1,0 +1,18 @@
+| Sound | Peak (dBFS) | Loudness, RMS (dBFS) |
+| --- | --- | --- |
+| land 0.3 | -25.2 | -50.3 |
+| land 1 | -14.4 | -40.5 |
+| boing | -12.6 | -33.6 |
+| check | -12.8 | -30.5 |
+| gold | -14.8 | -33.2 |
+| fall | -15.2 | -41.1 |
+| finish | -10.3 | -26.2 |
+| tap | -20.7 | -49.1 |
+| music menus | -14.7 | -25.1 |
+| music Sunset Candy | -14.8 | -26.0 |
+| music Lagoon Dusk | -13.0 | -24.1 |
+| music Aurora Night | -11.7 | -23.8 |
+| music Citrus Noon | -14.6 | -24.7 |
+| music Neon Storm | -13.7 | -24.5 |
+audio context before any input: none; after a key press: running
+master gain while an ad plays: 0.017

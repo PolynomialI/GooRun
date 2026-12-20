@@ -121,6 +121,19 @@ function recordRun(s, name, run) {
   out.newBlobs = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b) && !before.blobs.includes(b));
   return out;
 }
+// Rewarded "double drops": this run's drops count twice toward the level's best haul.
+// Offered only when doubling beats the level's best (otherwise the ad would give nothing).
+function canDouble(s, name, drops) { const L = s.levels[name]; return drops > 0 && !!L && drops * 2 > L.drops; }
+function recordDouble(s, name, drops) {
+  const before = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b));
+  const L = s.levels[name];
+  const out = { dropsGained: 0, newBlobs: [] };
+  if (!L || drops <= 0) return out;
+  const d = Math.min(9999, drops * 2);
+  if (d > L.drops) { out.dropsGained = d - L.drops; L.drops = d; }
+  out.newBlobs = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b) && !before.includes(b));
+  return out;
+}
 function recordSkip(s, name) {
   const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], clean: false, drops: 0, best: 0 });
   if (!L.done) L.skipped = true;
