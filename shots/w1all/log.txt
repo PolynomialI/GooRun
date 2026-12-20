@@ -1,0 +1,4 @@
+w1/5: finished in 54.2 s, falls 0, golds 3, drops 29
+w1/7: finished in 52.5 s, falls 0, golds 3, drops 29
+stats {"drawCalls":20,"instances":858,"tris":144988,"jsMs":0}
+stats {"drawCalls":20,"instances":858,"tris":144988,"jsMs":0}

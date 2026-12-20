@@ -84,8 +84,9 @@ Values are the starting point; milestone 1 records every value tried, the result
 | Speed strip | +45% speed, decays back over 1.2 s | |
 | Slow goo | −40% speed while on it, recovers over 0.5 s | |
 | Conveyor push | 4.0 u/s sideways while grounded | |
-| Bounce pad | launch to 2.0 u (capped by tunnel) | big moment, still under the centre in the smallest tunnel |
-| Low-bar bump | back-speed 4 u/s, stun 0.35 s | costs ~1 s, never kills |
+| Bounce pad | launch to 2.0 u (capped by tunnel), gravity ×0.55 until you land | big moment, still under the centre in the smallest tunnel; the floaty arc carries ~5 rows (§3.2) |
+| Low-bar bump | back-speed 4 u/s, stun 0.35 s | costs ~1 s, never kills; a bar blocks until you jump or steer round |
+| Crumble collapse | touched row holds 0.35 s, then the patch falls as a wave at 1.25× run speed | the patch ahead is gone ~11 rows after the first touch, so long patches must be left (§5) |
 | Edge grace (support) | 0.08 u past a tile edge | |
 | Edge save | pop up if −0.25 < h < 0 | |
 | Camera distance / height | 4.6 behind / 2.0 above floor | §3.1: landing zone stays visible at the jump peak |
@@ -96,7 +97,7 @@ Values are the starting point; milestone 1 records every value tried, the result
 | FOV | 64° → 72° at +45% speed | |
 | Landing squash | amount = clamp(impact/15, 0.12, 0.5) | |
 | Squash spring | stiffness 300, damping ratio 0.30, impulse ×1.2 | §3.1 |
-| Velocity stretch | 1 + 0.026 · speed, max 1.4, volume kept; +1.6 stretch kick on take-off | §3.1 |
+| Velocity stretch | 1 + 0.026 · speed, max 1.3 (was 1.4: long diagonal capsules in level screenshots), volume kept; +1.6 stretch kick on take-off | §3.1 |
 | Lean | 0.055 rad per u/s of steer speed, max 0.38 rad | |
 | Jiggle springs | stiffness 170, damping ratio 0.22 | |
 
@@ -117,6 +118,20 @@ Numbers come from `node tools/feel.mjs` (the real simulation in Node) and from f
 | Wall-change rule | corner bisector · bisector + hysteresis · contact | bisector flipped the world on edge-lane jumps; hysteresis still flipped when steering was let go (max 2 turns per jump); contact: 1 turn max, only when touching (tests) | **contact rule** (§2.1) |
 | Blob at corners | none · visual push off the neighbouring face | without it the blob sank half into the wall for 1–2 frames after a corner | **push** (visual only, the physics point is unchanged) |
 | Steering max / accel | 6.5/60 · 5.5/45 · 7.5/80 | one-lane move from rest 0.30 / 0.35 / 0.26 s | **6.5/60**: a lane change takes ~2 rows of running; 5.5 felt late for zig-zags, 7.5 twitchy for a 1.6 u lane |
+
+### 3.2 Reach table for level design (measured with the sim, Goob)
+
+Take-off windows: how long the jump can be pressed and still clear the gap. Rows are 1.6 u.
+
+| Move | 9 u/s | 10 u/s | Design rule |
+| --- | --- | --- | --- |
+| Plain jump over 2 open rows | 0.373 s window | 0.400 s | easy |
+| Plain jump over 3 open rows | 0.200 s | 0.236 s | the standard gap; never 4 |
+| Bounce pad (pad row + open rows) | 4 open rows | 5 open rows | pads carry over the wide gaps |
+| 2 speed-strip rows then a jump, 4 open rows | 0.27 s | 0.33 s | strips make 4-row gaps fair |
+| 2 speed-strip rows then a jump, 5 open rows | 0.06 s | 0.18 s | only at 10+ u/s |
+
+A 4-row ring gap at 9 u/s was in the first draft of level 1 and could not be crossed (the bot found it; the validator's reach estimate was too generous and was fixed).
 
 ## 4. Characters (all share the same physics; abilities as numbers)
 
@@ -141,16 +156,16 @@ Each piece has its own **shape** (not just colour) so it reads at speed and for 
 | --- | --- | --- | --- |
 | Plain tile | `#` | soft pillow, darker seam outline | solid |
 | Gap | `.` | (nothing; sky shows through) | fall |
-| Bounce pad | `^` | raised round spring pad with a coiled rim; squashes when used | launch (§3) |
+| Bounce pad | `^` | raised cyan dome with rings rippling outward and a coiled rim; squashes when used | launch (§3) |
 | Speed strip | `>` | three glowing chevrons pointing forward, flowing | speed boost |
 | Slow goo | `~` | dark, lumpy, bubbling surface, lower than other tiles | slows |
 | Ice | `*` | glassy, faceted diamond pattern with glints | slippery steering |
 | Conveyor | `[` `]` | moving rib stripes with side arrows (left / right) | pushes sideways |
-| Crumbling | `%` | cracked plate pattern; shakes 0.35 s after you touch it, then drops | breaks, respawns on checkpoint reset |
-| Beat tile | `A` `B` | ring (A) or diamond (B) inset; shrinks and fades 0.25 s before switching off | A and B alternate every beat |
+| Crumbling | `%` | cracked biscuit plate; shakes as the collapse reaches it, then drops away | touching one starts its whole patch: the touched row holds 0.35 s, then the collapse runs along at 1.25× run speed; respawns on checkpoint reset |
+| Beat tile | `A` `B` | ring (A) or diamond (B) inset that shrinks over the beat and flickers in the last 0.25 s; when off only a thin light frame and the regrowing inset remain | A and B alternate every beat (1.0 s) |
 | Moving tile | `m` (track) | rails pattern on its track, tile slides along it | slides sideways along its track and carries you |
 | Low bar | `b` | rounded striped bar across the face at hip height | bump unless jumped (or Penguin slide) |
-| Low gate | `L` | bar + glassy panel above it | only a sliding Penguin passes |
+| Low gate | `L` | chocolate slab with light down-chevrons over a low slot, between posts | only a sliding Penguin passes |
 | Goo drop | `o` on tile, `:` floating | small glossy droplet, bobbing | +1 drop |
 | Golden drop | `g` on tile, `G` floating | large golden droplet with sparkle ring | 3 per level |
 | Jump ring | `r` | goo ring standing over the tile at jump height | +3 drops, shows a good jump arc |
@@ -196,7 +211,7 @@ Comments start with `//` (`#` is the plain tile).
 
 - Pattern rows list the faces starting with the floor face, going round to the right (floor, right wall, ceiling, left wall for a square), each face's lanes left-to-right as seen from inside standing on that face.
 - `run name rotN` rotates a pattern by N faces; `run name mirror` mirrors it; `run name xN` repeats it.
-- The parser reports line numbers for errors; the validator checks column counts, legal shape changes (F8), gap rows around drums (F9), 2–5 checkpoints, 3 golden drops, one finish, and estimated length 45–120 s at the level's speed.
+- The parser reports line numbers for errors (unknown tile, wrong row width, bad directive, illegal bend). The validator (`validateLevel`, run by the tests, by `tools/levels.mjs` and live in the dev page) checks: a finish with 8 run-out rows; a solid start lane for 6 rows; a fully open row before and after every drum and turn time shorter than the beat (F9); `!shape` next to a fully open row (F8); moving-tile tracks on one face, at least 2 columns, outside drums and bends; checkpoints on plain/speed/slow tiles, outside drums, before the finish; open stretches longer than a plain jump reaches (warning); and for real levels 2–5 checkpoints, exactly 3 golden drops, a title and 45–120 s at run speed.
 - Completion is proven by a bot (§9) that searches inputs with the real simulation and saves the winning input path to `levels/paths/`; a test replays every path.
 
 ## 7. Art brief per world
@@ -225,6 +240,31 @@ Each level shifts time of day and cloud cover within its world, and ends on a vi
 | 4 | blob a featureless sphere from behind, eye whites grey, no contact shadow; trail hidden under the tile domes; checkpoint invisible; islands plain cones | goo sprout, bigger/higher eyes; shadow; trail above the domes; goo membrane gate with rim + gold splat; lumpy frosted islands with satellites |
 | 5 | speed trail invisible from the chase camera; goo trail too long ("laser line"); puff too faint; thumbnail missed the sun; spires invisible | wind streaks past the camera; 0.6 s faint trail; bigger puff; reframed thumbnail; taller spires in front of the cloud banks |
 
+### 7.2 Level pieces review log (milestone 3)
+
+| Pass | Weak points found (from `shots/pieces`, `shots/w1l1`, `shots/w1all`) | Fixes |
+| --- | --- | --- |
+| 1 | nothing but plain tiles was drawn; items, movers, crumble and beat state invisible | a look per tile type in the tile shader; moving tiles from a dynamic buffer; instanced drops, golds, rings, bars, gates; finish portal; hints |
+| 2 | ice glints were big white squares; hints faint, overlapping and lost against cream tiles; gate chevrons pointed sideways; beat A and B looked the same; pads had no squash; no drum marking; gold drop plain | tiny twinkling stars and sky reflection on ice; outlined white icons, bigger, one hint at a time; chevrons point down; A ring / B diamond insets that shrink over the beat and flicker before switching; pad squash on use and a coiled rim; gear-tooth drum rims; sparkle ring round golden drops |
+| 3 | off beat tiles showed heavy dark green walls and rings; drum teeth busy; blob drawn as a long diagonal capsule at max stretch | off tiles keep only a thin light frame (sides discarded); calmer teeth; stretch max 1.4 → 1.3 |
+
+### 7.3 World 1 levels
+
+Each new piece appears alone on a safe stretch first, then with one other piece, then mixed (§5). Lengths are the bot's finishing times; "beam" is the narrowest bot search that finished (64 = easy for the bot, 1024 = hard). Every level's golden-drop path collects 3/3 and is replayed by the tests.
+
+| Level | Title | Teaches | Finish time | Beam | Golds | Drops |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Pink Hello | steering round holes, jumping open rings (1, 2, 3 rows), the right and left walls; ghost arrows only | 50.2 s | 64 | 3/3 | 47 |
+| 2 | Bounce House | pads on solid ground, then over the sky; speed strips for wide gaps; pads on walls | 51.1 s | 64 | 3/3 | 46 |
+| 3 | Side Streets | climbing round the tunnel, forks, one-lane bridges, a ceiling run | 56.6 s | 256 | 3/3 | 65 |
+| 4 | Cookie Crumbs | crumble patches (leave before they give way), low bars | 48.9 s | 64 | 3/3 | 32 |
+| 5 | Heartbeat | beat tiles: hop lanes with the beat, beating rings and walls | 54.2 s | 64 | 3/3 | 29 |
+| 6 | Bendy Lane | square → hexagon → round → square bends, corkscrews, shape changes to octagon and pentagon across gaps | 49.5 s | 64 | 3/3 | 44 |
+| 7 | Spin Cycle | moving tiles, drums (one, two-faced, one-faced with a gold, opposite pairs) | 52.5 s | 64 | 3/3 | 38 |
+| 8 | Sugar Rush | everything, longer and faster (10.5 u/s), 3 checkpoints | 75.6 s | 64 | 3/3 | 43 |
+
+World 1 holds 344 drops in all, so the Frog (60 drops) unlocks during World 1 for any player who collects a fair share.
+
 ## 8. Screens
 
 Text kept short (user preference and brief rule 4).
@@ -246,6 +286,9 @@ Text kept short (user preference and brief rule 4).
 - `node tools/shoot.mjs` drives the built game in headless Chromium at 1100×720 and 640×360, with scripted inputs, saves screenshots to `shots/` and fails on console errors.
 - `node tools/bot.mjs` finds an input path that finishes each level (beam search over steer/jump decisions using the real sim) and saves it; `tools/test.mjs` replays all paths.
 - Frame-time: in-game probe records JS ms per frame and GPU-bound frame time; reported with the caveat in F5.
+- `node tools/levels.mjs [w1]` proves every real level: strict validation, the bot's finishing path (beam 64 → 256 → 1024), then a second search that values golden drops; both paths are replayed before saving.
+- `node tools/serve.mjs` + `?live` in the address: saving a level file reloads it in the page (back to the checkpoint behind you); parse and validator problems show in a corner box with line numbers.
+- Test hooks in the page: `__goo.autoPilot`-driven `autoUntil(expr)`, `loadPath`/`pathUntil(expr)` to replay a bot path exactly (input read every fixed step), `camFree` for world-space views.
 
 ## 10. Milestones and "done" checklists
 
@@ -276,13 +319,13 @@ Evidence goes in brackets after each item when ticked.
 - [x] One thumbnail-worthy shot (`m2_08_thumbnail`: blob mid-jump over the bridge, sun, islands)
 
 ### M3 — Levels (World 1)
-- [ ] Level text format, parser with line-numbered errors, validator
-- [ ] Live reload in dev mode
-- [ ] Every level piece implemented with its shape language
-- [ ] Checkpoints and finish portal
-- [ ] World 1's 8 levels, each 45–120 s (measured from bot runs)
-- [ ] Bot finishes every level; replay test passes
-- [ ] Level 1 teaches steering, jumping and wall changes with ghost arrows, no text (screenshots)
+- [x] Level text format, parser with line-numbered errors, validator (6 validator tests; the dev page shows e.g. "line 5: row has 11 columns, square needs 12")
+- [x] Live reload in dev mode (`tools/serve.mjs` + `?live`; end-to-end check: editing the file changed the running level from 50 to 70 rows without a restart, and a broken row showed its line number)
+- [x] Every level piece implemented with its shape language (17 piece tests; `shots/pieces/`, review log §7.2)
+- [x] Checkpoints and finish portal (`shots/w1l1/l1_10_bridge`, `l1_11_finish`; membranes since M2)
+- [x] World 1's 8 levels, each 45–120 s (bot finish times 48.9–75.6 s, §7.3)
+- [x] Bot finishes every level; replay test passes (finishing and golden-drop paths replayed in `tools/test.mjs`; the same paths finish in the browser with 0 falls and 3 golds each: `shots/w1all/log.txt`)
+- [x] Level 1 teaches steering, jumping and wall changes with ghost arrows, no text (`shots/w1l1/l1_02…l1_09`)
 
 ### M4 — Characters and progression
 - [ ] All 8 blobs with looks and abilities (unit test per ability)

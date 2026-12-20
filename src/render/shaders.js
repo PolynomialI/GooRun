@@ -440,8 +440,10 @@ void main() {
       rimCol = bc * 0.8; sideCol = bc * 0.6;
       glow = bc * (0.1 + 0.15 * warn);
     } else {
-      if (v_edge < 0.8 && ins < 0.5) discard;              // off: a frame and the growing inset only
-      topCol = mix(bc * 0.75, vec3(1.0), ins * 0.5); rimCol = bc * 0.7; sideCol = bc * 0.5;
+      // off: a thin light frame on top and the growing inset only (no sides, so it reads as "not there")
+      if (side > 0.5 || (v_edge < 0.86 && ins < 0.5)) discard;
+      vec3 ghost = mix(bc, vec3(1.0), 0.45);
+      topCol = ghost; rimCol = ghost; sideCol = ghost;
     }
   } else if (type == 11) {                           // track: two rails across the lane
     float rail = max(smoothstep(0.06, 0.03, abs(uv.y - 0.22)), smoothstep(0.06, 0.03, abs(uv.y - 0.78)));
@@ -455,9 +457,9 @@ void main() {
   }
   if (drum > 0.5 && type != 11) {
     // gear-tooth rims mark the turning section
-    float teeth = step(0.5, fract(uv.y * 4.0 + uv.x * 4.0));
-    rimCol = mix(rimCol, mix(C_DRUM, vec3(0.95, 0.9, 1.0), teeth * 0.5), 0.8);
-    sideCol = mix(sideCol, mix(C_DRUM * 0.6, C_DRUM * 1.05, teeth), 0.9);
+    float teeth = step(0.5, fract(uv.y * 3.0 + uv.x * 3.0));
+    rimCol = mix(rimCol, mix(C_DRUM, vec3(0.95, 0.9, 1.0), 0.35 + teeth * 0.2), 0.6);
+    sideCol = mix(sideCol, mix(C_DRUM * 0.75, C_DRUM * 0.95, teeth), 0.85);
   }
 
   vec3 base = mix(topCol, rimCol, rimBand);

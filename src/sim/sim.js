@@ -20,7 +20,7 @@ const TUNE = {
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
   squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
-  stretchPer: 0.026, stretchMax: 1.4, jumpKick: 1.6,
+  stretchPer: 0.026, stretchMax: 1.3, jumpKick: 1.6,
   jigK: 170, jigZ: 0.22, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
 };
 
