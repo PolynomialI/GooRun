@@ -268,7 +268,7 @@ function buildHints(R, E, P) {
     if (!k) continue;
     const z = (r + 0.5) * ROW_LEN;
     const dist = z - v.z;
-    const a = 0.85 * smoothstep01(dist, 34, 22) * smoothstep01(dist, 1.0, 4.0) * (0.75 + 0.25 * Math.sin(t * 7));
+    const a = 0.95 * smoothstep01(dist, 30, 20) * smoothstep01(dist, 1.0, 4.0) * (0.75 + 0.25 * Math.sin(t * 7));
     if (a < 0.01) continue;
     shown++;
     if (shown > 1) break; // only the next hint, never a pile of them
@@ -279,11 +279,11 @@ function buildHints(R, E, P) {
     const nx = _PA.nx[c], ny = _PA.ny[c], rx = -ny, ry = nx;
     const col = R.world.memDone;
     if (k === HINTS.left || k === HINTS.right) {
-      const s = 0.85;
+      const s = 1.05;
       fxQuad(E, _hp.x - rx * s, _hp.y - ry * s, z - s, _hp.x + rx * s, _hp.y + ry * s, z - s,
         _hp.x - rx * s, _hp.y - ry * s, z + s, _hp.x + rx * s, _hp.y + ry * s, z + s, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);
     } else {
-      const s = 0.72, lift = 0.35 + 0.08 * Math.sin(t * 3);
+      const s = 0.9, lift = 0.4 + 0.08 * Math.sin(t * 3);
       const bx = _hp.x + nx * lift, by = _hp.y + ny * lift;
       fxQuad(E, bx - rx * s, by - ry * s, z, bx + rx * s, by + ry * s, z,
         bx - rx * s + nx * 2 * s, by - ry * s + ny * 2 * s, z, bx + rx * s + nx * 2 * s, by + ry * s + ny * 2 * s, z, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);

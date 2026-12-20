@@ -54,17 +54,22 @@ export function solve(S, level, char, opts = {}) {
         for (let k = 0; k < INTERVAL; k++) { S.simStep(sim, ACTIONS[a]); if (sim.finished) break; }
         const p = sim.p;
         if (sim.falls > 0 || p.falling || sim.respawnTimer > 0) continue;
+        // a human-looking path: few steering changes, stays on the floor unless the level asks otherwise
+        const lanes = S.SHAPE_LIST[sim.level.rowShapeA[Math.min(sim.level.rows - 1, Math.floor(p.z / S.ROW_LEN))]].lanes;
+        const prevA = node.acts ? node.acts.a : 1;
+        const cost = (node.cost || 0) + (ACTIONS[a].steer !== ACTIONS[prevA].steer ? 0.04 : 0) + (ACTIONS[a].jump && !ACTIONS[prevA].jump ? 0.03 : 0) +
+          (Math.floor(p.c / lanes) !== 0 ? 0.012 : 0) + Math.abs(p.d - sim.P.L[p.c] / 2) * 0.004;
         const acts = { a, prev: node.acts };
         if (sim.finished) {
           const list = []; for (let n = acts; n; n = n.prev) list.push(n.a); list.reverse();
           return { ok: true, actions: list, time: sim.finishTime, golds: sim.golds, drops: sim.drops, iters: it };
         }
-        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + footing(S, sim);
+        let score = p.z + (wantGolds ? sim.golds * goldBonus : 0) + sim.drops * 0.02 - (p.stun > 0 ? 2 : 0) + footing(S, sim) - cost;
         // diversity: one state per coarse cell
         const key = `${Math.round(p.z * 2)}|${p.c}|${Math.round(p.d * 5)}|${Math.round(p.h * 4)}|${p.grounded ? 1 : 0}|${Math.round(p.vh)}|${Math.round(p.vl / 2)}|${p.jumpHeld ? 1 : 0}|${wantGolds ? sim.golds : 0}`;
         const prev = seen.get(key);
         if (prev && prev.score >= score) continue;
-        const entry = { s: S.simSave(sim), acts, score, z: p.z, c: p.c, g: p.grounded ? 1 : 0 };
+        const entry = { s: S.simSave(sim), acts, score, z: p.z, c: p.c, g: p.grounded ? 1 : 0, cost };
         seen.set(key, entry);
       }
     }
@@ -107,9 +112,9 @@ function footing(S, sim) {
   if (p.cling) return 0.2;
   // time until h comes back to 0 (up with gravUp, down with gravDown)
   let t = 0;
-  const h = Math.max(0, p.h);
-  if (p.vh > 0) { const tu = p.vh / T.gravUp; const hm = h + p.vh * p.vh / (2 * T.gravUp); t = tu + Math.sqrt(2 * hm / T.gravDown); }
-  else { const v = -p.vh; t = (-v + Math.sqrt(v * v + 2 * T.gravDown * h)) / T.gravDown; }
+  const h = Math.max(0, p.h), gm = p.padFloat ? T.padGrav : 1, gu = T.gravUp * gm, gd = T.gravDown * gm;
+  if (p.vh > 0) { const tu = p.vh / gu; const hm = h + p.vh * p.vh / (2 * gu); t = tu + Math.sqrt(2 * hm / gd); }
+  else { const v = -p.vh; t = (-v + Math.sqrt(v * v + 2 * gd * h)) / gd; }
   const zl = p.z + p.vz * t;
   return solidNear(zl + 0.15) ? 0.25 : -3;
 }

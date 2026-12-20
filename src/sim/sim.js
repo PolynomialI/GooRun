@@ -12,11 +12,11 @@ const TUNE = {
   fwdAccel: 30, fwdDecel: 40,
   speedBoost: 0.45, speedDecay: 1.2, slowMul: 0.6, slowRecover: 0.5,
   conveyor: 4.0, moverSpeed: 1.25,
-  padH: 2.0, capMargin: 0.35,
+  padH: 2.0, padGrav: 0.55, capMargin: 0.35,
   bumpBack: 4, bumpStun: 0.35,
   edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
   fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
-  crumbleDelay: 0.35, beat: 1.0, beatWarn: 0.25,
+  crumbleDelay: 0.35, crumbleWave: 0.75, beat: 1.0, beatWarn: 0.25,
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
   squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
@@ -52,7 +52,7 @@ function createSim(level, charName, opts) {
     // progress
     checkpoint: 0, falls: 0, drops: 0, golds: 0, rings: 0, finished: false, finishTime: 0,
     collected: new Uint8Array(level.items.length),
-    crumbles: [], // {row, col, t0}
+    crumbles: [], // triggered crumble patches: {patch, row0, t0, v}
     respawnTimer: 0,
     events: [], recordEvents: opts.events !== false,
     itemsByRow: null,
@@ -75,7 +75,7 @@ function newPlayerState() {
     airJumps: 0, puffTime: 0, puffing: false, grabUsed: false, grabT: 0, grabFrom: 0,
     sliding: false, cling: 0, clingT: 0, clingZip: 0, clingBase: 0,
     stun: 0, boost: 0, slowF: 1, falling: false, fallT: 0,
-    frame: 0, surface: 0, onMover: -1,
+    frame: 0, surface: 0, onMover: -1, padFloat: false,
     // world-space snapshot (cross-section + z), and floor normal
     x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, ox: 0, oy: 0, // cx/cy: camera up (held while clinging); ox/oy visual corner offset
   };
@@ -133,12 +133,16 @@ function beatOn(sim, type) {
   return type === TILE.BEAT_A ? (n & 1) === 0 : (n & 1) === 1;
 }
 
+// Crumble: touching a tile starts its patch falling. The touched tile holds crumbleDelay, the rest of the
+// patch follows as a wave travelling at crumbleWave x run speed, so you outrun it unless slowed or bumped.
 function crumbleState(sim, row, col) {
-  for (let i = 0; i < sim.crumbles.length; i++) {
-    const cr = sim.crumbles[i];
-    if (cr.row === row && cr.col === col) return cr;
-  }
+  const id = sim.level.crumblePatch[row * 16 + col];
+  if (id < 0) return null;
+  for (let i = 0; i < sim.crumbles.length; i++) if (sim.crumbles[i].patch === id) return sim.crumbles[i];
   return null;
+}
+function crumbleDropTime(cr, row) {
+  return cr.t0 + TUNE.crumbleDelay + Math.abs(row - cr.row0) * ROW_LEN / cr.v;
 }
 
 function tileSolidNow(sim, row, col) {
@@ -146,7 +150,7 @@ function tileSolidNow(sim, row, col) {
   if (!TILE_SOLID[type]) return false;
   if (type === TILE.CRUMBLE) {
     const cr = crumbleState(sim, row, col);
-    if (cr && sim.t - cr.t0 >= TUNE.crumbleDelay) return false;
+    if (cr && sim.t >= crumbleDropTime(cr, row)) return false;
   } else if (type === TILE.BEAT_A || type === TILE.BEAT_B) {
     return beatOn(sim, type);
   }
@@ -305,6 +309,7 @@ function simStep(sim, input) {
     if (p.grabT <= 0) { p.h = 0; landOn(sim, 0); }
   } else if (!p.grounded) {
     let g = p.vh > 0 ? TUNE.gravUp : TUNE.gravDown;
+    if (p.padFloat) g *= TUNE.padGrav;
     p.vh -= g * dt;
     p.puffing = false;
     if (ch.puff && input.jump && p.vh < 0 && p.puffTime > 0 && !p.falling) {
@@ -427,7 +432,7 @@ function reframe(P, p, nc) {
 function landOn(sim, surface) {
   const p = sim.p;
   const impact = -Math.min(p.vh, 0);
-  p.grounded = true; p.h = 0; p.vh = 0; p.surface = surface; p.falling = false; p.fallT = 0;
+  p.grounded = true; p.h = 0; p.vh = 0; p.surface = surface; p.falling = false; p.fallT = 0; p.padFloat = false;
   p.jumpRising = false; p.puffing = false;
   emit(sim, EV.LAND, impact);
   // landing squash
@@ -442,7 +447,8 @@ function groundEffects(sim) {
   const row = Math.floor(p.z / ROW_LEN);
   switch (p.surface) {
     case TILE.PAD: {
-      p.vh = launchSpeed(sim, TUNE.padH);
+      // a floaty arc: lower gravity until you land, so a pad carries you about 5 rows
+      p.vh = launchSpeed(sim, TUNE.padH) * Math.sqrt(TUNE.padGrav); p.padFloat = true;
       p.grounded = false; p.jumpRising = false; p.coyote = 0;
       p.airJumps = sim.char.airJump ? 1 : 0; p.grabUsed = false; p.puffTime = sim.char.puff ? sim.char.puff.time : 0;
       emit(sim, EV.BOUNCE, p.vh);
@@ -456,7 +462,7 @@ function groundEffects(sim) {
       for (const col of [p.c, p.c - 1, p.c + 1]) {
         const C = sim.P.C, cc = ((col % C) + C) % C;
         if (tileAt(lv, row, cc) === TILE.CRUMBLE && !crumbleState(sim, row, cc)) {
-          sim.crumbles.push({ row, col: cc, t0: sim.t });
+          sim.crumbles.push({ patch: lv.crumblePatch[row * 16 + cc], row0: row, t0: sim.t, v: lv.rowSpeed[row] * TUNE.crumbleWave });
           emit(sim, EV.CRUMBLE, row, cc);
           break;
         }
@@ -646,7 +652,7 @@ function simSave(sim) {
     t: sim.t, steps: sim.steps, pv, checkpoint: sim.checkpoint, falls: sim.falls,
     drops: sim.drops, golds: sim.golds, rings: sim.rings, finished: sim.finished, finishTime: sim.finishTime,
     collected: sim.collected.length ? sim.collected.slice() : null,
-    crumbles: sim.crumbles.length ? sim.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : null,
+    crumbles: sim.crumbles.length ? sim.crumbles.map((c) => ({ patch: c.patch, row0: c.row0, t0: c.t0, v: c.v })) : null,
     respawnTimer: sim.respawnTimer,
   };
 }
@@ -657,7 +663,7 @@ function simLoad(sim, s) {
   sim.t = s.t; sim.steps = s.steps; sim.checkpoint = s.checkpoint; sim.falls = s.falls;
   sim.drops = s.drops; sim.golds = s.golds; sim.rings = s.rings; sim.finished = s.finished; sim.finishTime = s.finishTime;
   if (s.collected) sim.collected.set(s.collected);
-  sim.crumbles = s.crumbles ? s.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : [];
+  sim.crumbles = s.crumbles ? s.crumbles.map((c) => ({ patch: c.patch, row0: c.row0, t0: c.t0, v: c.v })) : [];
   sim.respawnTimer = s.respawnTimer;
   polyAt(sim.P, sim.level, sim.p.z, sim.t);
 }

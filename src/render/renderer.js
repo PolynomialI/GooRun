@@ -48,7 +48,7 @@ function makeRenderer(canvas) {
   glAttribs(gl, R.mov.vbo, [[3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4]], 1);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.lods[0].ibo);
   gl.bindVertexArray(null);
-  R.crumbleU = new Float32Array(16 * 3);
+  R.crumbleU = new Float32Array(16 * 4);
   R.items = makeItems(R);
   R.islands = makeIslands(R);
   R.effects = makeEffects(R);
@@ -109,7 +109,8 @@ function buildChunk(R, r0, r1, drum) {
         list.push(_PA.nx[c], _PA.ny[c], 0, _PA.nx[c], _PA.ny[c], 0);
       }
       const faceOdd = Math.floor(c / SHAPE_LIST[lv.rowShapeA[r]].lanes) & 1;
-      list.push(type, faceOdd + (drum >= 0 ? 2 : 0) + hash01(r * 131 + c * 7 + 3) * 0.999, r, c);
+      const patch = type === TILE.CRUMBLE ? lv.crumblePatch[r * 16 + c] : 0;
+      list.push(type, faceOdd + (drum >= 0 ? 2 : 0) + patch * 4 + hash01(r * 131 + c * 7 + 3) * 0.999, r, c);
     }
   }
   const data = new Float32Array(list);
@@ -197,11 +198,11 @@ function rendererDraw(R, view) {
   if (sim) {
     for (let i = sim.crumbles.length - 1; i >= 0 && ncr < 16; i--) {
       const cr = sim.crumbles[i];
-      R.crumbleU[ncr * 3] = cr.row; R.crumbleU[ncr * 3 + 1] = cr.col; R.crumbleU[ncr * 3 + 2] = cr.t0; ncr++;
+      R.crumbleU[ncr * 4] = cr.patch; R.crumbleU[ncr * 4 + 1] = cr.row0; R.crumbleU[ncr * 4 + 2] = cr.t0; R.crumbleU[ncr * 4 + 3] = cr.v; ncr++;
     }
   }
   gl.uniform4f(pt.u.u_game, view.simTime || 0, TUNE.beat, TUNE.crumbleDelay, ncr);
-  if (ncr) gl.uniform3fv(pt.u.u_crumble, R.crumbleU, 0, ncr * 3);
+  if (ncr) gl.uniform4fv(pt.u.u_crumble, R.crumbleU, 0, ncr * 4);
   const bo = view.play && view.play.lastBounce;
   gl.uniform3f(pt.u.u_bounce, bo ? bo.row : -99, bo ? bo.col : -99, bo ? bo.t : -99);
   for (const ch of R.chunks.values()) {

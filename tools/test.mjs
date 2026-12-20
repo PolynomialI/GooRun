@@ -321,20 +321,29 @@ test('conveyors push sideways while grounded', () => {
   near(moved, S.TUNE.conveyor * 0.3, 0.05, 'pushed');
 });
 
-test('crumbling tile holds briefly, then drops; it is back after a respawn', () => {
-  const lv = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x10\n### ### ### ###  x30'));
+test('crumble: the touched tile holds, then the whole patch falls as a wave you can outrun', () => {
+  const lv = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x20\n### ### ### ###  x30'));
+  assert(lv.crumblePatches === 1, 'one patch, got ' + lv.crumblePatches);
   const sim = S.createSim(lv, 'goob');
   runUntil(sim, (s) => s.crumbles.length > 0);
-  const t0 = sim.t;
-  const cr = sim.crumbles[0];
-  // shortly after it's still solid, after the delay it's gone
-  assert(sim.crumbles.length >= 1);
-  run(sim, steps(S.TUNE.crumbleDelay + 0.05), IDLE);
-  const S2 = sim; // the tile we triggered first is now gone
-  assert(!S.tileSolidNow(S2, cr.row, cr.col), "dropped");
-  S.spawnAt(sim, 0);
-  assert(sim.crumbles.length === 0, 'reset on respawn');
-  return `dropped ${(sim.t - t0).toFixed(2)} s after touch`;
+  const cr = sim.crumbles[0], t0 = sim.t;
+  assert(S.tileSolidNow(sim, cr.row0, 1), 'holds at first');
+  // the far end of the patch falls later than the start
+  sim.t = t0 + S.TUNE.crumbleDelay + 0.01;
+  assert(!S.tileSolidNow(sim, cr.row0, 1) && S.tileSolidNow(sim, cr.row0 + 10, 1), 'wave');
+  sim.t = t0;
+  run(sim, steps(3), IDLE);
+  assert(sim.falls === 0, 'outran the wave');
+  // anything that slows you below the wave on the patch lets it catch you
+  const lv2 = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x20\n### ### ### ###  x30'));
+  const b = S.createSim(lv2, 'goob');
+  runUntil(b, (s) => s.crumbles.length > 0);
+  for (let r = 6; r < 30; r++) lv2.rowSpeed[r] = 5;
+  run(b, steps(4), IDLE);
+  assert(b.falls >= 1, 'slowed on a crumbling patch falls');
+  S.spawnAt(b, 0);
+  assert(b.crumbles.length === 0, 'reset on respawn');
+  return `patch of ${20 * 3} tiles, wave ${(10 * S.TUNE.crumbleWave).toFixed(1)} u/s`;
 });
 
 test('beat tiles switch on and off each beat (A and B alternate)', () => {

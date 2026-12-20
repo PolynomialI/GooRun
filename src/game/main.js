@@ -65,11 +65,18 @@ window.__goo = {
     const n = Math.max(1, Math.round(sec * 60));
     const t0 = performance.now();
     for (let i = 0; i < n; i++) {
-      const inp = input === 'auto' ? autoPilot(GAME.play.sim) : typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
+      const inp = input === 'auto' ? autoPilot(GAME.play.sim) : input === 'path' ? pathPilot : typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
       playFrame(GAME.play, 1 / 60, inp);
     }
     const t1 = performance.now();
     return { simMs: t1 - t0 };
+  },
+  // replay a recorded bot path (levels/paths/*.json "actions"): advance(sec, 'path') / pathUntil(expr)
+  loadPath(str) { PATH_ACTS.length = 0; for (const m of str.matchAll(/([a-g])(\d*)/g)) { const n = m[2] ? +m[2] : 1; for (let k = 0; k < n; k++) PATH_ACTS.push('abcdefg'.indexOf(m[1])); } },
+  pathUntil(expr, maxSec) {
+    const f = new Function('s', 'return ' + expr);
+    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) return true; playFrame(GAME.play, 1 / 60, pathPilot); }
+    return false;
   },
   // run until the state matches (expression over s = state()), using the simple autopilot
   autoUntil(expr, maxSec) {
@@ -112,3 +119,11 @@ function autoPilot(sim) {
   } else jump = p.vh > 0;
   return { steer: 0, jump, duck: false };
 }
+
+const PATH_ACTS = [];
+const PATH_INPUTS = [
+  { steer: -1, jump: false, duck: false }, { steer: 0, jump: false, duck: false }, { steer: 1, jump: false, duck: false },
+  { steer: -1, jump: true, duck: false }, { steer: 0, jump: true, duck: false }, { steer: 1, jump: true, duck: false },
+  { steer: 0, jump: false, duck: true },
+];
+function pathPilot(sim) { const a = PATH_ACTS[Math.floor(sim.steps / 6)]; return PATH_INPUTS[a == null ? 1 : a]; }

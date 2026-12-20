@@ -202,7 +202,7 @@ layout(location=9) in vec4 a_info;     // type, faceOdd + 2*drum + variant, row,
 uniform mat4 u_viewProj;
 uniform mat4 u_model;
 uniform vec4 u_game;                   // x: sim time, y: beat length, z: crumble delay, w: crumble count
-uniform vec3 u_crumble[16];            // row, column, time touched
+uniform vec4 u_crumble[16];            // triggered patches: patch id, row touched, time touched, wave speed
 uniform vec3 u_bounce;                 // last pad used: row, column, time
 out vec3 v_pos;
 out vec3 v_nrm;
@@ -232,11 +232,13 @@ void main() {
     lift = -0.035 * centre * step(0.0, w) + 0.012 * sin(t * 3.0 + u * 7.0 + v * 5.0 + a_info.z) * centre;
   } else if (type == 8) {                // crumble: shake once touched, then fall away
     int n = int(u_game.w + 0.5);
+    float patch = floor(floor(a_info.y) / 4.0);
     for (int i = 0; i < 16; i++) {
       if (i >= n) break;
-      vec3 c = u_crumble[i];
-      if (abs(c.x - a_info.z) < 0.5 && abs(c.y - a_info.w) < 0.5) {
-        float dt = t - c.z;
+      vec4 c = u_crumble[i];
+      if (abs(c.x - patch) < 0.5) {
+        float dt = t - (c.z + abs(a_info.z - c.y) * 1.6 / c.w);
+        if (dt < 0.0) continue;
         if (dt < u_game.z) {
           state = dt / u_game.z;
           shake = vec2(sin(dt * 75.0), cos(dt * 61.0)) * 0.035 * (0.4 + state);
@@ -351,7 +353,7 @@ void main() {
   float flags = floor(v_info.y);
   float variant = fract(v_info.y);
   float faceOdd = mod(flags, 2.0);
-  float drum = step(1.5, flags);
+  float drum = mod(floor(flags / 2.0), 2.0);
   float t = u_game.x;
   float side = smoothstep(-0.02, -0.07, v_w);
   float top = 1.0 - side;

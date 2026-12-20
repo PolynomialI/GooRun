@@ -1,0 +1,2 @@
+falls 0, finished true, golds 3
+falls 0, finished false, golds 1

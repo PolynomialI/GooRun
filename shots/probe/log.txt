@@ -1,0 +1,7 @@
+row 2: c 1 d 0.80 h 0.00 roll 90
+row 10: c 1 d 0.80 h 0.00 roll 90
+row 20: c 1 d 0.80 h 0.00 roll 90
+row 24: c 1 d 0.80 h 0.00 roll 90
+row 28: c 1 d 1.45 h 0.00 roll 90
+row 31: c 2 d 0.85 h 0.00 roll 90
+row 34: c 2 d 0.85 h 0.00 roll 90

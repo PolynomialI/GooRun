@@ -1,0 +1,99 @@
+// World 1, level 3: walls and ceiling, bridges, forks.
+title  Side Streets
+speed  10
+sky    time=0.5 clouds=0.55
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+run open x20
+
+// right wall, then left wall, then back
+... ### ... ...  x10
+run open x10
+... ... ... ###  x10
+run open x8
+
+// up and over: floor, right wall, ceiling, left wall, floor
+!hint wallR
+### ### ... ...  x6
+... ### ... ...  x4
+... ### ### ...  x4
+... ... #o# ...  x6
+... ... ### ###  x4
+... ... ... ###  x4
+### ... ... ###  x4
+run open x10
+!check col=1
+run open x6
+
+// a fork: a long hole down the middle; the left way is easy, the right way passes the golden drop
+#.# ### ### ###  x3
+#.. ### ### ###  x4
+#.. #g# ### ###
+#.. ### ### ###  x4
+..# ### ### ###  x2
+... ### ### ###  x6
+#.. ### ### ###  x3
+run open x10
+
+// one-lane bridges in open sky, shifting lanes
+#.. ... ... ...  x5
+##. ... ... ...  x2
+.#. ... ... ...  x5
+.## ... ... ...  x2
+..# ... ... ...  x5
+.o# ... ... ...
+.#. ... ... ...  x4
+### ... ... ...  x4
+run open x8
+!check col=1
+run open x6
+
+// second fork: stay low on the left wall, or ride the right wall and take the drops
+#.# ### ### ###  x3
+... ### ### ###  x2
+... #o# ... ###  x10
+... ### ... ###  x4
+... ### ### ###  x2
+#.# ### ### ###  x2
+run open x10
+// a drop trail round the walls
+##o ### ### ###  x4
+### o#o ### ###  x6
+### ### o#o ###  x6
+### ### ### o#o  x6
+o## ### ### ###  x4
+run open x8
+
+// ceiling run: the floor and walls fall away one by one
+... ### ### ###  x6
+... ... ### ###  x6
+... ... #o# ...  x4
+... ... ### ...  x6
+... ... #g# ...
+... ... ### ...  x4
+... ... ### ###  x3
+... ... ... ###  x6
+### ... ... ###  x4
+run open x8
+
+// hop across the sky and climb round: right wall, ceiling, left wall
+... ### ... ...  x6
+... ... ... ...
+... ### ### ...  x4
+... ... ### ...  x6
+... ... ... ...
+... ... ### ###  x3
+... ... ... ###  x6
+run open x10
+// last golden drop sits on the left wall's far lane
+### ### ### #g#
+run open x8
+
+run open x4
+### ... ... ...  x8
+!finish
+### ... ... ...  x10

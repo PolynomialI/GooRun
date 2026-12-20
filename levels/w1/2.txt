@@ -1,0 +1,127 @@
+// World 1, level 2: bounce pads and speed strips.
+title  Bounce House
+speed  9.5
+sky    time=0.62 clouds=0.35
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+pattern bridge
+### ... ... ...
+
+run open x20
+
+// a pad on solid ground: try it out
+#^# ### ### ###
+run open x12
+^^^ ### ### ###
+run open x12
+
+// a pad carries you over the sky; drops trace the arc
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+run open x10
+// pick a lane: the right pad's arc passes a golden drop
+^^^ ### ### ###
+... ... ... ...
+..: ... ... ...
+..G ... ... ...
+... ... ... ...
+run open x12
+!check col=1
+run open x6
+
+// speed strips: feel the rush, then use it to clear a wide gap
+>>> ### ### ###  x3
+run open x16
+!hint jump
+>>> ### ### ###  x2
+### ### ### ###
+.:. ... ... ...
+.:. ... ... ...
+.:. ... ... ...
+.:. ... ... ...
+run open x6
+#r# ### ### ###
+run open x12
+
+// pad stepping stones: each pad drops you on the next, the lanes zigzag
+#^# ### ### ###
+... ... ... ...  x4
+#o# ### ### ###
+^## ### ### ###
+... ... ... ...  x4
+o## ### ### ###
+o## ### ### ###
+##^ ### ### ###
+... ... ... ...  x4
+##o ### ### ###
+##o ### ### ###
+#^# ### ### ###
+... ... ... ...  x4
+#o# ### ### ###  x3
+run open x10
+// a long strip, drops to collect at speed
+>>> ### ### ###  x2
+o#o ### ### ###  x8
+run open x6
+!hint jump
+>>> ### ### ###  x2
+### ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+... ... ... ...
+run open x14
+
+// pads on the walls: the floor drops out, the right wall bounces you along
+!hint wallR
+run open x5
+... ### ... ...  x3
+... #^# ... ...
+... ... ... ...
+... .:. ... ...
+... .g. ... ...
+... ... ... ...
+... ### ... ...  x4
+... #^# ... ...
+... ... ... ...  x4
+... ### ... ...  x4
+run open x14
+!check col=1
+run open x6
+
+// together: pad, land, strip, jump
+#^# ### ### ###
+... ... ... ...  x4
+run open x3
+>>> ### ### ###  x2
+### ### ### ###
+... ... ... ...  x4
+run open x5
+^#^ ### ### ###
+... ... ... ...  x4
+### ### ### ###  x2
+#^# ### ### ###
+.:. ... ... ...
+.:. ... ... ...
+.G. ... ... ...
+.:. ... ... ...
+run open x8
+
+// out onto the bridge: one last pad over the cloud sea
+run bridge x6
+#^# ... ... ...
+... ... ... ...  x4
+### ... ... ...  x2
+#o# ... ... ...  x3
+!finish
+run bridge x10

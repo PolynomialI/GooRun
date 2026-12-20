@@ -206,6 +206,24 @@ function buildLevel(L, seq) {
     rowHint: Uint8Array.from(rowHint), rowTiles: rowsT, items, checkpoints, drums, movers, seams, finishRow,
   };
   items.forEach((it, i) => { it.id = i; });
+  // crumble patches: connected crumble tiles (sideways and along the tunnel) fall as one wave
+  const CP = new Int16Array(rows * 16).fill(-1);
+  let patches = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < rowsT[r].length; c++) {
+    if (rowsT[r][c] !== TILE.CRUMBLE || CP[r * 16 + c] >= 0) continue;
+    const stack = [[r, c]]; CP[r * 16 + c] = patches;
+    while (stack.length) {
+      const [rr, cc] = stack.pop();
+      const C = rowsT[rr].length;
+      const nb = [[rr, (cc + 1) % C], [rr, (cc + C - 1) % C], [rr - 1, cc], [rr + 1, cc]];
+      for (const [nr, nc] of nb) {
+        if (nr < 0 || nr >= rows || nc >= rowsT[nr].length) continue;
+        if (rowsT[nr][nc] === TILE.CRUMBLE && CP[nr * 16 + nc] < 0) { CP[nr * 16 + nc] = patches; stack.push([nr, nc]); }
+      }
+    }
+    patches++;
+  }
+  level.crumblePatch = CP; level.crumblePatches = patches;
   return level;
 }
 

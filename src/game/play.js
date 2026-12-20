@@ -56,7 +56,8 @@ function playStep(P, input) {
 // Advance by a frame: fixed steps for the sim, then visuals with the real frame dt.
 function playFrame(P, dt, input) {
   let alpha = 1;
-  if (!P.paused) alpha = runFixed(P.loop, dt, () => playStep(P, input));
+  // input may be a function of the sim, read every fixed step (used to replay recorded bot paths exactly)
+  if (!P.paused) alpha = runFixed(P.loop, dt, () => playStep(P, typeof input === 'function' ? input(P.sim) : input));
   playVisuals(P, P.paused ? 0 : dt, alpha);
 }
 
