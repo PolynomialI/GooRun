@@ -457,6 +457,98 @@ test('save/load keeps the whole sim state (a full level with movers and drums): 
   return `${(acts.length * 6 * S.STEP).toFixed(1)} s of play, identical`;
 });
 
+// ---------------------------------------------------------------- blob abilities
+// Gap of n rows after 10 solid rows; strat(sim, phase) gives input. Returns the finished sim after 4 s.
+function crossGap(char, rowsTxt, strat, speed) {
+  const lv = level(`shape square\nspeed ${speed || 10}\nstart col=1\n### ### ### ###  x10\n${rowsTxt}### ### ### ###  x30\n`);
+  const sim = S.createSim(lv, char);
+  for (let i = 0; i < steps(4); i++) S.simStep(sim, strat(sim));
+  return sim;
+}
+const ring = (n) => '... ... ... ...\n'.repeat(n);
+// jump as late as possible before the edge (z of gap start = 16), hold
+const lateJump = (edge) => (sim) => ({ steer: 0, jump: sim.p.z >= edge - 0.45 && sim.p.z < edge + 6, duck: false });
+const peakOf = (char) => { const sim = S.createSim(level(SQ('### ### ### ###  x60')), char); run(sim, 5, IDLE); let pk = 0; for (let i = 0; i < steps(1.2); i++) { S.simStep(sim, { steer: 0, jump: true, duck: false }); pk = Math.max(pk, sim.p.h); } return pk; };
+
+test('Frog jumps much higher (x1.45, capped below the centre) and runs 7% slower', () => {
+  const g = peakOf('goob'), f = peakOf('frog');
+  assert(f > g * 1.3, `frog ${f.toFixed(2)} vs goob ${g.toFixed(2)}`);
+  const sim = S.createSim(level(SQ('### ### ### ###  x60')), 'frog'); run(sim, steps(1), IDLE);
+  near(sim.p.vz, 9.3, 0.01, 'run speed');
+  // and that height buys distance: a 4-row ring gap at 10 u/s
+  assert(crossGap('frog', ring(4), lateJump(16)).falls === 0, 'frog clears 4 rows');
+  assert(crossGap('goob', ring(4), lateJump(16)).falls > 0, 'goob does not');
+  return `peak ${f.toFixed(2)} u (goob ${g.toFixed(2)})`;
+});
+
+test('Fox runs 12% faster, changes lanes quicker, jumps lower', () => {
+  const lane = (char) => { const sim = S.createSim(level(SQ('### ### ### ###  x60')), char); run(sim, 5, IDLE); const d0 = sim.p.c * 1.6 + sim.p.d; let t = 0; while (sim.p.c * 1.6 + sim.p.d - d0 < 1.6 && t < 200) { S.simStep(sim, { steer: 1, jump: false, duck: false }); t++; } return t * S.STEP; };
+  const g = lane('goob'), f = lane('fox');
+  assert(f < g * 0.88, `fox ${f.toFixed(3)} s vs goob ${g.toFixed(3)} s`);
+  const sim = S.createSim(level(SQ('### ### ### ###  x60')), 'fox'); run(sim, steps(1), IDLE);
+  near(sim.p.vz, 11.2, 0.01, 'run speed');
+  const pk = peakOf('fox');
+  assert(pk < peakOf('goob') * 0.85, 'lower jump ' + pk.toFixed(2));
+  return `one lane in ${f.toFixed(3)} s (goob ${g.toFixed(3)} s), peak ${pk.toFixed(2)} u`;
+});
+
+test('Puffer: holding jump after the peak floats down, crossing a gap Goob cannot', () => {
+  const strat = (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 30, duck: false });
+  const p = crossGap('puffer', ring(5), strat), g = crossGap('goob', ring(5), strat);
+  assert(p.falls === 0 && g.falls > 0, `puffer falls ${p.falls}, goob falls ${g.falls}`);
+  // without holding, the puffer falls like everyone
+  const tap = crossGap('puffer', ring(5), (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 16.4, duck: false }));
+  assert(tap.falls > 0, 'only while held');
+  return '5-row gap at 10 u/s';
+});
+
+test('Octopus catches an edge it just missed, once per jump, and pulls itself up', () => {
+  // jump a bit early at a 3-row gap: Goob falls short, the Octopus grabs the far edge
+  const early = (sim) => ({ steer: 0, jump: sim.p.z >= 14.6 && sim.p.z < 20, duck: false });
+  const o = crossGap('octopus', ring(3), early), g = crossGap('goob', ring(3), early);
+  assert(g.falls > 0, 'goob falls short');
+  assert(o.falls === 0, 'octopus grabs');
+  // far too short: no catch
+  const tooEarly = (sim) => ({ steer: 0, jump: sim.p.z >= 11.5 && sim.p.z < 20, duck: false });
+  assert(crossGap('octopus', ring(5), tooEarly).falls > 0, 'out of reach');
+  return 'grabbed the far edge of a 3-row gap';
+});
+
+test('Penguin: full grip on ice and a belly-slide that is 5% faster', () => {
+  const sim = S.createSim(level(SQ('### ### ### ###  x60')), 'penguin'); run(sim, steps(0.5), IDLE);
+  run(sim, steps(1), { steer: 0, jump: false, duck: true });
+  near(sim.p.vz, 10.5, 0.01, 'slide speed');
+  assert(sim.p.sliding, 'sliding');
+});
+
+test('Bat: one weak second jump in the air, not two', () => {
+  const twice = (sim) => {
+    const z = sim.p.z;
+    const press = (z >= 15.55 && z < 18.8) || (z >= 19.2 && z < 24);
+    return { steer: 0, jump: press, duck: false };
+  };
+  const b = crossGap('bat', ring(5), twice), g = crossGap('goob', ring(5), twice);
+  assert(b.falls === 0 && g.falls > 0, `bat ${b.falls}, goob ${g.falls}`);
+  const thrice = (sim) => { const z = sim.p.z; return { steer: 0, jump: (z >= 15.55 && z < 18.8) || (z >= 19.2 && z < 21.5) || (z >= 21.9 && z < 26), duck: false }; };
+  assert(crossGap('bat', ring(7), thrice).falls > 0, 'no third jump');
+  return 'second jump carries a 5-row gap';
+});
+
+test('Snail: jump, press again to zip to the ceiling, hold to cling, let go to drop', () => {
+  // only the ceiling continues over a long floor gap
+  const rows = '... ... ### ...\n'.repeat(9);
+  const strat = (sim) => { const z = sim.p.z; return { steer: 0, jump: (z >= 15.0 && z < 15.6) || (z >= 16.3 && z < 29), duck: false }; };
+  const s = crossGap('snail', rows, strat), g = crossGap('goob', rows, strat);
+  assert(s.falls === 0 && g.falls > 0, `snail falls ${s.falls}, goob ${g.falls}`);
+  // the cling lasts at most 1.3 s
+  const lv = level(SQ('### ### ### ###  x10\n... ... ### ...  x40\n### ### ### ###  x10'));
+  const sim = S.createSim(lv, 'snail');
+  let clingT = 0;
+  for (let i = 0; i < steps(4); i++) { const z = sim.p.z; S.simStep(sim, { steer: 0, jump: (z >= 15.0 && z < 15.6) || z >= 16.3, duck: false }); if (sim.p.cling === 2) clingT += S.STEP; }
+  near(clingT, 1.3, 0.02, 'cling time');
+  return `crossed 9 open floor rows on the ceiling; cling ${clingT.toFixed(2)} s at most`;
+});
+
 // ---------------------------------------------------------------- validator
 const vmsgs = (txt, strict) => S.validateLevel(level(txt), strict).errors.map((e) => e.msg).join(' | ');
 test('validator: a clean layout passes', () => {
