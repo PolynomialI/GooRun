@@ -1,0 +1,106 @@
+// World 1, level 7: moving tiles and rotating drums.
+title  Spin Cycle
+speed  9.5
+sky    time=0.52 clouds=0.45
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x12
+#o# ### ### ###  x8
+
+// a moving tile slides across the floor: ride it over the sky
+mmm ### ### ###  x8
+run open x8
+mmm ... ... ...  x8
+run open x10
+// two in a row, sliding out of step
+mmm ... ... ...  x6
+### ... ... ...  x2
+mmm ... ... ...  x6
+run open x10
+
+// a drum: a loose piece of tunnel turning one face per beat; jump in, ride it round, jump out
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run open x4
+o#o ### ### ###  x6
+// only two faces: steer to whichever is at your side when you land
+run ring
+!drum beat=1.6 turn=0.45
+### ### ... ...  x10
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+
+// movers on the walls
+... mmm ... ...  x8
+... ### ... ...  x4
+run open x10
+... ... ... mmm  x8
+... ... ... ###  x4
+run open x4
+#o# ### ### ###  x6
+
+// a drum with one face, and a golden drop on it
+run ring
+!drum beat=1.6 turn=0.4
+#o# ... ... ...  x4
+#g# ... ... ...
+#o# ... ... ...  x5
+!enddrum
+run ring
+run open x10
+// two drums turning opposite ways
+run ring
+!drum beat=1.6 turn=0.45
+### ### ### ...  x6
+!enddrum
+run ring
+!drum beat=1.6 turn=0.45 dir=-1
+### ... ### ###  x6
+!enddrum
+run ring
+run open x10
+!check col=1
+run open x6
+
+// a mover carries you past a hole to a golden drop
+mmm ... ... ...  x6
+##g ... ... ...
+### ... ... ...  x3
+mmm ... ... ...  x6
+run open x8
+// round the tunnel on movers
+mmm ... ... ...  x6
+### ### ... ...  x3
+... mmm ... ...  x6
+... ### ### ...  x3
+... ... mmm ...  x6
+... ... ### ###  x3
+... ... ... ###  x4
+run open x10
+
+// last drum, then the sun
+run ring
+!drum beat=1.6 turn=0.4
+### ### ### ###  x4
+#G# ### ### ###
+### ### ### ###  x4
+!enddrum
+run ring
+run open x6
+### ... ... ...  x6
+#o# ... ... ...  x3
+!finish
+### ... ... ...  x10

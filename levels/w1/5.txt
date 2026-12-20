@@ -1,0 +1,84 @@
+// World 1, level 5: beat tiles. A (ring) and B (diamond) swap every beat; the inset shrinks as the swap comes.
+title  Heartbeat
+speed  10
+sky    time=0.58 clouds=0.3
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+run open x20
+
+// short beat patches: run across when lit, hop when dark
+AAA ### ### ###  x2
+run open x8
+BBB ### ### ###  x2
+run open x8
+AAA ### ### ###  x3
+run open x10
+
+// two lanes, one beat each: hop from lane to lane with the beat
+!hint left
+run open x4
+A.B ### ### ###  x26
+run open x10
+!check col=1
+run open x6
+
+// the floor beats, the right wall doesn't: take the steady way, or ride the beat for drops
+AoA ### ### ###  x6
+BoB ### ### ###  x6
+AoA ### ### ###  x6
+BoB ### ### ###  x6
+run open x10
+
+// whole rings that beat: walls and ceiling too
+AAA AAA AAA AAA  x3
+### ### ### ###  x4
+BBB BBB BBB BBB  x3
+### ### ### ###  x4
+AAA AAA AAA AAA  x3
+run open x10
+
+// the ceiling's golden drop, reached by the right wall's beat lane
+... BBB ### ...  x6
+... BBB #G# ...
+... BBB ### ...  x6
+run open x10
+
+// a golden drop on a lane that is lit for only one beat in two
+A#B ### ### ###  x6
+A#G ### ### ###
+A#B ### ### ###  x6
+run open x10
+!check col=1
+run open x6
+
+// round the tunnel on the beat: floor A, right wall B, ceiling A
+AAA BBB ... ...  x7
+... BBB AAA ...  x7
+... ... AAA BBB  x7
+... ... ... BBB  x4
+BBB ... ... BBB  x4
+run open x10
+// beat bridges in open sky: two lanes, opposite beats
+A.B ... ... ...  x12
+AgB ... ... ...
+A.B ... ... ...  x12
+run open x8
+
+// a ring of beat walls around a steady floor lane
+AAA BBB AAA BBB  x2
+A#A BBB AAA BBB  x8
+AoA BBB AAA BBB  x2
+run open x8
+// last stretch: three lanes, beats staggered
+ABA ### ### ###  x6
+BAB ### ### ###  x6
+ABA ### ### ###  x6
+run open x8
+### ... ... ...  x6
+#o# ... ... ...  x3
+!finish
+### ... ... ...  x10

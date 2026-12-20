@@ -232,11 +232,11 @@ void main() {
     lift = -0.035 * centre * step(0.0, w) + 0.012 * sin(t * 3.0 + u * 7.0 + v * 5.0 + a_info.z) * centre;
   } else if (type == 8) {                // crumble: shake once touched, then fall away
     int n = int(u_game.w + 0.5);
-    float patch = floor(floor(a_info.y) / 4.0);
+    float patchId = floor(floor(a_info.y) / 4.0);
     for (int i = 0; i < 16; i++) {
       if (i >= n) break;
       vec4 c = u_crumble[i];
-      if (abs(c.x - patch) < 0.5) {
+      if (abs(c.x - patchId) < 0.5) {
         float dt = t - (c.z + abs(a_info.z - c.y) * 1.6 / c.w);
         if (dt < 0.0) continue;
         if (dt < u_game.z) {

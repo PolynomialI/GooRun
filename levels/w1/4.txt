@@ -1,0 +1,90 @@
+// World 1, level 4: crumbling cookie floors (they collapse ahead of you once touched) and low bars.
+title  Cookie Crumbs
+speed  10
+sky    time=0.45 clouds=0.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+run open x20
+
+// a short crumble patch: run across and watch it go
+%%% ### ### ###  x6
+run open x12
+// low bars: hop them, or steer round
+!hint jump
+run open x4
+bbb ### ### ###
+run open x10
+b#b ### ### ###
+run open x8
+#bb ### ### ###
+run open x10
+
+// a long patch: get off before it gives way, onto the right wall
+!hint wallR
+run open x4
+%%% ### ### ###  x5
+%%% #o# ### ###  x5
+%%% ### ### ###  x10
+run open x10
+!check col=1
+run open x6
+
+// patches with a solid lane between: the middle lane is safe, the golden drop is not
+%%% ### ### ###  x2
+%#% ### ### ###  x6
+%#g ### ### ###
+%#% ### ### ###  x6
+run open x10
+// crumbling walls too: only one lane of the ceiling stays
+%%% %%% ### %%%  x4
+%%% %%% #o# %%%  x6
+%%% %%% ### %%%  x4
+run open x12
+
+// stepping stones: short patches with gaps between, jump from one to the next
+%%% ### ### ###  x3
+... ... ... ...  x2
+%o% ### ### ###  x3
+... ... ... ...  x2
+%%% ### ### ###  x3
+.G. ... ... ...
+... ... ... ...
+%%% ### ### ###  x3
+... ... ... ...  x2
+%o% ### ### ###  x3
+run open x10
+// bars on the walls: the floor gives way, hop the bars on the right wall
+... ### ... ...  x4
+... #b# ... ...
+... ### ... ...  x5
+... b## ... ...
+... #o# ... ...  x4
+run open x10
+!check col=1
+run open x6
+
+// a bar on a crumbling floor: hop it at once or the floor goes
+%%% ### ### ###  x2
+%b% ### ### ###
+%%% ### ### ###  x5
+run open x8
+// round the tunnel on crumbling tiles: floor, right wall, ceiling
+%%% %%% ### ###  x6
+... %%% %%% ...  x6
+... ... %g% ...
+... ... %%% ...  x3
+... ... ### ###  x6
+... ... ... ###  x4
+run open x10
+// a final patch with drops down the middle, then the bridge
+%o% ### ### ###  x8
+run open x8
+### ... ... ...  x4
+#o# ... ... ...  x3
+### ... ... ...  x3
+!finish
+### ... ... ...  x10

@@ -321,29 +321,31 @@ test('conveyors push sideways while grounded', () => {
   near(moved, S.TUNE.conveyor * 0.3, 0.05, 'pushed');
 });
 
-test('crumble: the touched tile holds, then the whole patch falls as a wave you can outrun', () => {
-  const lv = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x20\n### ### ### ###  x30'));
-  assert(lv.crumblePatches === 1, 'one patch, got ' + lv.crumblePatches);
-  const sim = S.createSim(lv, 'goob');
-  runUntil(sim, (s) => s.crumbles.length > 0);
-  const cr = sim.crumbles[0], t0 = sim.t;
-  assert(S.tileSolidNow(sim, cr.row0, 1), 'holds at first');
-  // the far end of the patch falls later than the start
-  sim.t = t0 + S.TUNE.crumbleDelay + 0.01;
-  assert(!S.tileSolidNow(sim, cr.row0, 1) && S.tileSolidNow(sim, cr.row0 + 10, 1), 'wave');
-  sim.t = t0;
-  run(sim, steps(3), IDLE);
-  assert(sim.falls === 0, 'outran the wave');
-  // anything that slows you below the wave on the patch lets it catch you
-  const lv2 = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x20\n### ### ### ###  x30'));
-  const b = S.createSim(lv2, 'goob');
+test('crumble: the touched row holds, then the patch collapses ahead faster than you run', () => {
+  const short = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x8\n### ### ### ###  x30'));
+  assert(short.crumblePatches === 1, 'one patch');
+  const a = S.createSim(short, 'goob');
+  run(a, steps(3), IDLE);
+  assert(a.falls === 0, 'an 8-row patch can be run straight across');
+  const long = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x20\n### ### ### ###  x30'));
+  const b = S.createSim(long, 'goob');
   runUntil(b, (s) => s.crumbles.length > 0);
-  for (let r = 6; r < 30; r++) lv2.rowSpeed[r] = 5;
-  run(b, steps(4), IDLE);
-  assert(b.falls >= 1, 'slowed on a crumbling patch falls');
+  const cr = b.crumbles[0], t0 = b.t;
+  assert(S.tileSolidNow(b, cr.row0, 1), 'holds at first');
+  b.t = t0 + S.TUNE.crumbleDelay + 0.01;
+  assert(!S.tileSolidNow(b, cr.row0, 1) && S.tileSolidNow(b, cr.row0 + 10, 1), 'collapse runs along');
+  b.t = t0;
+  let fellAt = -1;
+  for (let i = 0; i < steps(3); i++) { S.simStep(b, IDLE); if (b.falls && fellAt < 0) fellAt = Math.floor(b.p.z / S.ROW_LEN) - cr.row0; }
+  assert(b.falls >= 1, 'a 20-row patch drops you if you stay on it');
+  // stepping onto the wall in time saves you
+  const c = S.createSim(long, 'goob');
+  run(c, steps(1.5), (i) => ({ steer: i > steps(0.2) ? 1 : 0, jump: false, duck: false }));
+  run(c, steps(1.5), IDLE);
+  assert(c.falls === 0 && c.p.c >= 3, 'safe on the wall, c=' + c.p.c);
   S.spawnAt(b, 0);
   assert(b.crumbles.length === 0, 'reset on respawn');
-  return `patch of ${20 * 3} tiles, wave ${(10 * S.TUNE.crumbleWave).toFixed(1)} u/s`;
+  return `staying on a 20-row patch falls about ${fellAt} rows in`;
 });
 
 test('beat tiles switch on and off each beat (A and B alternate)', () => {

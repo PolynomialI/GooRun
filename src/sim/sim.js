@@ -16,7 +16,7 @@ const TUNE = {
   bumpBack: 4, bumpStun: 0.35,
   edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
   fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
-  crumbleDelay: 0.35, crumbleWave: 0.75, beat: 1.0, beatWarn: 0.25,
+  crumbleDelay: 0.35, crumbleWave: 1.25, beat: 1.0, beatWarn: 0.25,
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
   squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
@@ -133,8 +133,9 @@ function beatOn(sim, type) {
   return type === TILE.BEAT_A ? (n & 1) === 0 : (n & 1) === 1;
 }
 
-// Crumble: touching a tile starts its patch falling. The touched tile holds crumbleDelay, the rest of the
-// patch follows as a wave travelling at crumbleWave x run speed, so you outrun it unless slowed or bumped.
+// Crumble: touching a tile starts its whole patch falling. The touched row holds crumbleDelay, then the
+// collapse runs along the patch at crumbleWave x run speed, faster than you: about 11 rows after the
+// first touch the patch ahead is gone, so long patches must be left (onto a wall, or by a jump).
 function crumbleState(sim, row, col) {
   const id = sim.level.crumblePatch[row * 16 + col];
   if (id < 0) return null;
