@@ -8,6 +8,11 @@ precision highp int;
 // smoothstep with its edges reversed (falls from 1 to 0): GLSL leaves smoothstep(a, b, x)
 // undefined when a >= b, so it is never called that way
 float rstep(float a, float b, float x) { return 1.0 - smoothstep(b, a, x); }
+// The bent-world view (PLAN §7.6): everything is drawn bent away from the camera by an amount that
+// grows with the square of the distance along the tunnel, so the tunnel ahead sweeps left, right,
+// up and down while what is near the blob stays straight. Visual only: play is unchanged.
+uniform vec4 u_bend;   // x: camera z, y: sideways curve, z: up-down curve
+vec3 bendWorld(vec3 p) { float dz = p.z - u_bend.x; p.xy += u_bend.yz * (dz * dz / (1.0 + dz * dz * 2.5e-5)); return p; }
 `;
 
 // World look uniforms shared by all shaders (set from the world palette each frame).
@@ -347,7 +352,7 @@ void main() {
   v_info = a_info;
   v_w = w;
   v_state = state;
-  gl_Position = u_viewProj * wp;
+  gl_Position = u_viewProj * vec4(bendWorld(wp.xyz), wp.w);
 }
 `;
 
@@ -660,7 +665,7 @@ void main() {
   v_part = a_part;
   // the belly and shell patterns are laid out on the unscaled round body
   v_local = u_anim2.y > 0.0 ? (a_pos - vec3(0.0, u_anim2.y, 0.0)) / vec3(0.86, 0.74, 0.84) : a_pos;
-  gl_Position = u_viewProj * vec4(wp, 1.0);
+  gl_Position = u_viewProj * vec4(bendWorld(wp), 1.0);
 }
 `;
 
@@ -744,7 +749,7 @@ void main() {
   v_col = a_col;
   v_kind = a_kind.x;
   v_pos = wp;
-  gl_Position = u_viewProj * vec4(wp, 1.0);
+  gl_Position = u_viewProj * vec4(bendWorld(wp), 1.0);
 }
 `;
 

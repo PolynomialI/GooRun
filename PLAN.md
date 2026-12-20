@@ -232,6 +232,15 @@ Comments start with `//` (`#` is the plain tile).
 - The parser reports line numbers for errors (unknown tile, wrong row width, bad directive, illegal bend). The validator (`validateLevel`, run by the tests, by `tools/levels.mjs` and live in the dev page) checks: a finish with 8 run-out rows; a solid start lane for 6 rows; a fully open row before and after every drum and turn time shorter than the beat (F9); `!shape` next to a fully open row (F8); moving-tile tracks on one face, at least 2 columns, outside drums and bends; checkpoints on plain/speed/slow tiles, outside drums, before the finish; open stretches longer than a plain jump reaches (warning); and for real levels 2–5 checkpoints, exactly 3 golden drops, a title and 45–120 s at run speed.
 - Completion is proven by a bot (§9) that searches inputs with the real simulation and saves the winning input path to `levels/paths/`; a test replays every path.
 
+### 6.1 Generated stretches (`!gen`, Dec 20 rework)
+The owner asked for levels with character: more sided shapes, weird paths, and gaps from a generator that feel random but form a pattern, hard but fair. `!gen rows=N seed=S …` expands, at parse time and the same everywhere (game, bot, tests), into N rows in the current shape (`src/sim/gen.js`):
+- **Route:** a solid band 1–3 lanes wide that wanders round the tunnel (walls and ceiling too), driven by smooth noise (`wiggle`) plus an optional steady drift (`spiral`, a helix). It drifts at most half a lane per row (what the blob can steer at run speed) and is joined to the row before, so there is never a diagonal-only step. It breaks now and then (`gaps`, `maxgap` ≤ 3 rows, the reach table's limit), with at least 5 solid rows before a break and 4 after; the drift pauses around breaks; a floating drop marks the middle of each break; drops line the route (`drops`).
+- **Field:** everything off the route is kept or opened by a smooth noise pattern that wraps round the tunnel, domain-warped along it, two octaves, thresholded to keep exactly `fill` of the tiles. It reads as worn lace, not random holes. `skin` sets its tile (ice in World 3).
+- **Joins:** the first and last `edge` rows are fully solid and the route starts and ends as wide as the tunnel (`funnel` rows), so a stretch joins whatever comes before and after it from any column.
+- **Use in the 40 levels:** every long plain stretch (16+ rows) became a generated one of exactly the same length (so beat tiles and drums later keep their timing), most in another shape (hex, round12, oct, round16, pent) through a bend or a shape change; the shorter plain stretches (6–15 rows) became "worn" ones (a 5-lane safe band round the floor, walls and ceiling eaten away); and each level ends with a signature stretch in its world's shape, a little harder than the rest. Difficulty `h` rises from 0 (World 1 level 1) to 1 (World 5): `fill` 0.64 → 0.34, route width 3 → 1, `wiggle` 0.3 → 0.85, `gaps` 0.25 → 0.85, `maxgap` 2 → 3. World 2 has thin ribbons over the water and helix routes; World 3 ice fields; World 5 helixes.
+- **Proof:** `node tools/autoprove.mjs` runs the bot on every level and, when it gets stuck in a generated stretch, changes that stretch's seed and tries again; `node tools/levels.mjs` then does the full proof. `node tools/difficulty.mjs` prints the difficulty numbers; `node tools/levelmap.mjs` draws every level unrolled (`shots/maps/`).
+- The one-off scripts that did the rework: `tools/regen.py`, `tools/regen2.mjs`, `tools/regen3.py`.
+
 ## 7. Art brief per world
 
 All worlds share the gummy material set: wrapped diffuse light, a sky-coloured fill from below, a rim light, and an inner glow for the blob and special tiles. Tiles are rounded pillows with darker seams. Fog = sky colour in the view direction. Lighting direction and colour come from the sky's sun/moon.
@@ -282,6 +291,9 @@ Each new piece appears alone on a safe stretch first, then with one other piece,
 | 8 | Sugar Rush | everything, longer and faster (10.5 u/s), 3 checkpoints | 75.6 s | 64 | 3/3 | 43 |
 
 World 1 holds 344 drops in all, so the Frog (60 drops) unlocks during World 1 for any player who collects a fair share.
+
+### 7.6 The bent world (Dec 20)
+Every vertex shader bends what it draws away from the camera by `k · dz²` (softened past ~200 units), sideways and up-down, so the tunnel ahead sweeps and climbs while the stretch around the blob stays straight; the two curves change direction slowly as you travel (`R.bend`, set each frame in `rendererDraw`). It is purely visual: the simulation, the bot and every proof are unchanged. Strength per world: menus 2.5, then 3, 4.5, 4, 5, 6.5 (×10⁻³); a level can set its own with `sky bend=`.
 
 ### 7.4 Worlds 2–5 (milestone 5)
 

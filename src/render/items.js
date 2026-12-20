@@ -30,7 +30,7 @@ void main() {
   v_pos = wp;
   v_nrm = right * n.x + up * n.y + fwd * n.z;
   v_part = a_part;
-  gl_Position = u_viewProj * vec4(wp, 1.0);
+  gl_Position = u_viewProj * vec4(bendWorld(wp), 1.0);
 }
 `;
 
@@ -185,7 +185,7 @@ function itemsDraw(R, I, sim, row) {
   }
   const p = I.prog;
   gl.useProgram(p.prog);
-  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj); if (p.u.u_bend) gl.uniform4fv(p.u.u_bend, R.bend);
   setSkyUniforms(R, p);
   gl.uniform1f(p.u.u_time, R.time);
   gl.uniform1f(p.u.u_blobZ, sim.p.z);
@@ -210,7 +210,7 @@ function itemsDrawFaded(R, I, sim) {
   const kinds = [ITEM.BAR, ITEM.GATE].filter((k) => I.kinds[k].n);
   if (!kinds.length) return;
   gl.useProgram(p.prog);
-  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj); if (p.u.u_bend) gl.uniform4fv(p.u.u_bend, R.bend);
   setSkyUniforms(R, p);
   gl.uniform1f(p.u.u_time, R.time);
   gl.uniform1f(p.u.u_blobZ, sim.p.z);

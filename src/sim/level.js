@@ -104,7 +104,8 @@ function buildLevel(L, seq) {
   let shape = shape0, morph = null, drum = null, frame = 0, speed = L.speed, finishRow = -1;
   let pendingCheck = null, pendingFinish = false, pendingHint = 0, spot = null;
 
-  for (const e of seq) {
+  for (let si = 0; si < seq.length; si++) {
+    const e = seq[si];
     if (e.type === 'dir') {
       switch (e.name) {
         case 'check': pendingCheck = { col: e.kv.col != null ? e.kv.col : null, line: e.line }; break;
@@ -149,6 +150,14 @@ function buildLevel(L, seq) {
           drum.endRow = rowsT.length; drum = null; frame++;
           seams.push({ row: rowsT.length, line: e.line, kind: 'drum' });
           break;
+        case 'gen': {
+          // a generated stretch (src/sim/gen.js): its rows go in right here, in the current shape
+          if (drum) throw new LevelError('!gen can\'t start inside a drum', e.line);
+          // inside a bend both shapes have the same columns; lay the stretch out on the one it bends to
+          const rows = genStretch(morph ? morph.to : shape, e.kv, L.startCol);
+          seq.splice(si + 1, 0, ...rows.map((chars) => ({ type: 'row', chars, rot: 0, mirror: false, line: e.line, gen: true })));
+          break;
+        }
         default: throw new LevelError(`unknown directive "!${e.name}"`, e.line);
       }
       continue;

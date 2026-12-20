@@ -840,6 +840,38 @@ for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.
   }
 }
 
+// ---------------------------------------------------------------- generated stretches (src/sim/gen.js)
+test('gen: same seed gives the same rows; edges solid; no open run along the tunnel longer than 3 rows on the route', () => {
+  let checked = 0;
+  for (const sh of ['square', 'hex', 'oct', 'pent', 'round12', 'round16']) for (const seed of [1, 7, 42]) for (const kv of [
+    { rows: 80, seed, fill: 0.5 }, { rows: 90, seed, fill: 0.2, width: 1, gaps: 1, maxgap: 3, wiggle: 1 }, { rows: 70, seed, fill: 0, spiral: 2 }]) {
+    const shape = S.SHAPES[sh], C = shape.cols;
+    const a = S.genStretch(shape, kv, 1), b = S.genStretch(shape, kv, 1);
+    assert(a.join() === b.join(), 'deterministic');
+    assert(a.length === kv.rows && a.every((r) => r.length === C), 'size');
+    const solid = (r, c) => /[#og]/.test(a[r][((c % C) + C) % C]);
+    for (const i of [0, 1, kv.rows - 2, kv.rows - 1]) assert(/^[#og]+$/.test(a[i]), `${sh} edge row ${i} solid: ${a[i]}`);
+    // walk: from a solid tile you can run onto the next row (one column either way) or jump up to
+    // 3 open rows (landing one column either way); the last row must be reachable from the first
+    const R = a.map(() => new Set());
+    for (let c = 0; c < C; c++) if (solid(0, c)) R[0].add(c);
+    for (let r = 0; r < a.length - 1; r++) for (const c of R[r]) for (let k = 1; k <= 4; k++) for (let d = -1; d <= 1; d++) {
+      if (r + k < a.length && solid(r + k, c + d)) R[r + k].add(((c + d) % C + C) % C);
+    }
+    assert(R[a.length - 1].size, `${sh} seed ${seed} ${JSON.stringify(kv)}: the last row can't be reached`);
+    checked++;
+  }
+  return `${checked} stretches walked through`;
+});
+test('gen: the field keeps about `fill` of its tiles; a level with !gen parses and validates', () => {
+  const shape = S.SHAPES.oct, rows = S.genStretch(shape, { rows: 120, seed: 3, fill: 0.4, funnel: 0, edge: 0, width: 1, gaps: 0, drops: 0 }, 1);
+  const solidShare = rows.join('').replace(/[^#]/g, '').length / (120 * 16);
+  assert(solidShare > 0.38 && solidShare < 0.52, 'solid share ' + solidShare.toFixed(2));
+  const lv = S.parseLevel(`title T\nspeed 10\nshape square\nstart col=1\n### ### ### ###  x10\n!gen rows=40 seed=2\n!morph hex 6\n############  x6\n!gen rows=30 seed=3\n!check\n############  x4\n!finish\n############  x10\n`, 't');
+  assert(lv.rows === 10 + 40 + 6 + 30 + 4 + 10, 'rows ' + lv.rows);
+  return `solid share ${(solidShare * 100).toFixed(0)}% for fill 0.4 (route adds the rest)`;
+});
+
 // ---------------------------------------------------------------- portal adapter (src/game/portal.js)
 // Fake SDKs that follow each portal's documented calls; every call is written to a shared log.
 function fakeHooks(log) { return { mute: (on) => log.push('mute ' + on), block: (on) => log.push('block ' + on) }; }

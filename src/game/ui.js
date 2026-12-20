@@ -195,7 +195,7 @@ function makeUI(G) {
       <button class="big" data-a="resume">${icon('play')}</button>
       <div style="display:flex;flex-direction:column;gap:.6em">
         <div class="row"><button class="round cream" data-a="restart">${icon('restart')}</button><button class="round cream" data-a="map">${icon('map')}</button></div>
-        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" title="skip">${icon('skip')}<span class="badge" data-v="skipad">${icon('ad')}</span></button></div>
+        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" aria-label="skip">${icon('skip')}<span class="badge" data-v="skipad">${icon('ad')}</span></button></div>
       </div></div></div>`);
   on($('[data-a=resume]', U.screens.pause), () => G.pause(false));
   on($('[data-a=restart]', U.screens.pause), () => G.restart());
@@ -253,7 +253,7 @@ function makeUI(G) {
       <div class="row" style="justify-content:space-between">${icon('music')}<input type="range" min="0" max="1" step="0.05" data-v="music"></div>
       <div class="row" style="justify-content:space-between">${icon('sound')}<input type="range" min="0" max="1" step="0.05" data-v="sfx"></div>
       <div class="row" data-v="quality" style="justify-content:space-between"></div>
-      <div class="row" style="justify-content:space-between"><button class="round cream" data-a="reset" title="hold to erase">${icon('trash')}</button><button class="round" data-a="close">${icon('check')}</button></div>
+      <div class="row" style="justify-content:space-between"><button class="round cream" data-a="reset" aria-label="erase progress">${icon('trash')}</button><button class="round" data-a="close">${icon('check')}</button></div>
     </div></div>`);
   on($('[data-a=close]', U.screens.settings), () => U.hideSettings());
   $('[data-v=music]', U.screens.settings).addEventListener('input', (e) => { G.save.settings.music = +e.target.value; G.applySettings(); });

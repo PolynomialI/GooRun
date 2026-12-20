@@ -13,7 +13,7 @@ function makeRenderer(canvas) {
   const R = {
     gl, canvas, level: null, chunks: new Map(), world: WORLDS[1],
     view: M4.create(), proj: M4.create(), viewProj: M4.create(), invViewProj: M4.create(), model: M4.create(),
-    sunDir: new Float32Array(3), stats: { drawCalls: 0, instances: 0, tris: 0 },
+    sunDir: new Float32Array(3), stats: { drawCalls: 0, instances: 0, tris: 0 }, bend: new Float32Array(4), bendAmp: 0, bendPhase: 0,
     dpr: 1, w: 0, h: 0, time: 0, blobChar: null,
     fx: { n: 0, data: new Float32Array(MAX_FX * 16), parts: [] },
   };
@@ -77,7 +77,12 @@ function rendererSetLevel(R, level) {
   R.level = level;
   R.world = worldLook(worldOf(level), level.sky);
   R.clouds = level.sky && level.sky.clouds != null && isFinite(+level.sky.clouds) ? +level.sky.clouds : 0.5;
+  // how strongly the tunnel ahead curves: per world, overridable per level with sky bend=
+  const w = worldOf(level);
+  R.bendAmp = level.sky && level.sky.bend != null && isFinite(+level.sky.bend) ? +level.sky.bend : BEND_BY_WORLD[w] != null ? BEND_BY_WORLD[w] : 0.5;
+  R.bendPhase = hash01(level.rows * 13 + w) * 6.283;
 }
+const BEND_BY_WORLD = [2.5, 3, 4.5, 4, 5, 6.5]; // index 0: menus and dev levels
 
 function freeChunk(R, ch) {
   const gl = R.gl;
@@ -177,6 +182,9 @@ function rendererDraw(R, view) {
   const aspect = R.canvas.width / R.canvas.height;
   M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 700);
   M4.lookAt(R.view, cam.eye[0], cam.eye[1], cam.eye[2], cam.target[0], cam.target[1], cam.target[2], cam.up[0], cam.up[1], cam.up[2]);
+  // bent world (PLAN §7.6): the curve slowly changes direction as you travel
+  const bz = cam.eye[2], ba = R.bendAmp * 1e-3;
+  R.bend[0] = bz; R.bend[1] = ba * Math.sin(bz / 52 + R.bendPhase); R.bend[2] = ba * 0.55 * Math.sin(bz / 77 + R.bendPhase * 1.7 + 1.3);
   M4.mul(R.viewProj, R.proj, R.view);
   M4.invert(R.invViewProj, R.viewProj);
   sunDirection(R.world.sunEl, R.world.sunAz, R.sunDir);
@@ -198,7 +206,7 @@ function rendererDraw(R, view) {
   gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   const pt = R.pTile;
   gl.useProgram(pt.prog);
-  gl.uniformMatrix4fv(pt.u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(pt.u.u_viewProj, false, R.viewProj); if (pt.u.u_bend) gl.uniform4fv(pt.u.u_bend, R.bend);
   setSkyUniforms(R, pt);
   gl.uniform3fv(pt.u.u_tileBase, R.world.tileBase);
   gl.uniform3fv(pt.u.u_tileAccent, R.world.tileAccent);
@@ -302,7 +310,7 @@ function moverCorner(P, a, D, o, z) {
 function drawBlob(R, b) {
   const gl = R.gl, p = R.pBlob, u = p.u;
   gl.useProgram(p.prog);
-  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj); if (u.u_bend) gl.uniform4fv(u.u_bend, R.bend);
   setSkyUniforms(R, p);
   gl.uniform3f(u.u_origin, b.ox, b.oy, b.oz);
   gl.uniform3f(u.u_right, b.rx, b.ry, b.rz);
@@ -369,7 +377,7 @@ function drawFx(R, cam) {
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 16);
   gl.useProgram(R.pFx.prog);
   const u = R.pFx.u;
-  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj); if (u.u_bend) gl.uniform4fv(u.u_bend, R.bend);
   setSkyUniforms(R, R.pFx);
   // camera right/up from the view matrix rows
   gl.uniform3f(u.u_camRight, R.view[0], R.view[4], R.view[8]);

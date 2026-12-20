@@ -12,7 +12,7 @@ out vec3 v_col;
 out vec3 v_pos;
 void main() {
   v_uva = a_uva; v_col = a_col; v_pos = a_pos;
-  gl_Position = u_viewProj * vec4(a_pos, 1.0);
+  gl_Position = u_viewProj * vec4(bendWorld(a_pos), 1.0);
 }
 `;
 
@@ -299,7 +299,7 @@ function effectsDraw(R, E) {
   gl.bindBuffer(gl.ARRAY_BUFFER, E.vbo);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, E.data, 0, E.n * 10);
   gl.useProgram(p.prog);
-  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj); if (p.u.u_bend) gl.uniform4fv(p.u.u_bend, R.bend);
   setSkyUniforms(R, p);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.CULL_FACE);

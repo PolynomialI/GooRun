@@ -25,7 +25,7 @@ void main() {
   vec3 n = vec3(c * a_nrm.x + s * a_nrm.z, a_nrm.y / a_inst2.z, -s * a_nrm.x + c * a_nrm.z);
   vec3 wp = a_inst.xyz + p * a_inst.w;
   v_pos = wp; v_nrm = normalize(n); v_top = a_top; v_tint = a_inst2.y; v_y = a_pos.y;
-  gl_Position = u_viewProj * vec4(wp, 1.0);
+  gl_Position = u_viewProj * vec4(bendWorld(wp), 1.0);
 }
 `;
 
@@ -156,7 +156,7 @@ function islandsDraw(R, I) {
   gl.bindBuffer(gl.ARRAY_BUFFER, I.vbo);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, I.inst, 0, I.n * 8);
   gl.useProgram(p.prog);
-  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj); if (p.u.u_bend) gl.uniform4fv(p.u.u_bend, R.bend);
   setSkyUniforms(R, p);
   gl.uniform3fv(p.u.u_islandTop, R.world.islandTop);
   gl.uniform3fv(p.u.u_islandRock, R.world.islandRock);
