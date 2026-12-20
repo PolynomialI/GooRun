@@ -1,0 +1,103 @@
+// World 3, level 7: drums and moving tiles on ice, under the aurora.
+title  Aurora Spin
+speed  10.5
+sky    time=0.7 clouds=0.35
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a moving tile after ice: line up while you slide
+run ice x6
+mmm ... ... ...  x8
+### ### ### ###  x4
+run ice x6
+mmm ... ... ...  x6
+### ... ... ...  x2
+mmm ... ... ...  x6
+### ### ### ###  x6
+run open x6
+// an ice drum: it turns under you while you slide
+run ring
+!drum beat=2 turn=0.5
+*** *** *** ***  x8
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+// two-faced drum with a golden drop on one face
+run ring
+!drum beat=1.8 turn=0.45
+### ### ... ...  x4
+### ### ... ...  x3
+#g# ### ... ...
+### ### ... ...  x2
+!enddrum
+run ring
+run open x8
+// movers on the walls, ice on the floor between them
+*** mmm *** mmm  x8
+*** ### *** ###  x2
+*o* mmm *** mmm  x8
+### ### ### ###  x6
+run open x8
+!check col=1
+run open x6
+// a drum of ice with a ring after it, then a mover with a golden drop beyond
+run ring
+!drum beat=2 turn=0.5
+*** *** *** ***  x6
+!enddrum
+run ring
+run open x6
+mmm ... ... ...  x8
+### ... ... ...  x2
+.G. ... ... ...
+### ### ### ###  x8
+run open x6
+// one-faced drum: be on the right face when you land
+run ring
+!drum beat=1.6 turn=0.45
+### ... ... ...  x8
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+// two drums in a row: ride the first, jump to the second
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+run ring
+!drum beat=2 turn=0.5
+*** *** *** ***  x6
+!enddrum
+run ring
+run open x8
+// movers sliding over an ice floor with holes
+*.* *** *** ***  x4
+mmm *** *** ***  x8
+*o* *** *** ***  x4
+run open x8
+// last: ice, a mover, a golden drop on the bridge
+run ice x6
+mmm ... ... ...  x8
+### ... ... ...  x8
+#g# ... ... ...
+### ... ... ...  x10
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

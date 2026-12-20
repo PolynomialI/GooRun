@@ -1,0 +1,98 @@
+// World 3, level 1: ice. Steering on ice is slow to start and slow to stop: steer early.
+title  Frost Glide
+speed  10
+sky    time=0.4 clouds=0.3
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a whole floor of ice, safe: try steering and feel the slide
+run ice x14
+run open x6
+// a hole in the ice: steer early, the slide carries you
+!hint left
+*** *** *** ***  x6
+o*. *** *** ***  x2
+o.. *** *** ***  x6
+o*. *** *** ***  x2
+run ice x4
+!hint right
+*** *** *** ***  x6
+.*o *** *** ***  x2
+..o *** *** ***  x6
+run ice x4
+run open x8
+!check col=1
+run open x6
+
+// ice before a ring jump: line up, then leave the stick alone
+run ice x8
+run ring
+.:. ... ... ...
+run ring
+run open x8
+// an ice slalom; a golden drop on the far lane
+*** *** *** ***  x4
+.** *** *** ***  x4
+*** *** *** ***  x2
+**. *** *** ***  x4
+*** *** *** ***  x2
+.*g *** *** ***
+.** *** *** ***  x3
+run open x10
+!check col=1
+run open x6
+
+// ice on the walls: roll up onto them, the slide takes you round
+*** *** *** ***  x6
+... *** *** ***  x8
+... *o* *** ***  x4
+... *** *** ***  x4
+### ### ### ###  x6
+run open x6
+// a golden drop on the ceiling, reached by sliding up the left wall
+*** *** *** ***  x6
+... *** *** ***  x4
+... *** *g* ***
+... *** *** ***  x6
+### ### ### ###  x8
+run open x8
+!check col=1
+run open x6
+// ice patches between solid ground: grip, slide, grip
+### ### ### ###  x4
+*** *** *** ***  x4
+#.# ### ### ###  x4
+*** *** *** ***  x4
+.#. ### ### ###  x4
+*** *** *** ***  x4
+o#o ### ### ###  x4
+run open x8
+// an ice fork: left lane round the wall, right lane over two rings
+*** *** *** ***  x4
+*.* *** *** ***  x4
+..* ... *** ***  x6
+..o ... *** ***  x2
+..* ... *** ***  x4
+*** *** *** ***  x6
+run open x10
+// last: a narrow ice bridge with a golden drop at its end
+#*# ... ... ...  x8
+.*. ... ... ...  x8
+.g. ... ... ...
+.#. ... ... ...  x4
+### ... ... ...  x16
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

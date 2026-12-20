@@ -1,0 +1,114 @@
+// World 3, level 8: the finale. Ice, crumble, beats, pads, a round tube and a drum; longer, 11 u/s.
+title  Midnight Run
+speed  11
+sky    time=0.8 clouds=0.4
+shape  square
+start  col=1
+
+pattern sq
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+pattern rd
+############
+
+pattern ri
+************
+
+run sq x20
+#o# ### ### ###  x4
+// warm-up: ice, holes, a ring
+run ice x6
+*.* *** *** ***  x6
+o*o *** *** ***  x2
+run ring
+run sq x8
+// crumble and ice
+%%% *** *** ***  x8
+*** *** *** ***  x4
+.%. *** *** ***  x6
+run sq x8
+!check col=1
+run sq x6
+// beats over ice
+run ice x4
+AAA *** *** ***  x4
+run ice x3
+BBB *** *** ***  x4
+run sq x6
+// a pad onto the ceiling route with a golden drop
+#^# ### ### ###
+... ... ... ...  x3
+... ### ### ###  x6
+... ### #g# ###
+... ### ### ###  x5
+run sq x8
+!check col=1
+run sq x4
+!morph round12 8
+run rd x6
+// the ice tube spiral
+***.........  x3
+.***........  x3
+..***.......  x3
+...***......  x3
+....*o*.....  x3
+.....***....  x3
+############  x8
+// stripes of ice and holes, a golden drop on a far lane
+*.*.*.*.*.*.  x6
+*.*.*.G.*.*.
+*.*.*.*.*.*.  x5
+############  x8
+!check col=0
+run rd x4
+!morph square 8
+run sq x8
+// a drum, then movers
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run sq x6
+mmm ... ... ...  x8
+### ... ... ...  x2
+mmm ... ... ...  x8
+### ### ### ###  x6
+!check col=1
+run sq x6
+// the walls: ice on the right wall, crumble on the left, the floor gone
+... *** ### %%%  x10
+... *o* ### %%%  x6
+... *** ### ###  x6
+### ### ### ###  x6
+// beat rings after ice
+run ice x4
+AAA AAA AAA AAA  x3
+run ice x3
+BBB BBB BBB BBB  x3
+run sq x8
+// ice bridge with stepping holes
+*** ... ... ...  x6
+*.* ... ... ...  x3
+.*. ... ... ...  x6
+*.* ... ... ...  x3
+o*o ... ... ...  x2
+### ### ### ###  x8
+// last: crumble, ice, a pad, and a golden drop on the landing
+%%% ### ### ###  x6
+run ice x4
+#^# ### ### ###
+.G. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+### ... ... ...  x20
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

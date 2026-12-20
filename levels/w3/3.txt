@@ -1,0 +1,99 @@
+// World 3, level 3: round tubes of ice. Every lane is its own face, and the ice slides you round.
+title  Polar Tube
+speed  10.5
+sky    time=0.5 clouds=0.35
+shape  square
+start  col=1
+
+pattern sq
+### ### ### ###
+
+pattern rd
+############
+
+pattern ri
+************
+
+run sq x20
+#o# ### ### ###  x4
+!morph round12 8
+run rd x8
+// an ice tube: drift round it
+run ri x12
+// holes chase round the ice tube
+.***********  x3
+*.**********  x3
+**.*********  x3
+***.********  x3
+****.*******  x3
+*****o******  x3
+run ri x6
+run rd x6
+!check col=0
+run rd x6
+// a corkscrew of ice over the sky
+***.........  x3
+.***........  x3
+..***.......  x3
+...***......  x3
+....***.....  x3
+.....*g*....
+....***.....  x3
+...***......  x3
+############  x8
+// rings in the tube, ice between them
+............
+************  x6
+.:..........
+************  x6
+............  x2
+############  x8
+!check col=0
+run rd x6
+// stripes: ice lanes and gaps all round; a golden drop on a lane you must slide to
+*.*.*.*.*.*.  x8
+*.*.*.*.*.*.  x2
+*.*.*.*.G.*.
+*.*.*.*.*.*.  x3
+############  x8
+// a ring of ice turning the other way
+.........***  x3
+........***.  x3
+.......***..  x3
+......*o*...  x3
+.....***....  x3
+############  x8
+!check col=0
+run rd x6
+// a slow ice spiral: the solid lane drifts round the tube with you
+**..........  x4
+.**.........  x4
+..**........  x4
+...**.......  x4
+....**......  x4
+.....o*.....  x4
+......**....  x4
+.......**...  x4
+############  x8
+// two lanes facing each other, crossing over through the air
+*.....*.....  x8
+.*.....*....  x4
+..*.....*...  x4
+...o.....o..  x4
+############  x10
+!check col=0
+run rd x6
+!morph square 8
+run sq x8
+// holes on ice in the square again
+*** *** *** ***  x4
+*.* .** *** **.  x6
+*o* *** *** ***  x4
+run sq x8
+// last: ice bridge with a golden drop
+*** ... ... ...  x8
+*g* ... ... ...
+### ... ... ...  x16
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

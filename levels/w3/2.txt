@@ -1,0 +1,97 @@
+// World 3, level 2: ice and crumble. The ice won't let you stop, the crumble won't wait.
+title  Thin Ice
+speed  10
+sky    time=0.45 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// crumble with ice on either side
+*%* *** *** ***  x10
+o%o *** *** ***  x4
+run open x8
+// a crumbling floor after ice: get across before it goes
+run ice x6
+%%% ### ### ###  x12
+run open x8
+!check col=1
+run open x6
+
+// ice lanes over the sky, crumble between them
+*.* ... ... ...  x8
+%.% ... ... ...  x6
+*.* ... ... ...  x4
+o.o ... ... ...  x2
+### ... ... ...  x4
+run open x8
+// crumble on the floor, ice on the wall: take the wall
+%%% *** ### ###  x10
+%%% *** ### ###  x4
+... *o* ### ###  x4
+... *** ### ###  x2
+### ### ### ###  x6
+run open x8
+// a golden drop on a crumble island; the ice carries you on and off
+*** ### ### ###  x4
+.%. ... ... ...  x2
+.%. ... ... ...
+.g. ... ... ...
+.%. ... ... ...  x2
+*** ### ### ###  x6
+run open x8
+!check col=1
+run open x6
+
+// zigzag of ice and holes
+**. *** *** ***  x4
+*.* *** *** ***  x4
+.** *** *** ***  x4
+*.* *** *** ***  x4
+**o *** *** ***  x4
+run open x8
+// crumble rings with a golden drop above the middle one
+%%% ### ### ###  x3
+run ring
+%%% ### ### ###  x3
+.G. ... ... ...
+%%% ### ### ###  x3
+run ring
+%%% ### ### ###  x3
+run open x8
+!check col=1
+run open x6
+// a crumbling bridge in two pieces: each one falls behind you
+%%% ... ... ...  x7
+.#. ... ... ...
+.%. ... ... ...  x7
+.o. ... ... ...  x2
+*** ... ... ...  x6
+### ### ### ###  x6
+// ice and crumble chequers
+%*% *** *** ***  x3
+*%* *** *** ***  x3
+%*% *** *** ***  x3
+*o* *** *** ***  x3
+run open x10
+// last: an ice ramp onto the ceiling, a golden drop up there, then down for the finish
+*** *** *** ***  x6
+... *** *** ***  x6
+... ... *** ***  x4
+... ... *g* ***
+... ... *** ***  x4
+### ### ### ###  x8
+### ... ... ...  x14
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

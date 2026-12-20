@@ -1,0 +1,100 @@
+// World 3, level 5: beat tiles on ice. The ice carries you; time your slide to the beat.
+title  Glacier Steps
+speed  10.5
+sky    time=0.6 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// ice then beats: the slide brings you in on time
+run ice x6
+AAA ### ### ###  x4
+run ice x4
+BBB ### ### ###  x4
+run open x8
+// beat lanes after ice: slide across to the lane that's there
+run ice x4
+ABA ### ### ###  x6
+run ice x4
+BAB ### ### ###  x6
+run open x8
+!check col=1
+run open x6
+// a beat path over the sky with ice between the steps
+#*# ... ... ...  x4
+.A. ... ... ...  x4
+.*. ... ... ...  x3
+.B. ... ... ...  x4
+.*. ... ... ...  x3
+.A. ... ... ...  x4
+.o. ... ... ...
+### ... ... ...  x6
+run open x8
+// golden drop on a beat tile you slide to
+*** *** *** ***  x4
+AA* *** *** ***  x4
+AAg *** *** ***
+AA* *** *** ***  x3
+run open x10
+!check col=1
+run open x6
+// walls that beat, ice floor
+*** AAA *** BBB  x8
+... AAA *** BBB  x6
+... BBB *** AAA  x6
+... ### *o* ###  x4
+### ### ### ###  x6
+run open x6
+// beat rings: the whole ring blinks; cross on its beat, ice on the landing
+AAA AAA AAA AAA  x3
+run ice x3
+BBB BBB BBB BBB  x3
+run ice x3
+AAA AAA AAA AAA  x3
+### ### ### ###  x6
+// a golden drop on the ceiling, reached up a beating wall
+### ### ### ###  x4
+... AAA ### ###  x4
+... AAA #G# ###
+... ### ### ###  x5
+run open x8
+!check col=1
+run open x6
+// ice ring jumps with beating landings
+run ice x6
+run ring
+AAA ### ### ###  x4
+run ice x4
+run ring
+BBB ### ### ###  x4
+run open x8
+// a fork: beats on the floor, plain ice on the wall
+ABA *** ### ###  x10
+BAB *** ### ###  x4
+.o. *o* ### ###  x4
+### ### ### ###  x6
+run open x6
+// last: a beat slalom on ice, then the night bridge with a golden drop
+A** *** *** ***  x3
+*B* *** *** ***  x3
+**A *** *** ***  x3
+*B* *** *** ***  x3
+o*o *** *** ***  x3
+run open x6
+### ... ... ...  x10
+#g# ... ... ...
+### ... ... ...  x10
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

@@ -1,0 +1,119 @@
+// World 3, level 6: pads and ice out under the stars. Land, slide, launch again.
+title  Starfall
+speed  10.5
+sky    time=0.65 clouds=0.3
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern bridge
+### ... ... ...
+
+run open x20
+#o# ### ### ###  x4
+
+// a pad onto ice: you land sliding
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+*** *** *** ***  x8
+run open x8
+// ice lines you up for a pad onto a narrow landing
+*** *** *** ***  x6
+#^# ### ### ###
+... ... ... ...
+.:. ... ... ...
+.'. ... ... ...
+... ... ... ...
+.#. ... ... ...  x6
+.o. ... ... ...  x2
+.#. ... ... ...  x4
+run bridge x6
+!check col=1
+run open x6
+// pads in a chain over the sky, drops along the arcs
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.^. ... ... ...  x2
+.G. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+.^. ... ... ...  x2
+.:. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+*** *** *** ***  x6
+run open x8
+// wall pads: from the floor up to the ceiling
+### ### ### ###  x4
+### ^## ### ###
+... ... ... ...  x4
+... ### ### ###  x8
+... ### #o# ###  x4
+### ### ### ###  x6
+run open x6
+!check col=1
+run open x6
+// an ice island with a pad on each side; a golden drop on the far island
+run ice x4
+.^. ... ... ...
+... ... ... ...  x4
+.*. ... ... ...  x4
+.^. ... ... ...
+... ... ... ...  x4
+.*. ... ... ...  x3
+.g. ... ... ...
+.*. ... ... ...  x3
+### ### ### ###  x8
+run open x8
+!check col=1
+run open x6
+// ice slalom between holes, then a pad off the end
+*.* *** *** ***  x4
+*** *** *** ***  x2
+.** *** *** ***  x4
+*** *** *** ***  x2
+**. *** *** ***  x4
+o*o *** *** ***  x4
+run open x6
+// pads on both walls over an open floor: bounce across and back
+### ### ### ###  x4
+... ### ### ###  x2
+... ##^ ### ^##
+... ... ... ...  x4
+... ### ### ###  x6
+... #o# ### #o#  x4
+### ### ### ###  x8
+// a long ice bridge with holes; drops mark the safe line
+*** ... ... ...  x6
+*.* ... ... ...  x4
+.*o ... ... ...  x4
+*.* ... ... ...  x4
+o*. ... ... ...  x4
+*** ... ... ...  x6
+### ### ### ###  x6
+run open x6
+!check col=1
+run open x6
+// last: a long pad flight down onto the starlit bridge, a golden drop at the end
+*** *** *** ***  x4
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+run bridge x10
+#g# ... ... ...
+run bridge x12
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10
