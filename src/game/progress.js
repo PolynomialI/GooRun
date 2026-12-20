@@ -33,7 +33,7 @@ function sanitizeSave(raw) {
       const L = raw.levels[name];
       if (!L || typeof L !== 'object') continue;
       const golds = Array.isArray(L.golds) ? [0, 1, 2].map((i) => !!L.golds[i]) : [false, false, false];
-      s.levels[name] = { done: !!L.done, skipped: !!L.skipped && !L.done, golds, drops: num(L.drops, 0, 9999, 0) | 0, best: num(L.best, 0, 3600, 0) };
+      s.levels[name] = { done: !!L.done, skipped: !!L.skipped && !L.done, golds, clean: !!L.clean && !!L.done, drops: num(L.drops, 0, 9999, 0) | 0, best: num(L.best, 0, 3600, 0) };
     }
   }
   if (typeof raw.blob === 'string' && BLOB_UNLOCK[raw.blob]) s.blob = raw.blob;
@@ -56,6 +56,13 @@ function sanitizeSave(raw) {
 // Drops count as the best haul per level, so replaying a level never farms drops.
 function totalDrops(s) { let t = 0; for (const k in s.levels) t += s.levels[k].drops; return t; }
 function goldCount(s) { let t = 0; for (const k in s.levels) for (const g of s.levels[k].golds) t += g ? 1 : 0; return t; }
+// Stars per level (brief: finishing, all 3 golden drops, finishing without falling). A skipped level has none.
+function levelStars(s, name) {
+  const L = s.levels[name];
+  if (!L || !L.done) return [false, false, false];
+  return [true, L.golds.every(Boolean), !!L.clean];
+}
+function starCount(s) { let t = 0; for (const k in s.levels) for (const x of levelStars(s, k)) t += x ? 1 : 0; return t; }
 function levelCleared(s, name) { const L = s.levels[name]; return !!(L && (L.done || L.skipped)); }
 function worldFinished(s, w) { for (let n = 1; n <= LEVELS_PER_WORLD; n++) if (!levelCleared(s, `w${w}/${n}`)) return false; return true; }
 function blobUnlocked(s, blob) {
@@ -84,22 +91,27 @@ function canSkip(s, name) { return !levelCleared(s, name) && (s.falls[name] || 0
 // Returns what changed, for the results screen: new best, new golds, newly unlocked blobs and levels.
 function recordRun(s, name, run) {
   const before = { drops: totalDrops(s), blobs: Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b)) };
-  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], drops: 0, best: 0 });
-  const out = { firstClear: !L.done, newBest: false, newGolds: [], newBlobs: [], nextLevel: null, dropsGained: 0 };
+  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], clean: false, drops: 0, best: 0 });
+  const starsBefore = levelStars(s, name);
+  const out = { firstClear: !L.done, newBest: false, newGolds: [], newBlobs: [], newStars: [], nextLevel: null, dropsGained: 0 };
   if (run.finished) {
+    if (!run.falls) L.clean = true;
     if (!L.best || run.time < L.best) { out.newBest = !!L.best; L.best = run.time; }
     L.done = true; L.skipped = false;
     for (let i = 0; i < 3; i++) if (run.golds[i] && !L.golds[i]) { L.golds[i] = true; out.newGolds.push(i); }
     if (run.drops > L.drops) { out.dropsGained = run.drops - L.drops; L.drops = run.drops; }
   }
   s.n++;
+  const starsAfter = levelStars(s, name);
+  out.newStars = [0, 1, 2].filter((i) => starsAfter[i] && !starsBefore[i]);
+  out.stars = starsAfter;
   const i = LEVEL_ORDER.indexOf(name);
   if (i >= 0 && i + 1 < LEVEL_ORDER.length) out.nextLevel = LEVEL_ORDER[i + 1];
   out.newBlobs = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b) && !before.blobs.includes(b));
   return out;
 }
 function recordSkip(s, name) {
-  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], drops: 0, best: 0 });
+  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], clean: false, drops: 0, best: 0 });
   if (!L.done) L.skipped = true;
 }
 function recordFall(s, name) { s.falls[name] = (s.falls[name] || 0) + 1; }

@@ -13,7 +13,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; tou
 <canvas id="c"></canvas>
 <script>
 'use strict';
-const LEVEL_TEXT = {"w1/1":"// World 1, level 1: steer, jump, wall changes. Teaches with ghost arrows, no text.\ntitle  Pink Hello\nspeed  9\nsky    time=0.55 clouds=0.45\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern bridge\n### ... ... ...\n\n// run and look around\nrun open x22\n\n// steer: the middle lane opens up; drops show the way round, a golden drop rewards the other side\n!hint left\nrun open x4\no## ### ### ###  x2\no.# ### ### ###\no.g ### ### ###\no.# ### ### ###  x4\nrun open x6\n!hint right\nrun open x3\n##o ### ### ###\n#.o ### ### ###  x5\n..o ### ### ###  x4\n#.o ### ### ###  x2\nrun open x10\n\n// jump: whole rings of open sky, wider each time, drops along the arc\n!hint jump\nrun open x5\n... ... ... ...\nrun open x8\n.:. ... ... ...\n.:. ... ... ...\nrun open x10\n!hint jump\nrun open x2\n... ... ... ...\n.:. ... ... ...\n... ... ... ...\nrun open x10\n!check col=1\nrun open x8\n// slalom: holes in alternate lanes\n.## ### ### ###  x3\n### ### ### ###  x3\n##. ### ### ###  x3\n### ### ### ###  x3\n.o# ### ### ###  x3\n### ### ### ###  x3\n#o. ### ### ###  x3\nrun open x10\n\n// walls: the floor drops away, only the right wall stays; the ceiling next to it hides a golden drop\n!hint wallR\nrun open x6\n... ### ... ...  x4\n... #o# ... ...  x4\n... ### g.. ...\n... ### #.. ...  x2\n... ### ... ...  x4\nrun open x16\n!hint wallL\nrun open x4\n... ... ... ###  x4\n... ... ... #o#  x8\n... ... ... ###  x2\nrun open x12\n!check col=1\nrun open x8\n\n// together: hop, change walls, hop again\nrun open x3\n... ... ... ...  x2\nrun open x5\n... ### ... ...  x6\nrun open x4\n.:. ... ... ...\n.G. ... ... ...\n.:. ... ... ...\nrun open x7\n!hint wallL\nrun open x3\n... ... ... ###  x8\nrun open x10\n\n// the tunnel opens to a bridge facing the sun\nrun bridge x6\n#o# ... ... ...  x4\n### ... ... ...  x2\n!finish\nrun bridge x10\n","w1/2":"// World 1, level 2: bounce pads and speed strips.\ntitle  Bounce House\nspeed  9.5\nsky    time=0.62 clouds=0.35\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\npattern bridge\n### ... ... ...\n\nrun open x20\n\n// a pad on solid ground: try it out\n#^# ### ### ###\nrun open x12\n^^^ ### ### ###\nrun open x12\n\n// a pad carries you over the sky; drops trace the arc\n#^# ### ### ###\n.:. ... ... ...\n.'. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\nrun open x10\n// pick a lane: the right pad's arc passes a golden drop\n^^^ ### ### ###\n... ... ... ...\n..: ... ... ...\n..G ... ... ...\n... ... ... ...\nrun open x12\n!check col=1\nrun open x6\n\n// speed strips: feel the rush, then use it to clear a wide gap\n>>> ### ### ###  x3\nrun open x16\n!hint jump\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.:. ... ... ...\n.:. ... ... ...\nrun open x6\n#r# ### ### ###\nrun open x12\n\n// pad stepping stones: each pad drops you on the next, the lanes zigzag\n#^# ### ### ###\n... ... ... ...  x4\n#o# ### ### ###\n^## ### ### ###\n... ... ... ...  x4\no## ### ### ###\no## ### ### ###\n##^ ### ### ###\n... ... ... ...  x4\n##o ### ### ###\n##o ### ### ###\n#^# ### ### ###\n... ... ... ...  x4\n#o# ### ### ###  x3\nrun open x10\n// a long strip, drops to collect at speed\n>>> ### ### ###  x2\no#o ### ### ###  x8\nrun open x6\n!hint jump\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\n... ... ... ...\nrun open x14\n\n// pads on the walls: the floor drops out, the right wall bounces you along\n!hint wallR\nrun open x5\n... ### ... ...  x3\n... #^# ... ...\n... ... ... ...\n... .:. ... ...\n... .g. ... ...\n... ... ... ...\n... ### ... ...  x4\n... #^# ... ...\n... ... ... ...  x4\n... ### ... ...  x4\nrun open x14\n!check col=1\nrun open x6\n\n// together: pad, land, strip, jump\n#^# ### ### ###\n... ... ... ...  x4\nrun open x3\n>>> ### ### ###  x2\n### ### ### ###\n... ... ... ...  x4\nrun open x5\n^#^ ### ### ###\n... ... ... ...  x4\n### ### ### ###  x2\n#^# ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.G. ... ... ...\n.:. ... ... ...\nrun open x8\n\n// out onto the bridge: one last pad over the cloud sea\nrun bridge x6\n#^# ... ... ...\n... ... ... ...  x4\n### ... ... ...  x2\n#o# ... ... ...  x3\n!finish\nrun bridge x10\n","w1/3":"// World 1, level 3: walls and ceiling, bridges, forks.\ntitle  Side Streets\nspeed  10\nsky    time=0.5 clouds=0.55\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// right wall, then left wall, then back\n... ### ... ...  x10\nrun open x10\n... ... ... ###  x10\nrun open x8\n\n// up and over: floor, right wall, ceiling, left wall, floor\n!hint wallR\n### ### ... ...  x6\n... ### ... ...  x4\n... ### ### ...  x4\n... ... #o# ...  x6\n... ... ### ###  x4\n... ... ... ###  x4\n### ... ... ###  x4\nrun open x10\n!check col=1\nrun open x6\n\n// a fork: a long hole down the middle; the left way is easy, the right way passes the golden drop\n#.# ### ### ###  x3\n#.. ### ### ###  x4\n#.. #g# ### ###\n#.. ### ### ###  x4\n..# ### ### ###  x2\n... ### ### ###  x6\n#.. ### ### ###  x3\nrun open x10\n\n// one-lane bridges in open sky, shifting lanes\n#.. ... ... ...  x5\n##. ... ... ...  x2\n.#. ... ... ...  x5\n.## ... ... ...  x2\n..# ... ... ...  x5\n.o# ... ... ...\n.#. ... ... ...  x4\n### ... ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// second fork: stay low on the left wall, or ride the right wall and take the drops\n#.# ### ### ###  x3\n... ### ### ###  x2\n... #o# ... ###  x10\n... ### ... ###  x4\n... ### ### ###  x2\n#.# ### ### ###  x2\nrun open x10\n// a drop trail round the walls\n##o ### ### ###  x4\n### o#o ### ###  x6\n### ### o#o ###  x6\n### ### ### o#o  x6\no## ### ### ###  x4\nrun open x8\n\n// ceiling run: the floor and walls fall away one by one\n... ### ### ###  x6\n... ... ### ###  x6\n... ... #o# ...  x4\n... ... ### ...  x6\n... ... #g# ...\n... ... ### ...  x4\n... ... ### ###  x3\n... ... ... ###  x6\n### ... ... ###  x4\nrun open x8\n\n// hop across the sky and climb round: right wall, ceiling, left wall\n... ### ... ...  x6\n... ... ... ...\n... ### ### ...  x4\n... ... ### ...  x6\n... ... ... ...\n... ... ### ###  x3\n... ... ... ###  x6\nrun open x10\n// last golden drop sits on the left wall's far lane\n### ### ### #g#\nrun open x8\n\nrun open x4\n### ... ... ...  x8\n!finish\n### ... ... ...  x10\n","w1/4":"// World 1, level 4: crumbling cookie floors (they collapse ahead of you once touched) and low bars.\ntitle  Cookie Crumbs\nspeed  10\nsky    time=0.45 clouds=0.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// a short crumble patch: run across and watch it go\n%%% ### ### ###  x6\nrun open x12\n// low bars: hop them, or steer round\n!hint jump\nrun open x4\nbbb ### ### ###\nrun open x10\nb#b ### ### ###\nrun open x8\n#bb ### ### ###\nrun open x10\n\n// a long patch: get off before it gives way, onto the right wall\n!hint wallR\nrun open x4\n%%% ### ### ###  x5\n%%% #o# ### ###  x5\n%%% ### ### ###  x10\nrun open x10\n!check col=1\nrun open x6\n\n// patches with a solid lane between: the middle lane is safe, the golden drop is not\n%%% ### ### ###  x2\n%#% ### ### ###  x6\n%#g ### ### ###\n%#% ### ### ###  x6\nrun open x10\n// crumbling walls too: only one lane of the ceiling stays\n%%% %%% ### %%%  x4\n%%% %%% #o# %%%  x6\n%%% %%% ### %%%  x4\nrun open x12\n\n// stepping stones: short patches with gaps between, jump from one to the next\n%%% ### ### ###  x3\n... ... ... ...  x2\n%o% ### ### ###  x3\n... ... ... ...  x2\n%%% ### ### ###  x3\n.G. ... ... ...\n... ... ... ...\n%%% ### ### ###  x3\n... ... ... ...  x2\n%o% ### ### ###  x3\nrun open x10\n// bars on the walls: the floor gives way, hop the bars on the right wall\n... ### ... ...  x4\n... #b# ... ...\n... ### ... ...  x5\n... b## ... ...\n... #o# ... ...  x4\nrun open x10\n!check col=1\nrun open x6\n\n// a bar on a crumbling floor: hop it at once or the floor goes\n%%% ### ### ###  x2\n%b% ### ### ###\n%%% ### ### ###  x5\nrun open x8\n// round the tunnel on crumbling tiles: floor, right wall, ceiling\n%%% %%% ### ###  x6\n... %%% %%% ...  x6\n... ... %g% ...\n... ... %%% ...  x3\n... ... ### ###  x6\n... ... ... ###  x4\nrun open x10\n// a final patch with drops down the middle, then the bridge\n%o% ### ### ###  x8\nrun open x8\n### ... ... ...  x4\n#o# ... ... ...  x3\n### ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/5":"// World 1, level 5: beat tiles. A (ring) and B (diamond) swap every beat; the inset shrinks as the swap comes.\ntitle  Heartbeat\nspeed  10\nsky    time=0.58 clouds=0.3\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// short beat patches: run across when lit, hop when dark\nAAA ### ### ###  x2\nrun open x8\nBBB ### ### ###  x2\nrun open x8\nAAA ### ### ###  x3\nrun open x10\n\n// two lanes, one beat each: hop from lane to lane with the beat\n!hint left\nrun open x4\nA.B ### ### ###  x26\nrun open x10\n!check col=1\nrun open x6\n\n// the floor beats, the right wall doesn't: take the steady way, or ride the beat for drops\nAoA ### ### ###  x6\nBoB ### ### ###  x6\nAoA ### ### ###  x6\nBoB ### ### ###  x6\nrun open x10\n\n// whole rings that beat: walls and ceiling too\nAAA AAA AAA AAA  x3\n### ### ### ###  x4\nBBB BBB BBB BBB  x3\n### ### ### ###  x4\nAAA AAA AAA AAA  x3\nrun open x10\n\n// the ceiling's golden drop, reached by the right wall's beat lane\n... BBB ### ...  x6\n... BBB #G# ...\n... BBB ### ...  x6\nrun open x10\n\n// a golden drop on a lane that is lit for only one beat in two\nA#B ### ### ###  x6\nA#G ### ### ###\nA#B ### ### ###  x6\nrun open x10\n!check col=1\nrun open x6\n\n// round the tunnel on the beat: floor A, right wall B, ceiling A\nAAA BBB ... ...  x7\n... BBB AAA ...  x7\n... ... AAA BBB  x7\n... ... ... BBB  x4\nBBB ... ... BBB  x4\nrun open x10\n// beat bridges in open sky: two lanes, opposite beats\nA.B ... ... ...  x12\nAgB ... ... ...\nA.B ... ... ...  x12\nrun open x8\n\n// a ring of beat walls around a steady floor lane\nAAA BBB AAA BBB  x2\nA#A BBB AAA BBB  x8\nAoA BBB AAA BBB  x2\nrun open x8\n// last stretch: three lanes, beats staggered\nABA ### ### ###  x6\nBAB ### ### ###  x6\nABA ### ### ###  x6\nrun open x8\n### ... ... ...  x6\n#o# ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/6":"// World 1, level 6: the tunnel bends from square to hexagon to round and back, and changes shape across gaps.\ntitle  Bendy Lane\nspeed  10\nsky    time=0.66 clouds=0.4\nshape  square\nstart  col=1\n\npattern sq\n### ### ### ###\n\npattern hx\n## ## ## ## ## ##\n\npattern rd\n############\n\nrun sq x20\n// the square softens into a hexagon\n!morph hex 8\nrun hx x8\nrun hx x8\n// hexagon walls lean in: easy to roll onto\n#. ## ## ## ## ##  x6\n.. ## ## ## ## ##  x6\n.. #o ## .. .. ##  x6\n.. ## ## .. .. ##  x4\n## ## ## ## ## ##  x6\n.. .. ## ## .. ..  x2\n.. .. #g ## .. ..\n.. .. ## ## .. ..  x5\n## ## ## ## ## ##  x8\n// a hexagon fork: low road on the floor, high road on the upper walls\n#. .# ## ## ## ##  x4\n.. .. ## .. .. ##  x8\n.. .. #o .. .. o#  x4\n.. .. ## .. .. ##  x4\n## ## ## ## ## ##  x6\n!check col=1\nrun hx x4\n\n// round: every lane is its own face; follow the corkscrew\n!morph round12 8\nrun rd x8\nrun rd x6\n###.........  x2\n.###........  x2\n..###.......  x2\n...###......  x2\n....###.....  x2\n.....###....  x2\n......###...  x2\n.....#g#....\n....###.....  x2\n...###......  x2\n..###.......  x2\n.###........  x2\n###.........  x2\n############  x8\n// open rings in the round tube: hop them\n............\n############  x6\n............  x2\n############  x6\n.:..........\n.:..........\n.:..........\n############  x8\n// the corkscrew turns the other way, faster\n.........###  x2\n........###.  x1\n.......###..  x2\n......###...  x1\n.....###....  x2\n....###.....  x1\n...###......  x2\n..###.......  x1\n.###........  x2\n###.........  x1\n##.........#  x2\n#.........##  x1\n.........###  x2\no#o#o#o#o#o#  x2\n############  x10\n!check col=1\nrun rd x4\n!morph square 8\nrun sq x8\nrun sq x6\n\n// across a gap the tunnel becomes an octagon: more lanes, flatter turns\n... ... ... ...\n!shape oct\n## ## ## ## ## ## ## ##  x10\n#. .# ## ## ## ## ## ##  x6\n.. .. ## ## ## ## .. ..  x6\n.. .. ## #o #o ## .. ..  x6\n.. .. ## ## ## ## .. ..  x4\n## ## ## ## ## ## ## ##  x8\n// and across another, a pentagon: five faces, wide lanes\n.. .. .. .. .. .. .. ..\n!shape pent\n## ## ## ## ##  x10\n.# ## ## ## ##  x4\n.. #g ## ## ##\n.. ## ## ## ##  x5\n## ## ## ## ##  x6\n## .. .. .. ..  x6\n#o .. .. .. ..  x3\n!finish\n## .. .. .. ..  x10\n","w1/7":"// World 1, level 7: moving tiles and rotating drums.\ntitle  Spin Cycle\nspeed  9.5\nsky    time=0.52 clouds=0.45\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\nrun open x12\n#o# ### ### ###  x8\n\n// a moving tile slides across the floor: ride it over the sky\nmmm ### ### ###  x8\nrun open x8\nmmm ... ... ...  x8\nrun open x10\n// two in a row, sliding out of step\nmmm ... ... ...  x6\n### ... ... ...  x2\nmmm ... ... ...  x6\nrun open x10\n\n// a drum: a loose piece of tunnel turning one face per beat; jump in, ride it round, jump out\nrun ring\n!drum beat=2 turn=0.5\n### ### ### ###  x8\n!enddrum\nrun ring\nrun open x4\no#o ### ### ###  x6\n// only two faces: steer to whichever is at your side when you land\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ... ...  x10\n!enddrum\nrun ring\nrun open x8\n!check col=1\nrun open x6\n\n// movers on the walls\n... mmm ... ...  x8\n... ### ... ...  x4\nrun open x10\n... ... ... mmm  x8\n... ... ... ###  x4\nrun open x4\n#o# ### ### ###  x6\n\n// a drum with one face, and a golden drop on it\nrun ring\n!drum beat=1.6 turn=0.4\n#o# ... ... ...  x4\n#g# ... ... ...\n#o# ... ... ...  x5\n!enddrum\nrun ring\nrun open x10\n// two drums turning opposite ways\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ### ...  x6\n!enddrum\nrun ring\n!drum beat=1.6 turn=0.45 dir=-1\n### ... ### ###  x6\n!enddrum\nrun ring\nrun open x10\n!check col=1\nrun open x6\n\n// a mover carries you past a hole to a golden drop\nmmm ... ... ...  x6\n##g ... ... ...\n### ... ... ...  x3\nmmm ... ... ...  x6\nrun open x8\n// round the tunnel on movers\nmmm ... ... ...  x6\n### ### ... ...  x3\n... mmm ... ...  x6\n... ### ### ...  x3\n... ... mmm ...  x6\n... ... ### ###  x3\n... ... ... ###  x4\nrun open x10\n\n// last drum, then the sun\nrun ring\n!drum beat=1.6 turn=0.4\n### ### ### ###  x4\n#G# ### ### ###\n### ### ### ###  x4\n!enddrum\nrun ring\nrun open x6\n### ... ... ...  x6\n#o# ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/8":"// World 1, level 8: the finale. Everything from the world, longer, faster, with a bend and drums.\ntitle  Sugar Rush\nspeed  10.5\nsky    time=0.6 clouds=0.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\npattern hx\n## ## ## ## ## ##\n\nrun open x20\n#o# ### ### ###  x6\n\n// warm-up: holes, a ring jump, a wall\n#.# ### ### ###  x4\n.#. ### ### ###  x4\nrun open x4\nrun ring x3\nrun open x6\n... ### ... ...  x8\nrun open x8\n... ... ... ###  x8\nrun open x8\n\n// pads and strips over open sky\n#^# ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\nrun open x4\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// crumbling floor, bars, a wall escape\n%%% ### ### ###  x3\n%b% ### ### ###\n%%% ### ### ###  x6\n%%% #o# ### ###  x6\n%%% ### ### ###  x4\nrun open x10\nbb# ### ### ###\nrun open x6\n#bb ### ### ###\nrun open x8\n\n// beat lanes\nA.B ### ### ###  x18\nrun open x6\nAAA BBB AAA BBB  x3\n### ### ### ###  x3\nBBB AAA BBB AAA  x3\nrun open x10\n// pad stepping stones, zigzag\n#^# ### ### ###\n... ... ... ...  x4\n^## ### ### ###\n... ... ... ...  x4\n##^ ### ### ###\n... ... ... ...  x4\n#o# ### ### ###  x4\nrun open x6\n!check col=1\nrun open x6\n\n// bend into a hexagon, fork on its upper walls\n!morph hex 8\nrun hx x8\n.. .. ## .. .. ##  x10\n.. .. #g .. .. ##\n.. .. ## .. .. ##  x5\n## ## ## ## ## ##  x8\n#^ ## ## ## ## ##\n.. .. .. .. .. ..  x4\n## ## ## ## ## ##  x6\n!morph square 8\nrun open x8\nrun open x6\n\n// movers and drums\nmmm ... ... ...  x8\nrun open x6\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ... ...  x8\n!enddrum\nrun ring\nrun open x6\n... mmm ... ...  x6\n... ### ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// round the tunnel: floor, right wall, ceiling, left wall, each with something on it\n%%% ### ### ###  x4\n... #^# ### ...\n... ... ... ...  x4\n... ### ### ...  x3\n... ... #G# ...\n... ... ### ...  x4\n... ... ### ###  x4\n... ... ... ###  x6\nAAA ... ... ###  x4\n### ... ... ###  x4\nrun open x8\n// crumbling stepping stones with beat tiles between\n%%% ### ### ###  x3\n... ... ... ...  x2\nAAA ### ### ###  x2\n... ... ... ...  x2\n%o% ### ### ###  x3\n... ... ... ...  x2\nBBB ### ### ###  x2\n... ... ... ...  x2\n%%% ### ### ###  x3\nrun open x8\n// ceiling run, then a wall-to-wall climb\n... ### ### ###  x5\n... ... ### ###  x5\n... ... #o# ...  x5\n... ... ### ...  x3\n... ... ### ###  x3\n... ... ... ###  x5\n### ... ... ###  x3\nrun open x8\n\n// last test: a long strip, a wide gap, a drum, a bar\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.g. ... ... ...\n.:. ... ... ...\nrun open x6\nrun ring\n!drum beat=1.4 turn=0.4\n### ### ### ###  x6\n!enddrum\nrun ring\nrun open x6\n#b# ### ### ###\nrun open x10\n\n// the bridge home, drops all the way\n### ... ... ...  x4\n#o# ... ... ...  x8\n### ... ... ...  x2\n!finish\n### ... ... ...  x10\n"};
+const LEVEL_TEXT = {"menu/1":"// The level that runs itself behind the menus: calm, scenic, hops only.\ntitle  Menu\nspeed  8.5\nsky    time=0.55 clouds=0.45\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern bridge\n### ... ... ...\n\nrun open x30\n... ... ... ...\nrun open x20\nrun bridge x30\n#o# ... ... ...  x6\n### ... ... ...  x10\n... ... ... ...  x2\n### ... ... ...  x16\nrun open x24\n#^# ### ### ###\n... ... ... ...  x3\nrun open x20\n### .#. ... .#.  x30\nrun open x10\n... ... ... ...\nrun open x16\nrun bridge x40\n!finish\nrun bridge x10\n","w1/1":"// World 1, level 1: steer, jump, wall changes. Teaches with ghost arrows, no text.\ntitle  Pink Hello\nspeed  9\nsky    time=0.55 clouds=0.45\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern bridge\n### ... ... ...\n\n// run and look around\nrun open x22\n\n// steer: the middle lane opens up; drops show the way round, a golden drop rewards the other side\n!hint left\nrun open x4\no## ### ### ###  x2\no.# ### ### ###\no.g ### ### ###\no.# ### ### ###  x4\nrun open x6\n!hint right\nrun open x3\n##o ### ### ###\n#.o ### ### ###  x5\n..o ### ### ###  x4\n#.o ### ### ###  x2\nrun open x10\n\n// jump: whole rings of open sky, wider each time, drops along the arc\n!hint jump\nrun open x5\n... ... ... ...\nrun open x8\n.:. ... ... ...\n.:. ... ... ...\nrun open x10\n!hint jump\nrun open x2\n... ... ... ...\n.:. ... ... ...\n... ... ... ...\nrun open x10\n!check col=1\nrun open x8\n// slalom: holes in alternate lanes\n.## ### ### ###  x3\n### ### ### ###  x3\n##. ### ### ###  x3\n### ### ### ###  x3\n.o# ### ### ###  x3\n### ### ### ###  x3\n#o. ### ### ###  x3\nrun open x10\n\n// walls: the floor drops away, only the right wall stays; the ceiling next to it hides a golden drop\n!hint wallR\nrun open x6\n... ### ... ...  x4\n... #o# ... ...  x4\n... ### g.. ...\n... ### #.. ...  x2\n... ### ... ...  x4\nrun open x16\n!hint wallL\nrun open x4\n... ... ... ###  x4\n... ... ... #o#  x8\n... ... ... ###  x2\nrun open x12\n!check col=1\nrun open x8\n\n// together: hop, change walls, hop again\nrun open x3\n... ... ... ...  x2\nrun open x5\n... ### ... ...  x6\nrun open x4\n.:. ... ... ...\n.G. ... ... ...\n.:. ... ... ...\nrun open x7\n!hint wallL\nrun open x3\n... ... ... ###  x8\nrun open x10\n\n// the tunnel opens to a bridge facing the sun\nrun bridge x6\n#o# ... ... ...  x4\n### ... ... ...  x2\n!finish\nrun bridge x10\n","w1/2":"// World 1, level 2: bounce pads and speed strips.\ntitle  Bounce House\nspeed  9.5\nsky    time=0.62 clouds=0.35\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\npattern bridge\n### ... ... ...\n\nrun open x20\n\n// a pad on solid ground: try it out\n#^# ### ### ###\nrun open x12\n^^^ ### ### ###\nrun open x12\n\n// a pad carries you over the sky; drops trace the arc\n#^# ### ### ###\n.:. ... ... ...\n.'. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\nrun open x10\n// pick a lane: the right pad's arc passes a golden drop\n^^^ ### ### ###\n... ... ... ...\n..: ... ... ...\n..G ... ... ...\n... ... ... ...\nrun open x12\n!check col=1\nrun open x6\n\n// speed strips: feel the rush, then use it to clear a wide gap\n>>> ### ### ###  x3\nrun open x16\n!hint jump\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.:. ... ... ...\n.:. ... ... ...\nrun open x6\n#r# ### ### ###\nrun open x12\n\n// pad stepping stones: each pad drops you on the next, the lanes zigzag\n#^# ### ### ###\n... ... ... ...  x4\n#o# ### ### ###\n^## ### ### ###\n... ... ... ...  x4\no## ### ### ###\no## ### ### ###\n##^ ### ### ###\n... ... ... ...  x4\n##o ### ### ###\n##o ### ### ###\n#^# ### ### ###\n... ... ... ...  x4\n#o# ### ### ###  x3\nrun open x10\n// a long strip, drops to collect at speed\n>>> ### ### ###  x2\no#o ### ### ###  x8\nrun open x6\n!hint jump\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\n... ... ... ...\nrun open x14\n\n// pads on the walls: the floor drops out, the right wall bounces you along\n!hint wallR\nrun open x5\n... ### ... ...  x3\n... #^# ... ...\n... ... ... ...\n... .:. ... ...\n... .g. ... ...\n... ... ... ...\n... ### ... ...  x4\n... #^# ... ...\n... ... ... ...  x4\n... ### ... ...  x4\nrun open x14\n!check col=1\nrun open x6\n// a Frog's spot: drops too high for anyone else's jump (the ceiling opens, so they can't be\n// picked off from up there)\n### ### ... ###  x2\n!spot frog\n#h# ### ... ###  x6\n!endspot\n### ### ### ###  x6\n\n// together: pad, land, strip, jump\n#^# ### ### ###\n... ... ... ...  x4\nrun open x3\n>>> ### ### ###  x2\n### ### ### ###\n... ... ... ...  x4\nrun open x5\n^#^ ### ### ###\n... ... ... ...  x4\n### ### ### ###  x2\n#^# ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.G. ... ... ...\n.:. ... ... ...\nrun open x8\n\n// out onto the bridge: one last pad over the cloud sea\nrun bridge x6\n#^# ... ... ...\n... ... ... ...  x4\n### ... ... ...  x2\n#o# ... ... ...  x3\n!finish\nrun bridge x10\n","w1/3":"// World 1, level 3: walls and ceiling, bridges, forks.\ntitle  Side Streets\nspeed  10\nsky    time=0.5 clouds=0.55\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// right wall, then left wall, then back\n... ### ... ...  x10\nrun open x10\n... ... ... ###  x10\nrun open x8\n\n// up and over: floor, right wall, ceiling, left wall, floor\n!hint wallR\n### ### ... ...  x6\n... ### ... ...  x4\n... ### ### ...  x4\n... ... #o# ...  x6\n... ... ### ###  x4\n... ... ... ###  x4\n### ... ... ###  x4\nrun open x10\n!check col=1\nrun open x6\n// an Octopus's spot: a floor island just out of jumping reach; grab its edge\n### ### ### ###  x16\n!speed 8.5\n.#. ... ### ...  x4\n... ... ### ...  x4\n!spot octopus\n.o. ... ### ...  x4\n!endspot\n... ... ### ...  x4\n!speed 10\n### ### ### ###  x8\n\n// a fork: a long hole down the middle; the left way is easy, the right way passes the golden drop\n#.# ### ### ###  x3\n#.. ### ### ###  x4\n#.. #g# ### ###\n#.. ### ### ###  x4\n..# ### ### ###  x2\n... ### ### ###  x6\n#.. ### ### ###  x3\nrun open x10\n\n// one-lane bridges in open sky, shifting lanes\n#.. ... ... ...  x5\n##. ... ... ...  x2\n.#. ... ... ...  x5\n.## ... ... ...  x2\n..# ... ... ...  x5\n.o# ... ... ...\n.#. ... ... ...  x4\n### ... ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// second fork: stay low on the left wall, or ride the right wall and take the drops\n#.# ### ### ###  x3\n... ### ### ###  x2\n... #o# ... ###  x10\n... ### ... ###  x4\n... ### ### ###  x2\n#.# ### ### ###  x2\nrun open x10\n// a drop trail round the walls\n##o ### ### ###  x4\n### o#o ### ###  x6\n### ### o#o ###  x6\n### ### ### o#o  x6\no## ### ### ###  x4\nrun open x8\n\n// ceiling run: the floor and walls fall away one by one\n... ### ### ###  x6\n... ... ### ###  x6\n... ... #o# ...  x4\n... ... ### ...  x6\n... ... #g# ...\n... ... ### ...  x4\n... ... ### ###  x3\n... ... ... ###  x6\n### ... ... ###  x4\nrun open x8\n\n// hop across the sky and climb round: right wall, ceiling, left wall\n... ### ... ...  x6\n... ... ... ...\n... ### ### ...  x4\n... ... ### ...  x6\n... ... ... ...\n... ... ### ###  x3\n... ... ... ###  x6\nrun open x10\n// last golden drop sits on the left wall's far lane\n### ### ### #g#\nrun open x8\n\nrun open x4\n### ... ... ...  x8\n!finish\n### ... ... ...  x10\n","w1/4":"// World 1, level 4: crumbling cookie floors (they collapse ahead of you once touched) and low bars.\ntitle  Cookie Crumbs\nspeed  10\nsky    time=0.45 clouds=0.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// a short crumble patch: run across and watch it go\n%%% ### ### ###  x6\nrun open x12\n// low bars: hop them, or steer round\n!hint jump\nrun open x4\nbbb ### ### ###\nrun open x10\nb#b ### ### ###\nrun open x8\n#bb ### ### ###\nrun open x10\n\n// a long patch: get off before it gives way, onto the right wall\n!hint wallR\nrun open x4\n%%% ### ### ###  x5\n%%% #o# ### ###  x5\n%%% ### ### ###  x10\nrun open x10\n!check col=1\nrun open x6\n// a Fox's spot: a crumbling floor cut off from the walls; only a fast runner reaches its far end\n### ### ### ###  x6\n... ... ... ...\n!spot fox\n%.. ... ### ...  x12\nq.. ... ### ...  x8\n!endspot\n#.. ... ### ...  x4\n### ### ### ###  x8\n\n// patches with a solid lane between: the middle lane is safe, the golden drop is not\n%%% ### ### ###  x2\n%#% ### ### ###  x6\n%#g ### ### ###\n%#% ### ### ###  x6\nrun open x10\n// crumbling walls too: only one lane of the ceiling stays\n%%% %%% ### %%%  x4\n%%% %%% #o# %%%  x6\n%%% %%% ### %%%  x4\nrun open x12\n\n// stepping stones: short patches with gaps between, jump from one to the next\n%%% ### ### ###  x3\n... ... ... ...  x2\n%o% ### ### ###  x3\n... ... ... ...  x2\n%%% ### ### ###  x3\n.G. ... ... ...\n... ... ... ...\n%%% ### ### ###  x3\n... ... ... ...  x2\n%o% ### ### ###  x3\nrun open x10\n// bars on the walls: the floor gives way, hop the bars on the right wall\n... ### ... ...  x4\n... #b# ... ...\n... ### ... ...  x5\n... b## ... ...\n... #o# ... ...  x4\nrun open x10\n!check col=1\nrun open x6\n\n// a bar on a crumbling floor: hop it at once or the floor goes\n%%% ### ### ###  x2\n%b% ### ### ###\n%%% ### ### ###  x5\nrun open x8\n// round the tunnel on crumbling tiles: floor, right wall, ceiling\n%%% %%% ### ###  x6\n... %%% %%% ...  x6\n... ... %g% ...\n... ... %%% ...  x3\n... ... ### ###  x6\n... ... ... ###  x4\nrun open x10\n// a final patch with drops down the middle, then the bridge\n%o% ### ### ###  x8\nrun open x8\n### ... ... ...  x4\n#o# ... ... ...  x3\n### ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/5":"// World 1, level 5: beat tiles. A (ring) and B (diamond) swap every beat; the inset shrinks as the swap comes.\ntitle  Heartbeat\nspeed  10\nsky    time=0.58 clouds=0.3\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\nrun open x20\n\n// short beat patches: run across when lit, hop when dark\nAAA ### ### ###  x2\nrun open x8\nBBB ### ### ###  x2\nrun open x8\nAAA ### ### ###  x3\nrun open x10\n\n// two lanes, one beat each: hop from lane to lane with the beat\n!hint left\nrun open x4\nA.B ### ### ###  x26\nrun open x10\n!check col=1\nrun open x6\n// a Penguin's spot: drops behind a row of chocolate blocks; slide under\n### ### ### ###  x16\n.#. ... ### ...  x3\n!spot penguin\nLLL ... ### ...\n.o. ... ### ...  x5\n!endspot\n... ... ### ...  x2\n### ### ### ###  x8\n\n// the floor beats, the right wall doesn't: take the steady way, or ride the beat for drops\nAoA ### ### ###  x6\nBoB ### ### ###  x6\nAoA ### ### ###  x6\nBoB ### ### ###  x6\nrun open x10\n\n// whole rings that beat: walls and ceiling too\nAAA AAA AAA AAA  x3\n### ### ### ###  x4\nBBB BBB BBB BBB  x3\n### ### ### ###  x4\nAAA AAA AAA AAA  x3\nrun open x10\n\n// the ceiling's golden drop, reached by the right wall's beat lane\n... BBB ### ...  x6\n... BBB #G# ...\n... BBB ### ...  x6\nrun open x10\n\n// a golden drop on a lane that is lit for only one beat in two\nA#B ### ### ###  x6\nA#G ### ### ###\nA#B ### ### ###  x6\nrun open x10\n!check col=1\nrun open x6\n\n// round the tunnel on the beat: floor A, right wall B, ceiling A\nAAA BBB ... ...  x7\n... BBB AAA ...  x7\n... ... AAA BBB  x7\n... ... ... BBB  x4\nBBB ... ... BBB  x4\nrun open x10\n// beat bridges in open sky: two lanes, opposite beats\nA.B ... ... ...  x12\nAgB ... ... ...\nA.B ... ... ...  x12\nrun open x8\n\n// a ring of beat walls around a steady floor lane\nAAA BBB AAA BBB  x2\nA#A BBB AAA BBB  x8\nAoA BBB AAA BBB  x2\nrun open x8\n// last stretch: three lanes, beats staggered\nABA ### ### ###  x6\nBAB ### ### ###  x6\nABA ### ### ###  x6\nrun open x8\n### ... ... ...  x6\n#o# ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/6":"// World 1, level 6: the tunnel bends from square to hexagon to round and back, and changes shape across gaps.\ntitle  Bendy Lane\nspeed  10\nsky    time=0.66 clouds=0.4\nshape  square\nstart  col=1\n\npattern sq\n### ### ### ###\n\npattern hx\n## ## ## ## ## ##\n\npattern rd\n############\n\nrun sq x20\n// the square softens into a hexagon\n!morph hex 8\nrun hx x8\nrun hx x8\n// hexagon walls lean in: easy to roll onto\n#. ## ## ## ## ##  x6\n.. ## ## ## ## ##  x6\n.. #o ## .. .. ##  x6\n.. ## ## .. .. ##  x4\n## ## ## ## ## ##  x6\n.. .. ## ## .. ..  x2\n.. .. #g ## .. ..\n.. .. ## ## .. ..  x5\n## ## ## ## ## ##  x8\n// a hexagon fork: low road on the floor, high road on the upper walls\n#. .# ## ## ## ##  x4\n.. .. ## .. .. ##  x8\n.. .. #o .. .. o#  x4\n.. .. ## .. .. ##  x4\n## ## ## ## ## ##  x6\n!check col=1\nrun hx x4\n\n// round: every lane is its own face; follow the corkscrew\n!morph round12 8\nrun rd x8\nrun rd x6\n###.........  x2\n.###........  x2\n..###.......  x2\n...###......  x2\n....###.....  x2\n.....###....  x2\n......###...  x2\n.....#g#....\n....###.....  x2\n...###......  x2\n..###.......  x2\n.###........  x2\n###.........  x2\n############  x8\n// open rings in the round tube: hop them\n............\n############  x6\n............  x2\n############  x6\n.:..........\n.:..........\n.:..........\n############  x8\n// the corkscrew turns the other way, faster\n.........###  x2\n........###.  x1\n.......###..  x2\n......###...  x1\n.....###....  x2\n....###.....  x1\n...###......  x2\n..###.......  x1\n.###........  x2\n###.........  x1\n##.........#  x2\n#.........##  x1\n.........###  x2\no#o#o#o#o#o#  x2\n############  x10\n!check col=1\nrun rd x4\n!morph square 8\nrun sq x8\nrun sq x6\n\n// across a gap the tunnel becomes an octagon: more lanes, flatter turns\n... ... ... ...\n!shape oct\n## ## ## ## ## ## ## ##  x10\n#. .# ## ## ## ## ## ##  x6\n.. .. ## ## ## ## .. ..  x6\n.. .. ## #o #o ## .. ..  x6\n.. .. ## ## ## ## .. ..  x4\n## ## ## ## ## ## ## ##  x8\n// and across another, a pentagon: five faces, wide lanes\n.. .. .. .. .. .. .. ..\n!shape pent\n## ## ## ## ##  x10\n.# ## ## ## ##  x4\n.. #g ## ## ##\n.. ## ## ## ##  x5\n## ## ## ## ##  x6\n## .. .. .. ..  x6\n#o .. .. .. ..  x3\n!finish\n## .. .. .. ..  x10\n","w1/7":"// World 1, level 7: moving tiles and rotating drums.\ntitle  Spin Cycle\nspeed  9.5\nsky    time=0.52 clouds=0.45\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\nrun open x12\n#o# ### ### ###  x8\n\n// a moving tile slides across the floor: ride it over the sky\nmmm ### ### ###  x8\nrun open x8\nmmm ... ... ...  x8\nrun open x10\n// two in a row, sliding out of step\nmmm ... ... ...  x6\n### ... ... ...  x2\nmmm ... ... ...  x6\nrun open x10\n\n// a drum: a loose piece of tunnel turning one face per beat; jump in, ride it round, jump out\nrun ring\n!drum beat=2 turn=0.5\n### ### ### ###  x8\n!enddrum\nrun ring\nrun open x4\no#o ### ### ###  x6\n// only two faces: steer to whichever is at your side when you land\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ... ...  x10\n!enddrum\nrun ring\nrun open x8\n!check col=1\nrun open x6\n// a Bat's spot: a floor island five rows out; the second jump carries you\n### ### ### ###  x16\n.#. ... ### ...  x4\n... ... ### ...  x5\n!spot bat\n.o. ... ### ...  x4\n!endspot\n... ... ### ...  x5\n### ### ### ###  x8\n\n// movers on the walls\n... mmm ... ...  x8\n... ### ... ...  x4\nrun open x10\n... ... ... mmm  x8\n... ... ... ###  x4\nrun open x4\n#o# ### ### ###  x6\n\n// a drum with one face, and a golden drop on it\nrun ring\n!drum beat=1.6 turn=0.4\n#o# ... ... ...  x4\n#g# ... ... ...\n#o# ... ... ...  x5\n!enddrum\nrun ring\nrun open x10\n// two drums turning opposite ways\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ### ...  x6\n!enddrum\nrun ring\n!drum beat=1.6 turn=0.45 dir=-1\n### ... ### ###  x6\n!enddrum\nrun ring\nrun open x10\n!check col=1\nrun open x6\n// a Puffer's spot: a floor island six rows out; everyone else takes the ceiling\n### ### ### ###  x16\n!speed 10.5\n.#. ... ### ...  x4\n... ... ### ...  x6\n!spot puffer\n.o. ... ### ...  x4\n!endspot\n... ... ### ...  x5\n!speed 9.5\n### ### ### ###  x8\n\n// a mover carries you past a hole to a golden drop\nmmm ... ... ...  x6\n##g ... ... ...\n### ... ... ...  x3\nmmm ... ... ...  x6\nrun open x8\n// round the tunnel on movers\nmmm ... ... ...  x6\n### ### ... ...  x3\n... mmm ... ...  x6\n... ### ### ...  x3\n... ... mmm ...  x6\n... ... ### ###  x3\n... ... ... ###  x4\nrun open x10\n\n// last drum, then the sun\nrun ring\n!drum beat=1.6 turn=0.4\n### ### ### ###  x4\n#G# ### ### ###\n### ### ### ###  x4\n!enddrum\nrun ring\nrun open x6\n### ... ... ...  x6\n#o# ... ... ...  x3\n!finish\n### ... ... ...  x10\n","w1/8":"// World 1, level 8: the finale. Everything from the world, longer, faster, with a bend and drums.\ntitle  Sugar Rush\nspeed  10.5\nsky    time=0.6 clouds=0.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern ring\n... ... ... ...\n\npattern hx\n## ## ## ## ## ##\n\nrun open x20\n#o# ### ### ###  x6\n\n// warm-up: holes, a ring jump, a wall\n#.# ### ### ###  x4\n.#. ### ### ###  x4\nrun open x4\nrun ring x3\nrun open x6\n... ### ... ...  x8\nrun open x8\n... ... ... ###  x8\nrun open x8\n\n// pads and strips over open sky\n#^# ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.'. ... ... ...\n.:. ... ... ...\nrun open x4\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// crumbling floor, bars, a wall escape\n%%% ### ### ###  x3\n%b% ### ### ###\n%%% ### ### ###  x6\n%%% #o# ### ###  x6\n%%% ### ### ###  x4\nrun open x10\nbb# ### ### ###\nrun open x6\n#bb ### ### ###\nrun open x8\n\n// beat lanes\nA.B ### ### ###  x18\nrun open x6\nAAA BBB AAA BBB  x3\n### ### ### ###  x3\nBBB AAA BBB AAA  x3\nrun open x10\n// pad stepping stones, zigzag\n#^# ### ### ###\n... ... ... ...  x4\n^## ### ### ###\n... ... ... ...  x4\n##^ ### ### ###\n... ... ... ...  x4\n#o# ### ### ###  x4\nrun open x6\n!check col=1\nrun open x6\n// a Snail's spot: drops on a strip of ceiling with nothing leading up to it\n### ### ### ###  x4\n#.. ... ... ...  x8\n!spot snail\n#.. ... ..o ...  x10\n!endspot\n### ### ### ###  x8\n\n// bend into a hexagon, fork on its upper walls\n!morph hex 8\nrun hx x8\n.. .. ## .. .. ##  x10\n.. .. #g .. .. ##\n.. .. ## .. .. ##  x5\n## ## ## ## ## ##  x8\n#^ ## ## ## ## ##\n.. .. .. .. .. ..  x4\n## ## ## ## ## ##  x6\n!morph square 8\nrun open x8\nrun open x6\n\n// movers and drums\nmmm ... ... ...  x8\nrun open x6\nrun ring\n!drum beat=1.6 turn=0.45\n### ### ... ...  x8\n!enddrum\nrun ring\nrun open x6\n... mmm ... ...  x6\n... ### ... ...  x4\nrun open x8\n!check col=1\nrun open x6\n\n// round the tunnel: floor, right wall, ceiling, left wall, each with something on it\n%%% ### ### ###  x4\n... #^# ### ...\n... ... ... ...  x4\n... ### ### ...  x3\n... ... #G# ...\n... ... ### ...  x4\n... ... ### ###  x4\n... ... ... ###  x6\nAAA ... ... ###  x4\n### ... ... ###  x4\nrun open x8\n// crumbling stepping stones with beat tiles between\n%%% ### ### ###  x3\n... ... ... ...  x2\nAAA ### ### ###  x2\n... ... ... ...  x2\n%o% ### ### ###  x3\n... ... ... ...  x2\nBBB ### ### ###  x2\n... ... ... ...  x2\n%%% ### ### ###  x3\nrun open x8\n// ceiling run, then a wall-to-wall climb\n... ### ### ###  x5\n... ... ### ###  x5\n... ... #o# ...  x5\n... ... ### ...  x3\n... ... ### ###  x3\n... ... ... ###  x5\n### ... ... ###  x3\nrun open x8\n\n// last test: a long strip, a wide gap, a drum, a bar\n>>> ### ### ###  x2\n### ### ### ###\n.:. ... ... ...\n.:. ... ... ...\n.g. ... ... ...\n.:. ... ... ...\nrun open x6\nrun ring\n!drum beat=1.4 turn=0.4\n### ### ### ###  x6\n!enddrum\nrun ring\nrun open x6\n#b# ### ### ###\nrun open x10\n\n// the bridge home, drops all the way\n### ... ... ...  x4\n#o# ... ... ...  x8\n### ... ... ...  x2\n!finish\n### ... ... ...  x10\n"};
 // ---- src/core/math.js
 // Small allocation-free math helpers. Matrices are column-major Float32Array(16), as WebGL expects.
 
@@ -290,6 +290,7 @@ const CHAR_MAP = {
   'o': [TILE.PLAIN, ITEM.DROP, 0.35], ':': [TILE.GAP, ITEM.DROP, 1.0], "'": [TILE.GAP, ITEM.DROP, 1.9],
   'g': [TILE.PLAIN, ITEM.GOLD, 0.45], 'G': [TILE.GAP, ITEM.GOLD, 1.3],
   'r': [TILE.PLAIN, ITEM.RING, 1.0], 'b': [TILE.PLAIN, ITEM.BAR, 0], 'L': [TILE.PLAIN, ITEM.GATE, 0],
+  'h': [TILE.PLAIN, ITEM.DROP, 2.7], 'H': [TILE.GAP, ITEM.DROP, 2.7], 'q': [TILE.CRUMBLE, ITEM.DROP, 0.35],
 };
 
 const HINTS = { left: 1, right: 2, jump: 3, wallL: 4, wallR: 5, hold: 6 };
@@ -317,7 +318,7 @@ function parseLevel(text, name) {
   const seq = []; // sequence of {type:'row', chars, line} | {type:'dir', ...}
   let curPattern = null;
 
-  const rowLineRe = /^[#.\^>~*\[\]%ABmo:'gGrbL ]+?(?:\s+x(\d+))?$/;
+  const rowLineRe = /^[#.\^>~*\[\]%ABmo:'gGrbLhHq ]+?(?:\s+x(\d+))?$/;
   for (let i = 0; i < lines.length; i++) {
     const ln = i + 1;
     let raw = lines[i];
@@ -379,13 +380,17 @@ function buildLevel(L, seq) {
   const rowHint = [];
   const items = [], checkpoints = [], drums = [], movers = [], seams = [];
   let shape = shape0, morph = null, drum = null, frame = 0, speed = L.speed, finishRow = -1;
-  let pendingCheck = null, pendingFinish = false, pendingHint = 0;
+  let pendingCheck = null, pendingFinish = false, pendingHint = 0, spot = null;
 
   for (const e of seq) {
     if (e.type === 'dir') {
       switch (e.name) {
         case 'check': pendingCheck = { col: e.kv.col != null ? e.kv.col : null, line: e.line }; break;
         case 'finish': pendingFinish = true; break;
+        case 'spot':
+          if (!CHARS[e.args[0]]) throw new LevelError(`unknown blob "${e.args[0]}" for !spot`, e.line);
+          spot = e.args[0]; break;
+        case 'endspot': spot = null; break;
         case 'speed': speed = +e.args[0]; break;
         case 'hint':
           if (!HINTS[e.args[0]]) throw new LevelError(`unknown hint "${e.args[0]}"`, e.line);
@@ -440,7 +445,7 @@ function buildLevel(L, seq) {
       if (e.mirror) col = (((shape.lanes - 1 - col) % C) + C) % C;
       col = (((col + shift) % C) + C) % C;
       tiles[col] = map[0];
-      if (map[1]) items.push({ kind: map[1], row, col, h: map[2], line: e.line });
+      if (map[1]) items.push({ kind: map[1], row, col, h: map[2], line: e.line, spot: spot || undefined });
     }
     // moving-tile tracks: contiguous TRACK runs (no wrap)
     for (let c = 0; c < C; c++) {
@@ -818,7 +823,11 @@ const _pt = { x: 0, y: 0 };
 function simStep(sim, input) {
   const dt = STEP, lv = sim.level, p = sim.p, ch = sim.char, P = sim.P;
   sim.t += dt; sim.steps++;
-  if (sim.finished) return;
+  if (sim.finished) {
+    // the game (not the bot) lets the blob glide on through the portal for the results screen
+    if (sim.runOut && !p.falling && sim.respawnTimer <= 0) { p.z = Math.min(p.z + p.vz * dt, (lv.rows - 1) * ROW_LEN); polyAt(P, lv, p.z, sim.t); updateWorldPos(sim); animStep(sim, dt, 0, 0); }
+    return;
+  }
 
   // respawn countdown after a fall
   if (sim.respawnTimer > 0) {
@@ -1180,14 +1189,16 @@ function checkItems(sim) {
       if (it.kind === ITEM.BAR || it.kind === ITEM.GATE) {
         if (p.stun > 0 || p.cling) continue;
         // only bars on the face we're standing on (same column frame orientation)
+        // a bar is a thin stick you can jump; a gate is a block filling its whole row (no slipping round it)
         const zc = (it.row + 0.5) * ROW_LEN;
-        if (Math.abs(p.z - zc) > 0.22 + r * 0.5) continue;
+        const half = it.kind === ITEM.GATE ? ROW_LEN / 2 : 0.22;
+        if (Math.abs(p.z - zc) > half + r * 0.5) continue;
         const sameFace = it.col === p.c || (P.k[Math.max(it.col, p.c) % P.C] === 0 && Math.abs(it.col - p.c) === 1 &&
           (it.col > p.c ? p.d > P.L[p.c] - r * 0.6 : p.d < r * 0.6));
         if (!sameFace) continue;
         const top = it.kind === ITEM.GATE ? 99 : 0.90;
         if (p.h < top && p.h + bodyH > 0.48) {
-          p.stun = TUNE.bumpStun; p.vz = -TUNE.bumpBack; p.z = zc - 0.22 - r * 0.5 - 0.01;
+          p.stun = TUNE.bumpStun; p.vz = -TUNE.bumpBack; p.z = zc - half - r * 0.5 - 0.01;
           emit(sim, EV.BUMP, it.id);
           sim.anim.jigZ.v += 6;
         }
@@ -1353,6 +1364,9 @@ function glAttribs(gl, buf, layout, divisor) {
 const GLSL_COMMON = `#version 300 es
 precision highp float;
 precision highp int;
+// smoothstep with its edges reversed (falls from 1 to 0): GLSL leaves smoothstep(a, b, x)
+// undefined when a >= b, so it is never called that way
+float rstep(float a, float b, float x) { return 1.0 - smoothstep(b, a, x); }
 `;
 
 // World look uniforms shared by all shaders (set from the world palette each frame).
@@ -1471,7 +1485,7 @@ void main() {
     vec2 cell = floor(g);
     float r = hash12(cell);
     vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + 7.1), hash12(cell + 3.3)) - 0.5) * 0.6;
-    float star = smoothstep(0.08, 0.0, length(f)) * step(0.93, r);
+    float star = rstep(0.08, 0.0, length(f)) * step(0.93, r);
     star *= 0.6 + 0.4 * sin(t * (1.5 + r * 3.0) + r * 40.0);
     c += vec3(1.0, 0.95, 0.9) * star * u_skyParams2.x * smoothstep(0.1, 0.5, el);
   }
@@ -1490,7 +1504,7 @@ void main() {
   if (el > -0.02 && el < 0.32) {
     vec2 q = vec2(az * 9.0 + t * 0.004, el * 26.0);
     float n = fbm(q + vec2(0.0, fbm(q * 0.5) * 1.5));
-    float band = smoothstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
+    float band = rstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
     float dens = smoothstep(0.55 - cover * 0.25, 0.72 - cover * 0.2, n * band + band * 0.28);
     float nl = fbm(q + vec2(-sunD.x * 0.6, -0.45));
     float lit = clamp((n - nl) * 4.0 + 0.45 + (1.0 - el * 3.0) * 0.1, 0.0, 1.0);
@@ -1508,7 +1522,7 @@ void main() {
   if (el > 0.02) {
     vec2 uv = d.xz / (el + 0.08) * 0.5 + vec2(t * 0.006, t * 0.002);
     float n = fbm(uv * 1.3);
-    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * smoothstep(0.95, 0.5, el);
+    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * rstep(0.95, 0.5, el);
     vec3 cc = mix(u_cloudShade, u_cloudCol, 0.6 + 0.4 * sd);
     c = mix(c, cc, dens * 0.55);
   }
@@ -1556,7 +1570,7 @@ out vec3 v_pos;
 out vec3 v_nrm;
 out vec2 v_uv;
 out float v_edge;
-out vec4 v_info;
+flat out vec4 v_info;
 out vec3 v_tN;
 out float v_w;
 out float v_state;                     // per-type animation state for the fragment shader
@@ -1640,7 +1654,7 @@ in vec3 v_pos;
 in vec3 v_nrm;
 in vec2 v_uv;
 in float v_edge;
-in vec4 v_info;
+flat in vec4 v_info;
 in vec3 v_tN;
 in float v_w;
 in float v_state;
@@ -1721,8 +1735,8 @@ void main() {
 
   if (type == 2) {                                   // bounce pad: rings rippling outward
     float r = length(cuv) * 2.0;
-    float ring = smoothstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * smoothstep(1.0, 0.85, r);
-    float dot0 = smoothstep(0.2, 0.15, r);
+    float ring = rstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * rstep(1.0, 0.85, r);
+    float dot0 = rstep(0.2, 0.15, r);
     topCol = mix(C_PAD, vec3(1.0), max(ring * 0.75, dot0));
     // coiled rim: a spiral of light and dark around the edge
     float coil = step(0.5, fract(atan(cuv.y, cuv.x) * 1.9 + v_w * 30.0));
@@ -1749,11 +1763,11 @@ void main() {
   } else if (type == 5) {                            // ice: pale cyan glass, faceted, mirror-glossy, tiny twinkles
     vec2 q = vec2(across, along);
     float e = cellEdge(q * 2.2, 5.0);
-    float crack = smoothstep(0.05, 0.0, e);
+    float crack = rstep(0.05, 0.0, e);
     vec2 gc = floor(q * 5.0), gf = fract(q * 5.0);
     vec2 gp = vec2(hash12(gc + 1.3), hash12(gc + 8.1)) * 0.6 + 0.2;
     float tw = pow(max(0.0, sin(t * 2.3 + hash12(gc) * 60.0)), 24.0) * step(0.55, hash12(gc + 4.4));
-    float star = smoothstep(0.07, 0.0, length(gf - gp)) + smoothstep(0.012, 0.0, abs(gf.x - gp.x)) * smoothstep(0.2, 0.0, abs(gf.y - gp.y)) + smoothstep(0.012, 0.0, abs(gf.y - gp.y)) * smoothstep(0.2, 0.0, abs(gf.x - gp.x));
+    float star = rstep(0.07, 0.0, length(gf - gp)) + rstep(0.012, 0.0, abs(gf.x - gp.x)) * rstep(0.2, 0.0, abs(gf.y - gp.y)) + rstep(0.012, 0.0, abs(gf.y - gp.y)) * rstep(0.2, 0.0, abs(gf.x - gp.x));
     vec3 refl = skyGradient(reflect(-vv, n));
     topCol = mix(C_ICE, vec3(0.55, 0.84, 1.0), 0.35 + crack * 0.4);
     topCol = mix(topCol, refl, 0.3);
@@ -1780,7 +1794,7 @@ void main() {
     float f = fract(v_state);
     float r = type == 9 ? length(cuv) * 2.0 : (abs(cuv.x) + abs(cuv.y)) * 1.45;
     float size = on ? 0.78 * (1.0 - f) + 0.08 : 0.08 + 0.7 * f;   // on: closes in; off: grows back
-    float ins = smoothstep(0.06, 0.0, abs(r - size) - 0.05);
+    float ins = rstep(0.06, 0.0, abs(r - size) - 0.05);
     float warn = (on && f > 1.0 - 0.25 / u_game.y) ? 0.5 + 0.5 * sin(t * 40.0) : 0.0;  // last 0.25 s: flicker
     if (on) {
       topCol = mix(bc, vec3(1.0), ins * 0.85);
@@ -1794,7 +1808,7 @@ void main() {
       topCol = ghost; rimCol = ghost; sideCol = ghost;
     }
   } else if (type == 11) {                           // track: two rails across the lane
-    float rail = max(smoothstep(0.06, 0.03, abs(uv.y - 0.22)), smoothstep(0.06, 0.03, abs(uv.y - 0.78)));
+    float rail = max(rstep(0.06, 0.03, abs(uv.y - 0.22)), rstep(0.06, 0.03, abs(uv.y - 0.78)));
     if (rail < 0.5) discard;
     topCol = C_RAIL; rimCol = C_RAIL; sideCol = C_RAIL * 0.7;
     sheen = 0.6;
@@ -1834,10 +1848,34 @@ uniform vec4 u_squash;                // x: vertical scale, y: lean (shear x by 
 uniform vec4 u_stretch;               // xyz: local stretch dir, w: stretch factor (>=1)
 uniform vec4 u_wobble;                // x: time, y: amplitude, z: landing splat (0..1), w: blink
 uniform vec2 u_look;
+uniform vec4 u_anim;                  // x: flap angle, y: puff (0..1), z: time, w: arm curl
+uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it)
 out vec3 v_pos;
 out vec3 v_nrm;
-out float v_part;
+flat out float v_part;
 out vec3 v_local;
+
+// Character parts that move on their own: wings flap, spikes pop out, arms wiggle.
+vec3 partMove(vec3 p, float part) {
+  if (part == 6.0) {
+    // rotate about a hinge at the body's side, around the forward axis
+    float sx = sign(p.x);
+    vec2 hinge = vec2(sx * 0.7, 0.1);
+    float a = sx * u_anim.x;
+    vec2 q = p.xy - hinge;
+    p.xy = hinge + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+  } else if (part == 7.0) {
+    float L = length(p);
+    p = p / L * (1.0 + (L - 1.0) * (0.35 + 0.9 * u_anim.y));
+  } else if (part == 8.0) {
+    float a = atan(p.z, p.x);
+    float k = clamp(-p.y - 0.55, 0.0, 1.0);
+    p.xz += vec2(cos(a), sin(a)) * k * (0.12 * sin(u_anim.z * 7.0 + a * 3.0) + 0.25 * u_anim.w);
+    p.y += k * 0.2 * u_anim.w;
+  }
+  // puffed up: the whole blob swells
+  return p * (1.0 + 0.22 * u_anim.y);
+}
 
 vec3 deform(vec3 p) {
   // goo wobble: low-frequency surface waves
@@ -1865,11 +1903,11 @@ vec3 deform(vec3 p) {
 }
 
 void main() {
-  vec3 p = a_pos;
+  vec3 p = partMove(a_pos, a_part);
   if (a_part == 2.0) p.xy += u_look * 0.06;
   if (a_part == 1.0 || a_part == 2.0) {
     // blink: squash eyes vertically around their own centre height
-    p.y = mix(p.y, 0.55, u_wobble.w * 0.85);
+    p.y = mix(p.y, u_anim2.x, u_wobble.w * 0.85);
   }
   vec3 q = deform(p);
   // normal by finite differences of the deformation (cheap enough for ~800 verts)
@@ -1892,7 +1930,7 @@ void main() {
 const BLOB_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_pos;
 in vec3 v_nrm;
-in float v_part;
+flat in float v_part;
 in vec3 v_local;
 out vec4 o_col;
 uniform vec3 u_body, u_belly, u_featA, u_featB, u_glow;
@@ -1912,8 +1950,16 @@ void main() {
     col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(-0.3, 0.7, 0.2))), 0.0), 50.0) * 0.6;
   } else {
     vec3 base = u_body;
-    if (v_part == 3.0) base = u_featA;
+    if (v_part == 3.0 || v_part == 6.0 || v_part == 7.0 || v_part == 8.0) base = u_featA;
     else if (v_part == 4.0) base = u_featB;
+    else if (v_part == 5.0) base = vec3(0.13, 0.07, 0.12);
+    else if (v_part == 9.0) {
+      // shell: a spiral stripe winding into the centre of its side
+      vec2 q = vec2(v_local.z + 0.5, v_local.y - 0.38);
+      float r = length(q), a = atan(q.y, q.x) / 6.2832;
+      float sp = fract(a + r * 2.6);
+      base = mix(u_featA, u_featB, smoothstep(0.42, 0.5, sp) * (1.0 - smoothstep(0.92, 1.0, sp)));
+    }
     else base = mix(u_body, u_belly, smoothstep(0.2, 0.95, v_local.z * 0.6 - v_local.y * 0.55));
     float dif = clamp((dot(n, l) + 0.8) / 1.8, 0.0, 1.0);
     vec3 fill = mix(mix(u_below, u_cloudCol, 0.5), u_upper, n.y * 0.5 + 0.5);
@@ -1941,7 +1987,7 @@ uniform mat4 u_viewProj;
 uniform vec3 u_camRight, u_camUp;
 out vec2 v_uv;
 out vec4 v_col;
-out float v_kind;
+flat out float v_kind;
 out vec3 v_pos;
 void main() {
   vec3 right = u_camRight, up = u_camUp;
@@ -1966,7 +2012,7 @@ void main() {
 const FX_FS = GLSL_COMMON + GLSL_SKY + `
 in vec2 v_uv;
 in vec4 v_col;
-in float v_kind;
+flat in float v_kind;
 in vec3 v_pos;
 out vec4 o_col;
 void main() {
@@ -1980,7 +2026,7 @@ void main() {
     float lit = 0.65 + 0.35 * dot(n, normalize(vec3(-0.4, 0.6, 0.7)));
     col *= lit;
     col += vec3(1.0) * pow(max(dot(n, normalize(vec3(-0.35, 0.5, 0.8))), 0.0), 30.0) * 0.8;
-    a *= smoothstep(1.0, 0.85, r2);
+    a *= rstep(1.0, 0.85, r2);
   } else if (v_kind < 1.5) {
     a *= (1.0 - r2) * (1.0 - r2);
   } else if (v_kind > 2.5) {
@@ -2225,6 +2271,7 @@ function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 function addEyes(mb, opts) {
   opts = opts || {};
   const spread = opts.spread || 0.34, lift = opts.lift || 0.95, size = opts.size || 0.28;
+  mb.eyeY = norm3([spread, lift, 0.6])[1] * 0.86;
   for (const sx of [-1, 1]) {
     const e = norm3([sx * spread, lift, 0.6]);
     const c = [e[0] * 0.86, e[1] * 0.86, e[2] * 0.86];
@@ -2237,15 +2284,98 @@ function addEyes(mb, opts) {
 
 // Body + eyes + the character's features. Features are placed in the undeformed local space,
 // so the vertex shader squashes and stretches them with the body.
+// Parts: 0 body, 1 eye white, 2 pupil, 3 feature A, 4 feature B, 5 dark detail, 6 wing (flaps),
+// 7 spike (pops out when puffed), 8 arm (wiggles), 9 shell (swirl pattern).
 function buildBlobMesh(charName) {
   const mb = makeMeshBuilder();
-  mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
-  addEyes(mb);
+  const n3 = norm3;
   switch (charName) {
+    case 'frog': {
+      mb.ellipsoid([0, -0.04, 0], [1.06, 0.92, 1.0], 0, 3);
+      // eyes up on two bumps
+      for (const sx of [-1, 1]) mb.ellipsoid([sx * 0.4, 0.72, 0.32], [0.3, 0.28, 0.28], 3, 2);
+      addEyes(mb, { spread: 0.42, lift: 1.25, size: 0.24 });
+      // a wide mouth line across the front
+      mb.ellipsoid([0, 0.12, 0.93], [0.52, 0.035, 0.08], 5, 2);
+      break;
+    }
+    case 'fox': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.32, size: 0.25 });
+      for (const sx of [-1, 1]) {
+        mb.cone([sx * 0.45, 0.74, -0.02], [sx * 0.35, 1, -0.1], 0.6, 0.27, 0, 10);
+        mb.cone([sx * 0.62, 1.13, -0.08], [sx * 0.35, 1, -0.1], 0.2, 0.1, 4, 8);   // dark ear tips
+        mb.ellipsoid([sx * 0.55, 0.05, 0.72], [0.3, 0.22, 0.2], 3, 2);           // cream cheeks
+      }
+      mb.ellipsoid([0, 0.22, 0.98], [0.09, 0.07, 0.06], 4, 1);                     // nose
+      mb.cone([0, -0.35, -0.85], [0, 0.35, -1], 0.55, 0.32, 0, 10);                // tail
+      mb.ellipsoid([0, -0.17, -1.38], [0.2, 0.2, 0.22], 3, 2);                      // cream tail tip
+      break;
+    }
+    case 'puffer': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.36, size: 0.27 });
+      // round spikes spread over the body (golden-angle spiral), skipping the face and the bottom
+      for (let i = 0; i < 46; i++) {
+        const y = 1 - (i + 0.5) / 46 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+        const d = [Math.cos(a) * r, y, Math.sin(a) * r];
+        if (d[1] < -0.55 || (d[2] > 0.55 && d[1] > -0.1 && d[1] < 0.75)) continue;
+        mb.cone([d[0] * 0.92, d[1] * 0.92, d[2] * 0.92], d, 0.36, 0.1, 7, 6);
+      }
+      mb.ellipsoid([0, 0.1, 0.96], [0.14, 0.09, 0.08], 4, 1);                      // little lips
+      break;
+    }
+    case 'octopus': {
+      mb.ellipsoid([0, 0.08, -0.06], [0.98, 1.02, 1.04], 0, 3);
+      addEyes(mb, { spread: 0.36, lift: 0.85, size: 0.26 });
+      // eight short arms round the bottom, curling outward
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const bx = Math.cos(a), bz = Math.sin(a);
+        mb.cone([bx * 0.55, -0.62, bz * 0.55], [bx * 0.9, -0.45, bz * 0.9], 0.62, 0.2, 8, 8);
+        mb.ellipsoid([bx * 1.02, -0.9, bz * 1.02], [0.12, 0.1, 0.12], 8, 1);
+      }
+      break;
+    }
+    case 'penguin': {
+      mb.ellipsoid([0, 0.04, 0], [0.95, 1.04, 0.96], 0, 3);
+      addEyes(mb, { spread: 0.3, size: 0.24 });
+      mb.cone([0, 0.34, 0.84], [0, -0.2, 1], 0.42, 0.2, 4, 12);                     // beak
+      for (const sx of [-1, 1]) {
+        mb.ellipsoid([sx * 0.95, -0.05, -0.05], [0.13, 0.5, 0.32], 6, 2);          // flippers
+        mb.ellipsoid([sx * 0.35, -0.96, 0.35], [0.24, 0.08, 0.3], 4, 1);            // feet
+      }
+      break;
+    }
+    case 'bat': {
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb, { spread: 0.34, size: 0.26 });
+      for (const sx of [-1, 1]) {
+        mb.cone([sx * 0.4, 0.78, 0.0], [sx * 0.45, 1, 0.05], 0.55, 0.22, 0, 10);  // ears
+        // wings: flat, wide, scalloped by three lobes
+        mb.ellipsoid([sx * 1.25, 0.15, -0.1], [0.65, 0.42, 0.07], 6, 2);
+        mb.ellipsoid([sx * 1.7, 0.1, -0.12], [0.35, 0.3, 0.06], 6, 1);
+        mb.ellipsoid([sx * 0.9, -0.12, -0.1], [0.35, 0.3, 0.07], 6, 1);
+        mb.cone([sx * 0.12, 0.05, 0.94], [0, -1, 0.3], 0.16, 0.05, 4, 6);          // tiny fangs
+      }
+      break;
+    }
+    case 'snail': {
+      mb.ellipsoid([0, -0.18, 0.1], [0.9, 0.82, 1.12], 0, 3);
+      addEyes(mb, { spread: 0.3, lift: 1.5, size: 0.2 });
+      for (const sx of [-1, 1]) mb.cone([sx * 0.22, 0.5, 0.52], [sx * 0.25, 1, 0.12], 0.62, 0.09, 0, 8); // eye stalks
+      mb.ellipsoid([0, 0.38, -0.5], [0.66, 0.78, 0.8], 9, 3);                       // swirled shell
+      break;
+    }
     default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
+      mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+      addEyes(mb);
       mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
   }
-  return mb.build();
+  void n3;
+  const out = mb.build();
+  out.eyeY = mb.eyeY;
+  return out;
 }
 
 // ---- src/render/palette.js
@@ -2419,7 +2549,7 @@ function rendererSetBlob(R, charName) {
   R.blobCount = m.index.length;
   R.blobIndexType = m.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
   gl.bindVertexArray(null);
-  R.blobChar = charName;
+  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7;
 }
 
 function rendererSetLevel(R, level) {
@@ -2650,6 +2780,8 @@ function drawBlob(R, b) {
   gl.uniform4f(u.u_stretch, b.sdx, b.sdy, b.sdz, b.st);
   gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);
   gl.uniform2f(u.u_look, b.lookX, b.lookY);
+  gl.uniform4f(u.u_anim, b.flap || 0, b.puff || 0, R.time, b.curl || 0);
+  gl.uniform4f(u.u_anim2, R.blobEyeY, 0, 0, 0);
   gl.uniform3fv(u.u_body, b.body); gl.uniform3fv(u.u_belly, b.belly);
   gl.uniform3fv(u.u_featA, b.featA); gl.uniform3fv(u.u_featB, b.featB); gl.uniform3fv(u.u_glow, b.glow);
   // the blob's local frame (right, up, forward) is mirrored in world space, so skip culling
@@ -2928,9 +3060,9 @@ void main() {
   vec3 col = v_col;
   if (kind < 0.5) {            // contact shadow: soft dark disc
     float r2 = u * u + (v_uva.y * 2.0 - 1.0) * (v_uva.y * 2.0 - 1.0);
-    a *= smoothstep(1.0, 0.1, r2);
+    a *= rstep(1.0, 0.1, r2);
   } else if (kind < 1.5) {     // goo trail: glossy band, soft edges
-    a *= smoothstep(1.0, 0.55, abs(u));
+    a *= rstep(1.0, 0.55, abs(u));
     col = col * (0.9 + 0.25 * (1.0 - abs(u))) + vec3(1.0) * pow(1.0 - abs(u), 6.0) * 0.25;
   } else if (kind < 2.5) {     // speed streak
     a *= (1.0 - u * u);
@@ -2954,7 +3086,7 @@ void main() {
     vec2 p = vec2(u, v_uva.y * 2.0 - 1.0);
     float d = hintShape(int(kind - 9.5), p);
     // white icon with a dark outline and a soft glow, so it reads on any tile or sky
-    float core = smoothstep(0.1, 0.075, d), line = smoothstep(0.17, 0.14, d), halo = smoothstep(0.45, 0.1, d) * 0.3;
+    float core = rstep(0.1, 0.075, d), line = rstep(0.17, 0.14, d), halo = rstep(0.45, 0.1, d) * 0.3;
     a *= max(line, halo);
     col = mix(mix(col, vec3(0.28, 0.1, 0.3), line), vec3(1.0), core);
   }
@@ -3209,7 +3341,7 @@ uniform float u_time;
 out vec3 v_pos;
 out vec3 v_nrm;
 out vec3 v_local;
-out float v_part;
+flat out float v_part;
 void main() {
   vec3 p = a_pos, n = a_nrm;
   float ang = a_ix.x + u_time * a_ix.y;
@@ -3233,11 +3365,22 @@ const ITEM_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_pos;
 in vec3 v_nrm;
 in vec3 v_local;
-in float v_part;
+flat in float v_part;
 out vec4 o_col;
 uniform int u_kind;
 uniform float u_time;
+uniform float u_blobZ;
 void main() {
+  // bars and gates go see-through (screen-door) once the blob reaches them, so a blob sliding
+  // under one stays in view, and vanish as the camera passes through them
+  if (u_kind >= 4) {
+    float camD = length(u_eye - v_pos);
+    float reached = 1.0 - smoothstep(u_blobZ + 0.2, u_blobZ + 1.2, v_pos.z);
+    float keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.72 * reached);
+    vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+    float bayer = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 3.0 + q.y, 4.0)) / 16.0 + 1.0 / 32.0;
+    if (bayer > keep) discard;
+  }
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
   vec3 l = u_sunDir;
@@ -3279,7 +3422,10 @@ void main() {
     if (v_part < 0.5) {
       // light "duck" chevrons pointing down on the slab face
       float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.x) * 1.6);
-      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35);
+      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35) * step(0.6, abs(v_local.z));
+      // chocolate squares on the top and sides
+      vec2 sq = fract(vec2(v_local.x * 2.2, v_local.z * 2.2));
+      base *= 0.9 + 0.12 * step(0.08, min(sq.x, sq.y));
       base = mix(base, vec3(1.0, 0.82, 0.6), mark * 0.8);
     }
     col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.35 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
@@ -3304,10 +3450,9 @@ function buildItemMesh(kind) {
       mb.cylinder([0.44, 0.0, 0], [0.44, 0.69, 0], 0.07, 1, 10);
       break;
     case ITEM.GATE:
-      // blocks everything taller than a sliding blob: slab from 0.52 up, posts down to the floor
-      mb.box([0, 1.0, 0], [0.47, 0.46, 0.1], 0);
-      mb.cylinder([-0.44, 0.0, 0], [-0.44, 1.5, 0], 0.075, 1, 10);
-      mb.cylinder([0.44, 0.0, 0], [0.44, 1.5, 0], 0.075, 1, 10);
+      // a chocolate block filling the row above a low slot: only a sliding blob fits under
+      mb.box([0, 1.02, 0], [0.47, 0.48, 0.74], 0);
+      for (const sx of [-0.44, 0.44]) for (const sz of [-0.66, 0.66]) mb.cylinder([sx, 0.0, sz], [sx, 0.6, sz], 0.075, 1, 10);
       break;
   }
   return mb.build();
@@ -3368,6 +3513,7 @@ function itemsDraw(R, I, sim, row) {
   gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
   setSkyUniforms(R, p);
   gl.uniform1f(p.u.u_time, R.time);
+  gl.uniform1f(p.u.u_blobZ, sim.p.z);
   gl.disable(gl.CULL_FACE);
   for (const k of ITEM_DRAW) {
     const K = I.kinds[k];
@@ -3416,7 +3562,14 @@ function makeInput(target) {
 // A running level: owns the sim, interpolation, camera, blob visuals and effects.
 
 const BLOB_LOOKS = {
-  goob: { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
+  goob:    { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
+  frog:    { body: hex('#45c46b'), belly: hex('#eaf8c6'), featA: hex('#3fb862'), featB: hex('#2c5a33'), glow: hex('#36ad57') },
+  fox:     { body: hex('#ff8c3e'), belly: hex('#fff1dc'), featA: hex('#fff1dc'), featB: hex('#3a2622'), glow: hex('#ff7a2a') },
+  puffer:  { body: hex('#ffe07a'), belly: hex('#fff8d8'), featA: hex('#f3ad45'), featB: hex('#e2775e'), glow: hex('#ffcf45') },
+  octopus: { body: hex('#9d70f2'), belly: hex('#dccbff'), featA: hex('#8a5ce2'), featB: hex('#ffffff'), glow: hex('#8b5cf0') },
+  penguin: { body: hex('#2f3c72'), belly: hex('#ffffff'), featA: hex('#26315e'), featB: hex('#ff9a1f'), glow: hex('#4b5ba6') },
+  bat:     { body: hex('#7c3c70'), belly: hex('#cd8fbd'), featA: hex('#47203f'), featB: hex('#ffffff'), glow: hex('#8f4a82') },
+  snail:   { body: hex('#ffc49c'), belly: hex('#ffe5d2'), featA: hex('#cf6a5c'), featB: hex('#f6c0a8'), glow: hex('#ffa47c') },
 };
 
 function snapOf(sim) {
@@ -3446,7 +3599,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0,
   };
   P.view = Object.assign({}, P.cur);
   rendererSetBlob(R, charName);
@@ -3472,7 +3625,8 @@ function playFrame(P, dt, input) {
   let alpha = 1;
   // input may be a function of the sim, read every fixed step (used to replay recorded bot paths exactly)
   if (!P.paused) alpha = runFixed(P.loop, dt, () => playStep(P, typeof input === 'function' ? input(P.sim) : input));
-  playVisuals(P, P.paused ? 0 : dt, alpha);
+  // idle: the sim is held but the blob still breathes and blinks (closet, results)
+  playVisuals(P, P.paused && !P.idle ? 0 : dt, alpha);
 }
 
 const _blob = { body: null };
@@ -3545,6 +3699,14 @@ function playVisuals(P, dt, alpha) {
   b.lookX = clamp(v.vl / TUNE.steerMax, -1, 1); b.lookY = clamp(v.vh * 0.08, -1, 1);
   const L = P.look;
   b.body = L.body; b.belly = L.belly; b.featA = L.featA; b.featB = L.featB; b.glow = L.glow;
+  // character animation: wings flap (faster in the air), the puffer swells while floating, arms curl when grabbing
+  const simP = P.sim.p;
+  P.flapT += dt * (v.grounded ? 5 : 16);
+  b.flap = Math.sin(P.flapT) * (v.grounded ? 0.18 : 0.55) + (v.grounded ? 0.1 : 0.15);
+  P.puffV += ((simP.puffing ? 1 : 0) - P.puffV) * Math.min(1, dt * 12);
+  b.puff = P.puffV;
+  P.curlV += ((simP.grabT > 0 ? 1 : 0) - P.curlV) * Math.min(1, dt * 14);
+  b.curl = P.curlV;
   P.blobView = b;
 }
 
@@ -3555,7 +3717,8 @@ function playRender(P) {
     const b = P.blobView, o = P.camOverride, c = P.cam;
     const cx = b.ox + b.ux * 0.42, cy = b.oy + b.uy * 0.42, cz = b.oz;
     c.eye[0] = cx + b.rx * o[0] + b.ux * o[1]; c.eye[1] = cy + b.ry * o[0] + b.uy * o[1]; c.eye[2] = cz + o[2];
-    c.target[0] = cx; c.target[1] = cy; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
+    const lo = o[4] || 0; // aim above (+) or below (-) the blob's middle
+    c.target[0] = cx + b.ux * lo; c.target[1] = cy + b.uy * lo; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
   }
   if (P.camFree) {
     const o = P.camFree, c = P.cam, z = P.view.z;
@@ -3672,6 +3835,503 @@ function playEvent(P, e) {
   }
 }
 
+// ---- src/game/progress.js
+// Progress and saves: pure functions (tested in Node) plus a storage wrapper that survives corrupt data,
+// missing localStorage (some portal iframes throw on access) and quota errors.
+
+const WORLDS_N = 5, LEVELS_PER_WORLD = 8;
+const LEVEL_ORDER = [];
+for (let w = 1; w <= WORLDS_N; w++) for (let n = 1; n <= LEVELS_PER_WORLD; n++) LEVEL_ORDER.push(`w${w}/${n}`);
+// Unlocks (PLAN section 4): a blob unlocks by total drops, or free when its world is finished.
+const BLOB_UNLOCK = {
+  goob: { drops: 0 }, frog: { drops: 60, world: 1 }, fox: { drops: 150, world: 2 }, puffer: { drops: 260, world: 3 },
+  octopus: { drops: 380, world: 4 }, penguin: { drops: 500, world: 5 }, bat: { drops: 650 }, snail: { drops: 800 },
+};
+// Three extra colours per blob, unlocked at the blob's own threshold + 40, + 80, + 120 drops.
+const COLOUR_STEPS = [40, 80, 120];
+const SKIP_AFTER_FALLS = 10;     // a level can be skipped after this many falls in it (PLAN F13)
+const SAVE_KEY = 'goorun.save.v1', SAVE_KEY_B = 'goorun.save.v1.b';
+
+function newSave() {
+  return {
+    v: 1, levels: {}, blob: 'goob', colours: {}, seen: { goob: 1 },
+    settings: { music: 0.6, sfx: 0.8, mute: false, quality: 'auto', motion: 1 },
+    endless: { best: 0 }, falls: {}, n: 0,
+  };
+}
+
+const num = (x, lo, hi, d) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+// Keep only well-formed fields; anything odd falls back to the default. Never throws.
+function sanitizeSave(raw) {
+  const s = newSave();
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) return s;
+  if (raw.levels && typeof raw.levels === 'object') {
+    for (const name of LEVEL_ORDER) {
+      const L = raw.levels[name];
+      if (!L || typeof L !== 'object') continue;
+      const golds = Array.isArray(L.golds) ? [0, 1, 2].map((i) => !!L.golds[i]) : [false, false, false];
+      s.levels[name] = { done: !!L.done, skipped: !!L.skipped && !L.done, golds, clean: !!L.clean && !!L.done, drops: num(L.drops, 0, 9999, 0) | 0, best: num(L.best, 0, 3600, 0) };
+    }
+  }
+  if (typeof raw.blob === 'string' && BLOB_UNLOCK[raw.blob]) s.blob = raw.blob;
+  if (raw.colours && typeof raw.colours === 'object') for (const b in BLOB_UNLOCK) { const c = raw.colours[b]; if (c != null) s.colours[b] = num(c, 0, 3, 0) | 0; }
+  if (raw.seen && typeof raw.seen === 'object') for (const b in BLOB_UNLOCK) if (raw.seen[b]) s.seen[b] = 1;
+  const st = raw.settings || {};
+  s.settings.music = num(st.music, 0, 1, s.settings.music);
+  s.settings.sfx = num(st.sfx, 0, 1, s.settings.sfx);
+  s.settings.mute = !!st.mute;
+  s.settings.quality = ['auto', 'low', 'high'].includes(st.quality) ? st.quality : 'auto';
+  s.settings.motion = num(st.motion, 0, 1, 1);
+  if (raw.endless) s.endless.best = num(raw.endless.best, 0, 1e7, 0);
+  if (raw.falls && typeof raw.falls === 'object') for (const name of LEVEL_ORDER) if (raw.falls[name] != null) s.falls[name] = num(raw.falls[name], 0, 1e6, 0) | 0;
+  s.n = num(raw.n, 0, 1e9, 0) | 0;
+  // a blob that is somehow selected but locked goes back to Goob
+  if (!blobUnlocked(s, s.blob)) s.blob = 'goob';
+  return s;
+}
+
+// Drops count as the best haul per level, so replaying a level never farms drops.
+function totalDrops(s) { let t = 0; for (const k in s.levels) t += s.levels[k].drops; return t; }
+function goldCount(s) { let t = 0; for (const k in s.levels) for (const g of s.levels[k].golds) t += g ? 1 : 0; return t; }
+// Stars per level (brief: finishing, all 3 golden drops, finishing without falling). A skipped level has none.
+function levelStars(s, name) {
+  const L = s.levels[name];
+  if (!L || !L.done) return [false, false, false];
+  return [true, L.golds.every(Boolean), !!L.clean];
+}
+function starCount(s) { let t = 0; for (const k in s.levels) for (const x of levelStars(s, k)) t += x ? 1 : 0; return t; }
+function levelCleared(s, name) { const L = s.levels[name]; return !!(L && (L.done || L.skipped)); }
+function worldFinished(s, w) { for (let n = 1; n <= LEVELS_PER_WORLD; n++) if (!levelCleared(s, `w${w}/${n}`)) return false; return true; }
+function blobUnlocked(s, blob) {
+  const u = BLOB_UNLOCK[blob];
+  if (!u) return false;
+  return totalDrops(s) >= u.drops || (u.world != null && worldFinished(s, u.world));
+}
+function coloursUnlocked(s, blob) {
+  if (!blobUnlocked(s, blob)) return 0;
+  const base = BLOB_UNLOCK[blob].drops, d = totalDrops(s);
+  let n = 1;
+  for (const step of COLOUR_STEPS) if (d >= base + step) n++;
+  return n; // 1 = the blob's own colour only
+}
+// The first level is open; each next one opens when the one before is finished or skipped.
+// A world's first level opens when the previous world is finished.
+function levelUnlocked(s, name) {
+  const i = LEVEL_ORDER.indexOf(name);
+  if (i < 0) return false;
+  if (i === 0) return true;
+  return levelCleared(s, LEVEL_ORDER[i - 1]);
+}
+function canSkip(s, name) { return !levelCleared(s, name) && (s.falls[name] || 0) >= SKIP_AFTER_FALLS; }
+
+// Record a finished run. goldsGot: array of 3 booleans (by golden drop order in the level).
+// Returns what changed, for the results screen: new best, new golds, newly unlocked blobs and levels.
+function recordRun(s, name, run) {
+  const before = { drops: totalDrops(s), blobs: Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b)) };
+  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], clean: false, drops: 0, best: 0 });
+  const starsBefore = levelStars(s, name);
+  const out = { firstClear: !L.done, newBest: false, newGolds: [], newBlobs: [], newStars: [], nextLevel: null, dropsGained: 0 };
+  if (run.finished) {
+    if (!run.falls) L.clean = true;
+    if (!L.best || run.time < L.best) { out.newBest = !!L.best; L.best = run.time; }
+    L.done = true; L.skipped = false;
+    for (let i = 0; i < 3; i++) if (run.golds[i] && !L.golds[i]) { L.golds[i] = true; out.newGolds.push(i); }
+    if (run.drops > L.drops) { out.dropsGained = run.drops - L.drops; L.drops = run.drops; }
+  }
+  s.n++;
+  const starsAfter = levelStars(s, name);
+  out.newStars = [0, 1, 2].filter((i) => starsAfter[i] && !starsBefore[i]);
+  out.stars = starsAfter;
+  const i = LEVEL_ORDER.indexOf(name);
+  if (i >= 0 && i + 1 < LEVEL_ORDER.length) out.nextLevel = LEVEL_ORDER[i + 1];
+  out.newBlobs = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b) && !before.blobs.includes(b));
+  return out;
+}
+function recordSkip(s, name) {
+  const L = s.levels[name] || (s.levels[name] = { done: false, skipped: false, golds: [false, false, false], clean: false, drops: 0, best: 0 });
+  if (!L.done) L.skipped = true;
+}
+function recordFall(s, name) { s.falls[name] = (s.falls[name] || 0) + 1; }
+
+// ---- storage -----------------------------------------------------------------------------
+// Two copies, written alternately with a counter, so a write cut off half-way leaves the other intact.
+function makeStore(storage) {
+  let ls = storage;
+  if (ls === undefined) { try { ls = window.localStorage; ls.getItem('x'); } catch (e) { ls = null; } }
+  const mem = {};
+  const get = (k) => { try { return ls ? ls.getItem(k) : (k in mem ? mem[k] : null); } catch (e) { return k in mem ? mem[k] : null; } };
+  const set = (k, v) => { try { if (ls) ls.setItem(k, v); else mem[k] = v; return true; } catch (e) { mem[k] = v; return false; } };
+  return {
+    load() {
+      const parse = (t) => { if (!t) return null; try { const o = JSON.parse(t); return o && o.v === 1 ? o : null; } catch (e) { return null; } };
+      const a = parse(get(SAVE_KEY)), b = parse(get(SAVE_KEY_B));
+      // the copy with the higher write counter wins; a corrupt copy is ignored
+      const pick = a && b ? ((a.n | 0) >= (b.n | 0) ? a : b) : a || b;
+      return sanitizeSave(pick);
+    },
+    save(s) {
+      const text = JSON.stringify(s);
+      // write the older copy first, then the newer one, so one is always whole
+      return set((s.n & 1) ? SAVE_KEY_B : SAVE_KEY, text) & set((s.n & 1) ? SAVE_KEY : SAVE_KEY_B, text);
+    },
+  };
+}
+
+// ---- src/game/ui.js
+// Menus and HUD as a DOM layer over the canvas: home, world map, blob closet, pause, results, settings.
+// Icons, numbers and blob names only: nothing needs reading to play.
+
+const ICON = {
+  play: '<path d="M8 5v14l11-7z"/>',
+  pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
+  restart: '<path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/>',
+  map: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  gear: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-1.9-.4a6.9 6.9 0 0 1-.6 1.5l1.1 1.6-1.8 1.8-1.6-1.1c-.5.3-1 .5-1.5.6l-.4 1.9h-2.6l-.4-1.9a6.9 6.9 0 0 1-1.5-.6l-1.6 1.1-1.8-1.8 1.1-1.6c-.3-.5-.5-1-.6-1.5l-1.9-.4v-2.6l1.9-.4c.1-.5.3-1 .6-1.5L5.4 6.5l1.8-1.8 1.6 1.1c.5-.3 1-.5 1.5-.6l.4-1.9h2.6l.4 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.8 1.8-1.1 1.6c.3.5.5 1 .6 1.5l1.9.4z"/>',
+  lock: '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>',
+  drop: '<path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z"/>',
+  clock: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 9.4 3.5 2.1-1 1.7L11 13V7h2z"/>',
+  left: '<path d="M15 5l-7 7 7 7"/>',
+  right: '<path d="M9 5l7 7-7 7"/>',
+  check: '<path d="M5 12l4 4 10-10"/>',
+  skip: '<path d="M5 5v14l9-7zM15 5h3v14h-3z"/>',
+  music: '<path d="M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/>',
+  home: '<path d="M3 11l9-8 9 8M6 9v11h12V9"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9z"/>',
+  next: '<path d="M5 5v14l9-7zM13 5v14l9-7z"/>',
+  star: '<path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z"/>',
+  flag: '<path d="M6 21V3M6 4h11l-2.5 4L17 12H6" />',
+  fall: '<path d="M12 3v11M7.5 10l4.5 4.5 4.5-4.5M5 20h4M15 20h4"/>',
+};
+const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall']);
+function icon(name, cls) {
+  const st = STROKE_ICONS.has(name) ? 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"';
+  return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" ${st}>${ICON[name]}</svg>`;
+}
+// Ability pictograms for the closet (drawn, not written)
+const ABILITY_ICON = {
+  goob: '<circle cx="12" cy="14" r="6" fill="currentColor"/>',
+  frog: '<path d="M12 3l5 6h-3v9h-4V9H7z" fill="currentColor"/><path d="M5 21h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  fox: '<path d="M3 8h8M2 12h10M3 16h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="17" cy="12" r="4.5" fill="currentColor"/>',
+  puffer: '<path d="M4 9a8 6 0 0 1 16 0z" fill="currentColor"/><path d="M5 9l7 9 7-9M12 9v9" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="19.5" r="2" fill="currentColor"/>',
+  octopus: '<path d="M4 18h7v-6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M14 6h6v4h-6z" fill="currentColor"/><path d="M11 12c1-3 2-5 3-5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  penguin: '<path d="M3 20h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7 6h10v4H7z" fill="currentColor"/><ellipse cx="12" cy="16" rx="7" ry="2.6" fill="currentColor"/>',
+  bat: '<path d="M6 20l6-7 6 7M6 13l6-7 6 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  snail: '<path d="M3 4h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 6v8" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/><circle cx="12" cy="17" r="4" fill="currentColor"/>',
+};
+const BLOB_NAMES = { goob: 'Goob', frog: 'Frog', fox: 'Fox', puffer: 'Puffer', octopus: 'Octopus', penguin: 'Penguin', bat: 'Bat', snail: 'Snail' };
+// three extra colours per blob (body, belly) on top of its own
+const BLOB_COLOURS = {
+  goob: [['#ff7ab8', '#ffd0e6'], ['#5ec8ff', '#d2f0ff'], ['#ffd24a', '#fff3c4']],
+  frog: [['#2ba9a0', '#d9f6ef'], ['#b0d94a', '#f4ffd6'], ['#ff8f6b', '#ffe3d6']],
+  fox: [['#c95a2a', '#ffe8d1'], ['#f2f2f2', '#ffffff'], ['#3d3d52', '#d6d6e6']],
+  puffer: [['#ff9ec4', '#ffe4ef'], ['#9ff0d0', '#e6fff6'], ['#ffb15c', '#ffe9d0']],
+  octopus: [['#ff6f8f', '#ffd6df'], ['#46c2c7', '#d4f5f6'], ['#f0a64a', '#ffe7c9']],
+  penguin: [['#3a5a40', '#ffffff'], ['#6a2f6a', '#ffffff'], ['#1c1c24', '#ffe8a8']],
+  bat: [['#3b3f66', '#a9b0e6'], ['#a83b3b', '#f0a7a7'], ['#2f5f3f', '#a8e0b8']],
+  snail: [['#c8e0ff', '#eef6ff'], ['#d8ffa8', '#f4ffe6'], ['#ffd27a', '#fff2d0']],
+};
+const WORLD_TINTS = ['#ff9cc2', '#59d3c9', '#7aa7ff', '#ffd24a', '#d65cff'];
+
+const UI_CSS = `
+#ui { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; font-weight: 800; color: #fff; -webkit-tap-highlight-color: transparent; }
+#ui .scr { position: absolute; inset: 0; display: none; }
+#ui .scr.on { display: block; }
+#ui .ic { width: 1em; height: 1em; display: block; }
+#ui button { pointer-events: auto; font: inherit; color: #fff; border: 0; cursor: pointer; outline: none; display: flex; align-items: center; justify-content: center; gap: .3em;
+  background: linear-gradient(#ff8fbd, #e2558f); border-radius: 999px; box-shadow: 0 .18em 0 #a8336a, 0 .3em .6em rgba(80,20,60,.35), inset 0 .12em .1em rgba(255,255,255,.45);
+  text-shadow: 0 .06em 0 rgba(120,20,70,.5); transition: transform .08s; padding: 0; }
+#ui button:active, #ui button.down { transform: translateY(.12em) scale(.97); box-shadow: 0 .06em 0 #a8336a, 0 .15em .3em rgba(80,20,60,.3), inset 0 .12em .1em rgba(255,255,255,.45); }
+#ui button:focus-visible { box-shadow: 0 0 0 .18em #fff, 0 .18em 0 #a8336a; }
+#ui button.cream { background: linear-gradient(#fffaf2, #f4dcd0); color: #c2456f; text-shadow: none; box-shadow: 0 .18em 0 #c99aa8, 0 .3em .6em rgba(80,20,60,.3), inset 0 .12em .1em #fff; }
+#ui button.round { width: 2.6em; height: 2.6em; font-size: var(--s); }
+#ui button.big { width: 4.6em; height: 4.6em; font-size: var(--s); }
+#ui button.round > .ic { width: 1.15em; height: 1.15em; }
+#ui button.big > .ic { width: 2.1em; height: 2.1em; }
+#ui .worlds button > span, #ui .lvl button > span { font-size: 1.05em; }
+#ui.set .scr.on:not(#ui-settings) .center, #ui.set .scr.on:not(#ui-settings) [class^=corner], #ui.set .scr.on:not(#ui-settings) .hud-tl, #ui.set .scr.on:not(#ui-settings) .hud-tr { visibility: hidden; }
+#ui .home-title { position: absolute; left: 0; right: 0; top: .45em; display: flex; justify-content: center; font-size: var(--s); }
+@media (max-height: 460px) { #ui .home-title .title { font-size: calc(var(--s) * 2.35); } }
+#ui .home-play { position: absolute; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; font-size: var(--s); }
+#ui button[disabled] { filter: grayscale(.8) brightness(.85); cursor: default; }
+#ui .panel { pointer-events: auto; background: linear-gradient(rgba(255,244,250,.92), rgba(255,226,238,.92)); color: #8b3a66; border-radius: 1.2em; box-shadow: 0 .4em 1.4em rgba(60,10,50,.35), inset 0 .15em .2em #fff; }
+#ui .row { display: flex; align-items: center; justify-content: center; gap: .7em; }
+#ui .pill { display: inline-flex; align-items: center; gap: .3em; background: rgba(60,20,60,.42); border-radius: 999px; padding: .25em .7em; backdrop-filter: blur(4px); }
+#ui .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(60,20,60,.15), rgba(40,10,40,.55)); pointer-events: auto; }
+#ui .title { font-size: calc(var(--s) * 2.9); white-space: nowrap; letter-spacing: .02em; color: #fff; text-shadow: 0 .06em 0 #d14d86, 0 .12em 0 #a8336a, 0 .25em .5em rgba(60,10,50,.5); line-height: .95; text-align: center; }
+#ui .title b { color: #a6f06a; text-shadow: 0 .06em 0 #5cb83a, 0 .12em 0 #3d8a25, 0 .25em .5em rgba(20,60,20,.4); }
+#ui .gold { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
+#ui .dim { opacity: .3; }
+#ui .worlds { display: flex; gap: .55em; justify-content: center; }
+#ui .worlds button { width: 2.3em; height: 2.3em; font-size: var(--s); }
+#ui .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9em 1.1em; }
+#ui .lvl { display: flex; flex-direction: column; align-items: center; gap: .2em; }
+#ui .lvl button { width: 2.5em; height: 2.5em; font-size: calc(var(--s) * 1.05); }
+#ui .lvl .g { display: flex; gap: .12em; font-size: calc(var(--s) * .72); color: #8b3a66; }
+#ui .swatch { width: 1.6em; height: 1.6em; border-radius: 50%; font-size: var(--s); box-shadow: 0 .12em 0 rgba(0,0,0,.25), inset 0 .1em .1em rgba(255,255,255,.6); }
+#ui .swatch.sel { outline: .16em solid #fff; outline-offset: .1em; }
+#ui input[type=range] { pointer-events: auto; width: 9em; accent-color: #e2558f; height: 1.4em; }
+#ui .stars { display: flex; gap: .9em; }
+#ui .st { display: flex; flex-direction: column; align-items: center; gap: .25em; }
+#ui .st .big { font-size: calc(var(--s) * 2.3); color: #ffd24a; filter: drop-shadow(0 .05em 0 #b8801f); }
+#ui .st .big .ic { transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
+#ui .st.wait .big .ic { transform: scale(0); }
+#ui .st.off .big { color: #8b3a66; filter: none; opacity: .22; }
+#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * .8); color: #8b3a66; min-height: 1.2em; }
+#ui .st .cond .dim { opacity: .3; }
+#ui .lvl .g .on { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
+#ui .new { font-size: calc(var(--s) * .9); color: #fff; background: #59c24a; border-radius: 999px; padding: .15em .6em; box-shadow: 0 .12em 0 #3d8a25; }
+#ui .hud-tl { position: absolute; left: calc(.6em + env(safe-area-inset-left)); top: .6em; display: flex; gap: .4em; font-size: calc(var(--s) * .8); }
+#ui .hud-tr { position: absolute; right: calc(.6em + env(safe-area-inset-right)); top: .6em; font-size: calc(var(--s) * .8); }
+#ui .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9em; font-size: var(--s); }
+#ui .corner-tl { position: absolute; left: calc(.8em + env(safe-area-inset-left)); top: .8em; font-size: var(--s); }
+#ui .corner-tr { position: absolute; right: calc(.8em + env(safe-area-inset-right)); top: .8em; font-size: var(--s); display: flex; gap: .5em; }
+#ui .corner-bl { position: absolute; left: calc(.8em + env(safe-area-inset-left)); bottom: .8em; font-size: var(--s); }
+#ui .corner-br { position: absolute; right: calc(.8em + env(safe-area-inset-right)); bottom: .8em; font-size: var(--s); }
+#ui .blobname { font-size: calc(var(--s) * 1.5); text-shadow: 0 .08em 0 rgba(120,20,70,.6), 0 .2em .4em rgba(60,10,50,.4); }
+#ui .cost { font-size: calc(var(--s) * 1.1); }
+#ui .abil { width: 2.2em; height: 2.2em; font-size: var(--s); color: #fff; background: rgba(60,20,60,.4); border-radius: 50%; padding: .35em; box-sizing: border-box; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
+#ui .pop { animation: pop .35s ease-out both; }
+`;
+
+function makeUI(G) {
+  const st = document.createElement('style'); st.textContent = UI_CSS; document.head.appendChild(st);
+  const root = document.createElement('div'); root.id = 'ui'; document.body.appendChild(root);
+  const U = { root, screens: {}, G, cur: null, closetIx: 0, mapWorld: 1 };
+  const scr = (id, html) => { const d = document.createElement('div'); d.className = 'scr'; d.id = 'ui-' + id; d.innerHTML = html; root.appendChild(d); U.screens[id] = d; return d; };
+  const $ = (sel, el) => (el || root).querySelector(sel);
+  const on = (el, fn) => {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('down'); });
+    el.addEventListener('pointerup', (e) => { el.classList.remove('down'); if (!el.disabled) { G.audioTap && G.audioTap(); fn(e); } });
+    el.addEventListener('pointerleave', () => el.classList.remove('down'));
+    el.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); fn(e); } });
+  };
+
+  // ---- home
+  scr('home', `
+    <div class="home-title"><div class="title">Goo <b>Run</b></div></div>
+    <div class="home-play"><button class="big" data-a="play">${icon('play')}</button></div>
+    <div class="corner-tl"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span> <span class="pill"><span class="gold">${icon('star')}</span><span data-v="stars">0</span></span></div>
+    <div class="corner-tr"><button class="round cream" data-a="closet" data-k="blob">${icon('gem')}</button><button class="round cream" data-a="settings">${icon('gear')}</button></div>`);
+  on($('[data-a=play]', U.screens.home), () => G.goMap());
+  on($('[data-a=closet]', U.screens.home), () => G.goCloset());
+  on($('[data-a=settings]', U.screens.home), () => U.showSettings());
+
+  // ---- world map
+  scr('map', `
+    <div class="shade"></div>
+    <div class="center"><div class="panel" style="padding:1em 1.3em"><div class="worlds"></div><div style="height:1em"></div><div class="levels"></div></div></div>
+    <div class="corner-tl"><button class="round cream" data-a="home">${icon('home')}</button></div>
+    <div class="corner-tr"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span></div>`);
+  on($('[data-a=home]', U.screens.map), () => G.goHome());
+
+  // ---- closet
+  scr('closet', `
+    <div class="corner-tl"><button class="round cream" data-a="back">${icon('home')}</button></div>
+    <div class="corner-tr"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span></div>
+    <div style="position:absolute;left:0;right:0;top:46%;display:flex;justify-content:space-between;padding:0 calc(1em + env(safe-area-inset-left));font-size:var(--s)">
+      <button class="round" data-a="prev">${icon('left')}</button><button class="round" data-a="next">${icon('right')}</button></div>
+    <div style="position:absolute;left:0;right:0;bottom:.8em;display:flex;flex-direction:column;align-items:center;gap:.5em;font-size:var(--s)">
+      <div class="row"><span class="abil" data-v="abil"></span><span class="blobname" data-v="name"></span></div>
+      <div class="row" data-v="swatches"></div>
+      <div class="row" data-v="action"></div>
+    </div>`);
+  on($('[data-a=back]', U.screens.closet), () => G.goHome());
+  on($('[data-a=prev]', U.screens.closet), () => U.closetMove(-1));
+  on($('[data-a=next]', U.screens.closet), () => U.closetMove(1));
+
+  // ---- play HUD
+  scr('hud', `
+    <div class="hud-tl"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span><span class="pill" data-v="golds"></span></div>
+    <div class="hud-tr"><button class="round cream" data-a="pause">${icon('pause')}</button></div>`);
+  on($('[data-a=pause]', U.screens.hud), () => G.pause(true));
+
+  // ---- pause
+  scr('pause', `
+    <div class="shade"></div>
+    <div class="center"><div class="panel row" style="padding:1em 1.4em;gap:.8em">
+      <button class="big" data-a="resume">${icon('play')}</button>
+      <div style="display:flex;flex-direction:column;gap:.6em">
+        <div class="row"><button class="round cream" data-a="restart">${icon('restart')}</button><button class="round cream" data-a="map">${icon('map')}</button></div>
+        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" title="skip">${icon('skip')}</button></div>
+      </div></div></div>`);
+  on($('[data-a=resume]', U.screens.pause), () => G.pause(false));
+  on($('[data-a=restart]', U.screens.pause), () => G.restart());
+  on($('[data-a=map]', U.screens.pause), () => G.goMap());
+  on($('[data-a=settings]', U.screens.pause), () => U.showSettings());
+  on($('[data-a=skip]', U.screens.pause), () => G.skipLevel());
+
+  // ---- results
+  scr('results', `
+    <div class="shade"></div>
+    <div class="center"><div class="panel" style="padding:1em 1.6em;display:flex;flex-direction:column;align-items:center;gap:.7em">
+      <div class="stars" data-v="stars"></div>
+      <div class="row" style="gap:1.2em;font-size:calc(var(--s)*1.1)">
+        <span class="row" style="gap:.25em">${icon('clock')}<span data-v="time"></span></span>
+        <span class="row" style="gap:.25em">${icon('drop')}<span data-v="drops"></span></span>
+      </div>
+      <div class="row" data-v="news"></div>
+      <div class="row"><button class="round cream" data-a="map">${icon('map')}</button><button class="round cream" data-a="again">${icon('restart')}</button><button class="big" data-a="next" style="font-size:calc(var(--s)*.8)">${icon('next')}</button></div>
+    </div></div>`);
+  on($('[data-a=map]', U.screens.results), () => G.goMap());
+  on($('[data-a=again]', U.screens.results), () => G.restart());
+  on($('[data-a=next]', U.screens.results), () => G.nextLevel());
+
+  // ---- settings (an overlay on whatever screen is showing)
+  scr('settings', `
+    <div class="shade"></div>
+    <div class="center"><div class="panel" style="padding:1em 1.4em;display:flex;flex-direction:column;gap:.8em;align-items:stretch">
+      <div class="row" style="justify-content:space-between">${icon('music')}<input type="range" min="0" max="1" step="0.05" data-v="music"></div>
+      <div class="row" style="justify-content:space-between">${icon('sound')}<input type="range" min="0" max="1" step="0.05" data-v="sfx"></div>
+      <div class="row" data-v="quality" style="justify-content:space-between"></div>
+      <div class="row" style="justify-content:space-between"><button class="round cream" data-a="reset" title="hold to erase">${icon('trash')}</button><button class="round" data-a="close">${icon('check')}</button></div>
+    </div></div>`);
+  on($('[data-a=close]', U.screens.settings), () => U.hideSettings());
+  $('[data-v=music]', U.screens.settings).addEventListener('input', (e) => { G.save.settings.music = +e.target.value; G.applySettings(); });
+  $('[data-v=sfx]', U.screens.settings).addEventListener('input', (e) => { G.save.settings.sfx = +e.target.value; G.applySettings(); G.audioTap && G.audioTap(); });
+  // erase progress: hold the button for 1.5 s (it fills while held)
+  const reset = $('[data-a=reset]', U.screens.settings);
+  let holdT = null;
+  reset.addEventListener('pointerdown', () => { reset.style.transition = 'background 1.5s linear'; reset.style.background = '#e2558f'; holdT = setTimeout(() => { G.eraseProgress(); reset.style.background = ''; }, 1500); });
+  const cancelHold = () => { clearTimeout(holdT); reset.style.transition = ''; reset.style.background = ''; };
+  reset.addEventListener('pointerup', cancelHold); reset.addEventListener('pointerleave', cancelHold);
+
+  U.set = (sel, v, el) => { const n = (el || root).querySelectorAll(`[data-v=${sel}]`); n.forEach((x) => { x.textContent = v; }); };
+
+  U.show = (id) => {
+    for (const k in U.screens) if (k !== 'settings') U.screens[k].classList.toggle('on', k === id);
+    U.cur = id;
+    U.refresh();
+    const f = U.screens[id] && U.screens[id].querySelector('button:not([disabled])');
+    if (f && id !== 'hud') f.focus({ preventScroll: true });
+  };
+  U.showSettings = () => {
+    const s = G.save.settings, el = U.screens.settings;
+    $('[data-v=music]', el).value = s.music; $('[data-v=sfx]', el).value = s.sfx;
+    const q = $('[data-v=quality]', el);
+    q.innerHTML = '';
+    // quality: 1, 2 or 3 bars (low / auto / high)
+    [['low', 1], ['auto', 2], ['high', 3]].forEach(([k, n]) => {
+      const b = document.createElement('button'); b.className = 'round ' + (s.quality === k ? '' : 'cream');
+      b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="currentColor">${[0, 1, 2].map((i) => `<rect x="${4 + i * 6}" y="${16 - i * 5}" width="4" height="${4 + i * 5}" rx="1" opacity="${i < n ? 1 : 0.25}"/>`).join('')}</svg>`;
+      on(b, () => { s.quality = k; G.applySettings(); U.showSettings(); });
+      q.appendChild(b);
+    });
+    el.classList.add('on'); root.classList.add('set');
+    const f = el.querySelector('button'); if (f) f.focus({ preventScroll: true });
+  };
+  U.hideSettings = () => {
+    U.screens.settings.classList.remove('on'); root.classList.remove('set'); G.persist();
+    const f = U.screens[U.cur] && U.screens[U.cur].querySelector('[data-a=settings]'); if (f) f.focus({ preventScroll: true });
+  };
+
+  U.refresh = () => {
+    const s = G.save, drops = totalDrops(s);
+    U.set('drops', drops, U.screens.home); U.set('drops', drops, U.screens.map); U.set('drops', drops, U.screens.closet);
+    U.set('stars', starCount(s), U.screens.home);
+    if (U.cur === 'map') U.buildMap();
+    if (U.cur === 'closet') U.buildCloset();
+    if (U.cur === 'pause') $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none';
+  };
+
+  U.buildMap = () => {
+    const s = G.save, el = U.screens.map, wEl = $('.worlds', el), lEl = $('.levels', el);
+    wEl.innerHTML = ''; lEl.innerHTML = '';
+    for (let w = 1; w <= WORLDS_N; w++) {
+      const open = levelUnlocked(s, `w${w}/1`) && G.hasLevel(`w${w}/1`);
+      const b = document.createElement('button');
+      b.className = 'round' + (w === U.mapWorld ? '' : ' cream');
+      b.style.background = w === U.mapWorld ? `linear-gradient(${WORLD_TINTS[w - 1]}, #e2558f)` : '';
+      b.innerHTML = open ? `<span>${w}</span>` : icon('lock');
+      b.disabled = !open;
+      on(b, () => { U.mapWorld = w; U.buildMap(); G.mapPreview(w); });
+      wEl.appendChild(b);
+    }
+    for (let n = 1; n <= LEVELS_PER_WORLD; n++) {
+      const name = `w${U.mapWorld}/${n}`, L = s.levels[name];
+      const open = levelUnlocked(s, name) && G.hasLevel(name);
+      const d = document.createElement('div'); d.className = 'lvl';
+      const b = document.createElement('button');
+      b.className = 'round' + (L && (L.done || L.skipped) ? ' cream' : '');
+      b.innerHTML = open ? `<span>${n}</span>` : icon('lock');
+      b.disabled = !open;
+      on(b, () => G.startLevel(name));
+      d.appendChild(b);
+      const g = document.createElement('div'); g.className = 'g';
+      const st = levelStars(s, name);
+      g.innerHTML = st.map((on) => `<span class="${on ? 'on' : 'dim'}">${icon('star')}</span>`).join('');
+      d.appendChild(g);
+      lEl.appendChild(d);
+    }
+  };
+
+  U.closetMove = (dir) => { U.closetIx = (U.closetIx + dir + CHAR_ORDER.length) % CHAR_ORDER.length; U.buildCloset(); G.closetShow(CHAR_ORDER[U.closetIx]); };
+  U.buildCloset = () => {
+    const s = G.save, el = U.screens.closet, blob = CHAR_ORDER[U.closetIx];
+    const open = blobUnlocked(s, blob);
+    U.set('name', open ? BLOB_NAMES[blob] : '?', el);
+    $('[data-v=abil]', el).innerHTML = `<svg class="ic" viewBox="0 0 24 24">${ABILITY_ICON[blob]}</svg>`;
+    const sw = $('[data-v=swatches]', el); sw.innerHTML = '';
+    const act = $('[data-v=action]', el); act.innerHTML = '';
+    if (open) {
+      const nCol = coloursUnlocked(s, blob), cur = s.colours[blob] || 0;
+      const own = BLOB_LOOKS[blob];
+      const all = [[own.body, own.belly]].concat(BLOB_COLOURS[blob].map(([a, b]) => [hex(a), hex(b)]));
+      all.forEach((c, i) => {
+        const b = document.createElement('button'); b.className = 'swatch' + (i === cur ? ' sel' : '');
+        const css = (v) => `rgb(${v.map((x) => Math.round(Math.pow(x, 1 / 2.2) * 255)).join(',')})`;
+        b.style.background = `linear-gradient(135deg, ${css(c[0])} 55%, ${css(c[1])} 55%)`;
+        if (i >= nCol) { b.disabled = true; b.innerHTML = `<span style="font-size:.6em">${icon('lock')}</span>`; }
+        on(b, () => { s.colours[blob] = i; G.persist(); U.buildCloset(); G.closetShow(blob); });
+        sw.appendChild(b);
+      });
+      const sel = document.createElement('button');
+      sel.className = 'big' + (s.blob === blob ? ' cream' : '');
+      sel.style.fontSize = 'calc(var(--s) * .7)';
+      sel.innerHTML = icon('check');
+      on(sel, () => { s.blob = blob; G.persist(); U.buildCloset(); });
+      act.appendChild(sel);
+    } else {
+      const u = BLOB_UNLOCK[blob];
+      act.innerHTML = `<span class="pill cost">${icon('lock')} ${icon('drop')}${u.drops}${u.world ? `&nbsp; ${icon('map')}${u.world}` : ''}</span>`;
+    }
+  };
+
+  U.hud = (sim) => {
+    const el = U.screens.hud;
+    const d = sim.drops;
+    if (U._d !== d) { U._d = d; U.set('drops', d, el); }
+    const g = sim.golds;
+    if (U._g !== g) { U._g = g; $('[data-v=golds]', el).innerHTML = [0, 1, 2].map((i) => `<span class="${i < g ? 'gold' : 'dim'}">${icon('drop')}</span>`).join(''); }
+  };
+
+  U.results = (sim, rec, level) => {
+    const el = U.screens.results;
+    // three stars: finished / all 3 golden drops (over all runs) / no falls; under each, what it is for
+    const conds = [
+      icon('flag'),
+      G.save.levels[level.name].golds.map((g) => `<span class="${g ? 'gold' : 'dim'}">${icon('drop')}</span>`).join(''),
+      `${icon('fall')}<span>${sim.falls}</span>`,
+    ];
+    const box = $('[data-v=stars]', el);
+    box.innerHTML = rec.stars.map((on, i) => `<div class="st ${on ? '' : 'off'}${rec.newStars.includes(i) ? ' wait' : ''}"><span class="big">${icon('star')}</span><span class="cond">${conds[i]}</span></div>`).join('');
+    // new stars pop in one after another
+    rec.newStars.forEach((i, k) => setTimeout(() => box.children[i].classList.remove('wait'), 250 + k * 260));
+    U.set('time', sim.finishTime.toFixed(1), el);
+    U.set('drops', sim.drops, el);
+    const news = $('[data-v=news]', el); news.innerHTML = '';
+    if (rec.newBest) news.innerHTML += `<span class="new pop">${icon('clock')}</span>`;
+    for (const b of rec.newBlobs) news.innerHTML += `<span class="new pop row"><svg class="ic" viewBox="0 0 24 24">${ABILITY_ICON[b]}</svg>${BLOB_NAMES[b]}</span>`;
+    $('[data-a=next]', el).disabled = !(rec.nextLevel && G.hasLevel(rec.nextLevel) && levelUnlocked(G.save, rec.nextLevel));
+    U.show('results');
+  };
+
+  return U;
+}
+
 // ---- src/game/devpanel.js
 // Dev-only tuning panel: open the game with ?tune. Sliders change values live; "Copy" puts the
 // changed values on the clipboard as JSON. Nothing here runs unless ?tune is in the address.
@@ -3761,17 +4421,33 @@ function devLiveInit() {
 const GAME = {
   R: null, play: null, input: null, manual: false, last: 0, dprCap: 1.5,
   frameMs: new Float32Array(120), frameIdx: 0, jsMs: 0,
+  mode: 'boot', save: null, store: null, ui: null, level: null, resultsAt: 0, closetT: 0,
 };
+const MENU_LEVEL = 'menu/1';
 
+const LEVEL_CACHE = {};
 function levelText(name) {
   if (typeof LEVEL_TEXT !== 'undefined' && LEVEL_TEXT[name]) return Promise.resolve(LEVEL_TEXT[name]);
-  return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); });
+  // dev: fetch fresh for real levels (live editing), keep the menu level once loaded
+  if (LEVEL_CACHE[name]) return Promise.resolve(LEVEL_CACHE[name]);
+  return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); })
+    .then((t) => { if (name === MENU_LEVEL) LEVEL_CACHE[name] = t; return t; });
+}
+// Which real levels exist in this build (dev: the worlds whose files are in the repo)
+function hasLevel(name) {
+  if (typeof LEVEL_TEXT !== 'undefined') return !!LEVEL_TEXT[name];
+  return /^w1\/[1-8]$/.test(name);
 }
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
+  const q = GAME.save ? GAME.save.settings.quality : 'auto';
+  GAME.dprCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
   const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap);
   rendererResize(GAME.R, w, h, dpr);
+  // UI scale: one unit for every screen, from the short side (640x360 phones up to big desktops)
+  const s = Math.max(14, Math.min(30, Math.min(w / 34, h / 17)));
+  document.documentElement.style.setProperty('--s', s + 'px');
 }
 
 function frame(now) {
@@ -3780,36 +4456,202 @@ function frame(now) {
   const dt = GAME.last ? Math.min((now - GAME.last) / 1000, 0.1) : 1 / 60;
   GAME.last = now;
   const t0 = performance.now();
-  if (GAME.play) {
-    playFrame(GAME.play, dt, GAME.input.read());
-    playRender(GAME.play);
-  }
+  tick(dt);
+  if (GAME.play) playRender(GAME.play);
   GAME.jsMs = performance.now() - t0;
   GAME.frameMs[GAME.frameIdx++ % GAME.frameMs.length] = dt * 1000;
 }
 
-async function startLevel(name, charName) {
+// One frame of game logic for the current mode (also used by the test hooks).
+function tick(dt, inputOverride) {
+  const P = GAME.play;
+  if (!P) return;
+  if (GAME.mode === 'play') {
+    playFrame(P, dt, inputOverride || GAME.input.read());
+    GAME.ui.hud(P.sim);
+    if (P.sim.finished && GAME.resultsAt && performance.now() >= GAME.resultsAt) showResults();
+  } else if (GAME.mode === 'closet') {
+    GAME.closetT += dt;
+    closetCam(P);
+    playFrame(P, dt, null);
+  } else {
+    // home and map: the menu level runs itself behind the buttons, and starts over at its end
+    playFrame(P, dt, inputOverride || autoPilot(P.sim));
+    if (P.sim.finished && !GAME.menuReset) { GAME.menuReset = true; makeLevelPlay(MENU_LEVEL, GAME.save.blob).then((Q) => { if (GAME.play === P) GAME.play = Q; GAME.menuReset = false; }); }
+  }
+}
+
+// The closet camera swings slowly in front of the blob, aimed a little below it so the blob
+// sits in the upper middle of the screen, clear of the name and colour buttons.
+function closetCam(P) {
+  const a = Math.sin(GAME.closetT * 0.6) * 0.6;
+  P.camOverride = [Math.sin(a) * 3.4, 0.55, Math.cos(a) * 3.4, 38, -0.32];
+}
+
+function blobLook(blob, colour) {
+  const base = BLOB_LOOKS[blob] || BLOB_LOOKS.goob;
+  if (!colour) return base;
+  const c = BLOB_COLOURS[blob][colour - 1];
+  const body = hex(c[0]);
+  return Object.assign({}, base, { body, belly: hex(c[1]), glow: body.map((x) => x * 0.8) });
+}
+
+async function makeLevelPlay(name, blob) {
   const text = await levelText(name);
   const level = parseLevel(text, name);
-  GAME.play = makePlay(GAME.R, level, charName || 'goob');
-  return GAME.play;
+  const P = makePlay(GAME.R, level, blob);
+  P.look = blobLook(blob, GAME.save ? GAME.save.colours[blob] || 0 : 0);
+  return P;
 }
+
+async function startLevel(name, charName) {
+  const blob = charName || (GAME.save ? GAME.save.blob : 'goob');
+  const P = await makeLevelPlay(name, blob);
+  GAME.play = P; GAME.level = P.level; GAME.mode = 'play'; GAME.resultsAt = 0;
+  P.sim.runOut = true;
+  P.onEvent = (e) => {
+    if (e.type === EV.FALL && GAME.save) recordFall(GAME.save, name);
+    if (e.type === EV.FINISH) GAME.resultsAt = performance.now() + 1200;
+  };
+  if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  return P;
+}
+
+function goldsOf(sim) {
+  const golds = sim.level.items.filter((it) => it.kind === ITEM.GOLD);
+  return [0, 1, 2].map((i) => !!(golds[i] && sim.collected[golds[i].id]));
+}
+
+function showResults() {
+  const P = GAME.play, sim = P.sim;
+  GAME.resultsAt = 0;
+  const rec = recordRun(GAME.save, P.level.name, { finished: true, golds: goldsOf(sim), drops: sim.drops, time: sim.finishTime, falls: sim.falls });
+  persist();
+  GAME.mode = 'results';
+  P.paused = true; P.idle = true;
+  GAME.ui.results(sim, rec, P.level);
+}
+
+function persist() { if (GAME.store && GAME.save) GAME.store.save(GAME.save); }
+
+async function goMenu(mode) {
+  if (!GAME.play || GAME.play.level.name !== MENU_LEVEL || GAME.play.charName !== GAME.save.blob) {
+    GAME.play = await makeLevelPlay(MENU_LEVEL, GAME.save.blob);
+  }
+  GAME.play.paused = false; GAME.play.idle = false; GAME.play.camOverride = null;
+  GAME.mode = mode;
+  GAME.ui.show(mode);
+}
+
+const GAMEAPI = {
+  goHome: () => goMenu('home'),
+  goMap: () => { GAME.ui.mapWorld = GAME.level && /^w(\d)/.test(GAME.level.name) ? +GAME.level.name[1] : GAME.ui.mapWorld; return goMenu('map'); },
+  async goCloset() {
+    GAME.ui.closetIx = Math.max(0, CHAR_ORDER.indexOf(GAME.save.blob));
+    await GAMEAPI.closetShow(GAME.save.blob);
+    GAME.mode = 'closet'; GAME.ui.show('closet');
+  },
+  async closetShow(blob) {
+    const token = GAME.closetToken = (GAME.closetToken || 0) + 1;
+    const P = await makeLevelPlay(MENU_LEVEL, blob);
+    if (token !== GAME.closetToken) return; // a later press won
+    P.paused = true; P.idle = true;
+    if (!blobUnlocked(GAME.save, blob)) P.look = Object.assign({}, P.look, { body: [0.18, 0.12, 0.22], belly: [0.3, 0.22, 0.34], featA: [0.16, 0.1, 0.2], featB: [0.2, 0.14, 0.24], glow: [0.1, 0.06, 0.14] });
+    // one frame now, so the camera and blob are placed before the first draw
+    closetCam(P);
+    playFrame(P, 1 / 60, null);
+    GAME.play = P;
+  },
+  startLevel: (name) => startLevel(name),
+  restart: () => startLevel(GAME.level.name),
+  nextLevel: () => { const i = LEVEL_ORDER.indexOf(GAME.level.name); if (i >= 0 && i + 1 < LEVEL_ORDER.length) startLevel(LEVEL_ORDER[i + 1]); },
+  pause(on) {
+    if (GAME.mode !== 'play' && GAME.mode !== 'pause') return;
+    GAME.play.paused = on; GAME.mode = on ? 'pause' : 'play';
+    GAME.input.clear();
+    GAME.ui.show(on ? 'pause' : 'hud');
+    if (on) persist();
+  },
+  skipLevel() {
+    recordSkip(GAME.save, GAME.level.name); persist();
+    GAMEAPI.nextLevel();
+  },
+  mapPreview() {},
+  applySettings() { resize(); if (GAME.audio) GAME.audio.setVolumes(GAME.save.settings); },
+  persist,
+  eraseProgress() { const keep = GAME.save.settings; GAME.save = newSave(); GAME.save.settings = keep; persist(); GAMEAPI.goHome(); },
+  hasLevel,
+  goldsOf,
+};
 
 async function boot() {
   const canvas = document.getElementById('c');
   GAME.R = makeRenderer(canvas);
   if (!GAME.R) { document.body.classList.add('nogl'); return; }
+  GAME.store = makeStore();
+  GAME.save = GAME.store.load();
   GAME.input = makeInput(window);
-  GAME.input.onPause = () => { if (GAME.play) GAME.play.paused = !GAME.play.paused; };
   window.addEventListener('resize', resize);
   resize();
+  Object.assign(GAME, GAMEAPI);
+  // live getters (Object.assign would copy today's values, and erasing progress makes a new save object)
+  Object.defineProperty(GAMEAPI, 'save', { get: () => GAME.save });
+  Object.defineProperty(GAMEAPI, 'level', { get: () => GAME.level });
+  GAME.ui = makeUI(GAMEAPI);
+  GAME.input.onPause = () => {
+    if (GAME.ui.screens.settings.classList.contains('on')) GAME.ui.hideSettings();
+    else if (GAME.mode === 'play') GAMEAPI.pause(true);
+    else if (GAME.mode === 'pause') GAMEAPI.pause(false);
+    else if (GAME.mode === 'map' || GAME.mode === 'closet') GAMEAPI.goHome();
+  };
+  // pause when the tab or window loses focus
+  const autoPause = () => { if (GAME.mode === 'play') GAMEAPI.pause(true); };
+  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  menuKeys();
   const q = new URLSearchParams(location.search);
-  await startLevel(q.get('level') || 'dev/feel', q.get('char') || 'goob');
-  if (q.has("manual")) GAME.manual = true;
+  if (q.has('level')) {
+    // dev and test entry: straight into a level, optionally as another blob
+    if (q.get('char')) GAME.save.blob = q.get('char');
+    await startLevel(q.get('level'), q.get('char') || 'goob');
+    if (q.has('nohud')) GAME.ui.show(null);
+  } else if (q.get('screen') === 'map') await GAMEAPI.goMap();
+  else if (q.get('screen') === 'closet') await GAMEAPI.goCloset();
+  else await GAMEAPI.goHome();
+  if (q.has('manual')) GAME.manual = true;
   devPanelInit();
   devLiveInit();
   requestAnimationFrame(frame);
   window.__goo.ready = true;
+}
+
+// Arrow keys and Enter move round the buttons of menus (not while playing).
+function menuKeys() {
+  window.addEventListener('keydown', (e) => {
+    if (GAME.mode === 'play') return;
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+    const d = dirs[e.code];
+    if (!d) return;
+    e.preventDefault();
+    const layer = GAME.ui.screens.settings.classList.contains('on') ? GAME.ui.screens.settings : GAME.ui.screens[GAME.ui.cur];
+    if (!layer) return;
+    const btns = [...layer.querySelectorAll('button:not([disabled]), input')].filter((b) => b.offsetParent !== null);
+    if (!btns.length) return;
+    const cur = document.activeElement && btns.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { btns[0].focus(); return; }
+    if (cur.tagName === 'INPUT' && d[0]) return; // sliders take left/right
+    const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    let best = null, bestS = 1e9;
+    for (const b of btns) {
+      if (b === cur) continue;
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+      const along = x * d[0] + y * d[1], across = Math.abs(x * d[1] - y * d[0]);
+      if (along <= 4) continue;
+      const sc = along + across * 2;
+      if (sc < bestS) { bestS = sc; best = b; }
+    }
+    if (best) best.focus();
+  });
 }
 
 // Test hooks (used by tools/shoot.mjs). Harmless in the shipped game.
@@ -3823,7 +4665,7 @@ window.__goo = {
     const t0 = performance.now();
     for (let i = 0; i < n; i++) {
       const inp = input === 'auto' ? autoPilot(GAME.play.sim) : input === 'path' ? pathPilot : typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
-      playFrame(GAME.play, 1 / 60, inp);
+      tick(1 / 60, inp);
     }
     const t1 = performance.now();
     return { simMs: t1 - t0 };
@@ -3832,7 +4674,7 @@ window.__goo = {
   loadPath(str) { PATH_ACTS.length = 0; for (const m of str.matchAll(/([a-g])(\d*)/g)) { const n = m[2] ? +m[2] : 1; for (let k = 0; k < n; k++) PATH_ACTS.push('abcdefg'.indexOf(m[1])); } },
   pathUntil(expr, maxSec) {
     const f = new Function('s', 'return ' + expr);
-    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) return true; playFrame(GAME.play, 1 / 60, pathPilot); }
+    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) { GAME.ui.hud(GAME.play.sim); return true; } playFrame(GAME.play, 1 / 60, pathPilot); }
     return false;
   },
   // run until the state matches (expression over s = state()), using the simple autopilot
@@ -3857,6 +4699,9 @@ window.__goo = {
   debug() { const P = GAME.play; return { blob: P.blobView, cam: { eye: Array.from(P.cam.eye), target: Array.from(P.cam.target), up: Array.from(P.cam.up), fov: P.cam.fov }, fx: GAME.R.fx.parts.filter((p) => p.life > 0).length }; },
   tune(k, v) { if (k in TUNE) TUNE[k] = v; else if (k in CAM) CAM[k] = v; return [TUNE[k], CAM[k]]; },
   start: startLevel,
+  mode() { return GAME.mode; },
+  ui(fn) { return fn(GAME); },
+  go(screen) { return screen === 'map' ? GAMEAPI.goMap() : screen === 'closet' ? GAMEAPI.goCloset() : GAMEAPI.goHome(); },
   set(obj) { Object.assign(GAME.play.sim.p, obj); },
 };
 

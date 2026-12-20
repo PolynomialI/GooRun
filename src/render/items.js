@@ -42,7 +42,18 @@ flat in float v_part;
 out vec4 o_col;
 uniform int u_kind;
 uniform float u_time;
+uniform float u_blobZ;
 void main() {
+  // bars and gates go see-through (screen-door) once the blob reaches them, so a blob sliding
+  // under one stays in view, and vanish as the camera passes through them
+  if (u_kind >= 4) {
+    float camD = length(u_eye - v_pos);
+    float reached = 1.0 - smoothstep(u_blobZ + 0.2, u_blobZ + 1.2, v_pos.z);
+    float keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.72 * reached);
+    vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+    float bayer = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 3.0 + q.y, 4.0)) / 16.0 + 1.0 / 32.0;
+    if (bayer > keep) discard;
+  }
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
   vec3 l = u_sunDir;
@@ -175,6 +186,7 @@ function itemsDraw(R, I, sim, row) {
   gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
   setSkyUniforms(R, p);
   gl.uniform1f(p.u.u_time, R.time);
+  gl.uniform1f(p.u.u_blobZ, sim.p.z);
   gl.disable(gl.CULL_FACE);
   for (const k of ITEM_DRAW) {
     const K = I.kinds[k];

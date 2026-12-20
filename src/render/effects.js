@@ -44,9 +44,9 @@ void main() {
   vec3 col = v_col;
   if (kind < 0.5) {            // contact shadow: soft dark disc
     float r2 = u * u + (v_uva.y * 2.0 - 1.0) * (v_uva.y * 2.0 - 1.0);
-    a *= smoothstep(1.0, 0.1, r2);
+    a *= rstep(1.0, 0.1, r2);
   } else if (kind < 1.5) {     // goo trail: glossy band, soft edges
-    a *= smoothstep(1.0, 0.55, abs(u));
+    a *= rstep(1.0, 0.55, abs(u));
     col = col * (0.9 + 0.25 * (1.0 - abs(u))) + vec3(1.0) * pow(1.0 - abs(u), 6.0) * 0.25;
   } else if (kind < 2.5) {     // speed streak
     a *= (1.0 - u * u);
@@ -70,7 +70,7 @@ void main() {
     vec2 p = vec2(u, v_uva.y * 2.0 - 1.0);
     float d = hintShape(int(kind - 9.5), p);
     // white icon with a dark outline and a soft glow, so it reads on any tile or sky
-    float core = smoothstep(0.1, 0.075, d), line = smoothstep(0.17, 0.14, d), halo = smoothstep(0.45, 0.1, d) * 0.3;
+    float core = rstep(0.1, 0.075, d), line = rstep(0.17, 0.14, d), halo = rstep(0.45, 0.1, d) * 0.3;
     a *= max(line, halo);
     col = mix(mix(col, vec3(0.28, 0.1, 0.3), line), vec3(1.0), core);
   }

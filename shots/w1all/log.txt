@@ -1,4 +1,10 @@
-w1/5: finished in 54.2 s, falls 0, golds 3, drops 29
-w1/7: finished in 52.5 s, falls 0, golds 3, drops 29
-stats {"drawCalls":20,"instances":858,"tris":144988,"jsMs":0}
-stats {"drawCalls":20,"instances":858,"tris":144988,"jsMs":0}
+w1/1: finished in 50.2 s, falls 0, golds 3, drops 35
+w1/2: finished in 52.0 s, falls 0, golds 3, drops 21
+w1/3: finished in 63.4 s, falls 0, golds 3, drops 40
+w1/4: finished in 55.1 s, falls 0, golds 3, drops 19
+w1/5: finished in 59.8 s, falls 0, golds 3, drops 26
+w1/6: finished in 49.5 s, falls 0, golds 3, drops 18
+w1/7: finished in 66.5 s, falls 0, golds 3, drops 25
+w1/8: finished in 80.2 s, falls 0, golds 3, drops 31
+stats {"drawCalls":15,"instances":971,"tris":146604,"jsMs":0}
+stats {"drawCalls":15,"instances":971,"tris":146604,"jsMs":0}

@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-20, end of milestone 3._
+_Last updated: 2026-12-20, end of milestone 4._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -23,18 +23,28 @@ _Last updated: 2026-12-20, end of milestone 3._
   - World 1's 8 levels (`levels/w1/1..8.txt`), each finished by the bot with all 3 golden drops; 344 drops in the world.
   - Bot: look-ahead scoring, beam grouped by lane and grounded state, human-looking paths (few steering changes, prefers the floor).
 
+- **Milestone 4 — characters and progression** (checklist ticked in PLAN.md §10; PLAN §4, §4.1, §8, §8.1):
+  - All 8 blobs with their own meshes, colours and animated features (frog eye bumps and mouth, fox ears and cheeks, puffer spikes that swell, octopus arms, penguin beak and flippers, bat wings that flap, snail shell with a spiral); 3 extra colours each.
+  - Each ability tested on its own, and given a side route in a World 1 level that only that blob can reach (proven both ways by the bot).
+  - Progress and saves (`src/game/progress.js`): drops (best per level, no farming), 3 stars per level (finish, all golds, no falls), unlocks by drops or world finish, colour unlocks, level order, skip after 10 falls (no stars), two save copies with corruption recovery and an in-memory fallback.
+  - Screens (`src/game/ui.js`): home with a self-running menu level behind it, world map, blob closet, HUD, pause, results, settings overlay. Icons and numbers only; mouse, touch and keyboard (arrows, Enter, Esc). Pauses when the tab loses focus.
+
 ## What was checked and how
 | Check | How | Result |
 | --- | --- | --- |
-| Sim, pieces, validator, determinism, level paths | `node tools/test.mjs` | 54 passed, 0 failed |
-| World 1 levels finishable, all golds reachable | `node tools/levels.mjs` + replay tests | 8/8 finished (48.9–75.6 s), 3/3 golds each, beam 64 (level 3: 256) |
+| Sim, pieces, validator, determinism, abilities, saves, stars, level and spot paths | `node tools/test.mjs` | 74 passed, 0 failed |
+| Ability spots: owner reaches, Goob can't | `node tools/levels.mjs` | 7/7: owner 60–100%, Goob bot 0 (PLAN §4.1) |
+| Spot paths in the real page | `node tools/shoot.mjs spots` | 7/7 match the Node bot, 0 falls (`shots/spots/log.txt`) |
+| Menus played like a player, save survives reload | `node tools/shoot.mjs flow` (also on the built file with `--dist`) | passes at 1100×720 and 640×360 |
+| Screens at both sizes | `node tools/shoot.mjs screens`, 2 review passes | `shots/screens/`, PLAN §8.1 |
+| World 1 levels finishable, all golds reachable | `node tools/levels.mjs` + replay tests | 8/8 finished (49.5–80.2 s with the spots added), 3/3 golds each, beam 64 (level 5: 256) |
 | Same paths in the real page | `node tools/shoot.mjs w1all` | 8/8 finish, 0 falls, 3 golds each (`shots/w1all/log.txt`) |
 | Feel playground finishable | replay test | finished in 83.1 s, no falls |
 | Console errors | `node tools/shoot.mjs m1` at 1100×720 and 640×360 | none |
 | Load to first frame (dev build, local) | harness timer | 99–271 ms |
 | Draw cost (square tunnel, 100 rows ahead) | renderer stats | 11–20 draw calls with items, 680–940 instances, 144k–205k triangles |
 | Sim speed | `/tmp`-style bench in Node | 2.6 µs per step (120 steps/s needs 0.3 ms/s) |
-| Single-file build | `node tools/build.mjs` | 185.7 kB with the 8 World 1 levels |
+| Single-file build | `node tools/build.mjs` | 238.4 kB with World 1 and the menu level |
 
 ## Not verified yet
 - Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook.
@@ -42,20 +52,21 @@ _Last updated: 2026-12-20, end of milestone 3._
 - Touch input (milestone 6).
 
 ## Not done yet (planned in later milestones, not cut)
-- Characters' looks, menus, progression, saves (milestone 4). Abilities are coded in the sim but not yet tested.
-- Worlds 2–5, endless, sound, portal adapter, touch (milestones 5–6).
+- Worlds 2–5, endless, sound, portal adapter, touch, loading screen and turn-your-phone screen (milestones 5–6).
+- Endless button on the home screen (milestone 5); the rewarded "double drops" offer on results (milestone 6).
 
 ## Known issues
 - The bot proves a level can be finished, not that it is fun or fair to a human at first sight; the owner's playtest of World 1 is still the real check.
 - Validator warns about open stretches by a plain-jump estimate only; pads, strips and walls are checked by the bot.
 - From the chase camera the eyes show only as small bumps on top (by design they face forward); the face shows in menus and close-ups.
 - Frame times on the software renderer are not representative (see "Not verified yet").
+- The closet backdrop is the menu level's tiles seen close up, which is busy behind the blob.
+- Gates and bars turn see-through with a screen-door pattern once the blob reaches them; on the software renderer the pattern shows as fine dots.
 
 ## Next steps (exact)
-1. Milestone 4: re-read the brief; unit test each blob ability (Frog, Fox, Puffer, Octopus, Penguin, Bat, Snail).
-2. Build each blob's look (mesh features + palette) and close-up screenshots.
-3. Give each ability a level spot where it shines; bot path with that blob.
-4. Saves (robust to corruption), unlocks, then screens: home, world map, blob closet, results, settings, pause at both sizes.
+1. Milestone 5: re-read the brief; World 2 sky and palette (PLAN §7), two polish passes with shots.
+2. World 2's 8 levels, bot-proven with golds, plus a spot or two for later blobs; then Worlds 3–5 the same way.
+3. Endless mode: chunks cut from tested level pieces, speed ramp, best distance saved; Endless on home after World 1.
 
 ## Tooling notes (for whoever continues)
 - Headless browser: Playwright's own browser download is blocked here, so the harness uses Chromium from the npm package `@sparticuz/chromium`, unpacked to `/opt/headless/bin` (`cd /opt/headless && npm i @sparticuz/chromium`, then run its `executablePath()` once and copy `/tmp/chromium` and the `.so` files there). Set `CHROME_BIN` and `PW_LIB` to use another browser or Playwright install.

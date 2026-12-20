@@ -98,9 +98,11 @@ run open x5
 run open x14
 !check col=1
 run open x6
-// a Frog's spot: drops too high for anyone else's jump
+// a Frog's spot: drops too high for anyone else's jump (the ceiling opens, so they can't be
+// picked off from up there)
+### ### ... ###  x2
 !spot frog
-#h# ### ### ###  x6
+#h# ### ... ###  x6
 !endspot
 ### ### ### ###  x6
 

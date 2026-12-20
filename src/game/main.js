@@ -108,7 +108,7 @@ function goldsOf(sim) {
 function showResults() {
   const P = GAME.play, sim = P.sim;
   GAME.resultsAt = 0;
-  const rec = recordRun(GAME.save, P.level.name, { finished: true, golds: goldsOf(sim), drops: sim.drops, time: sim.finishTime });
+  const rec = recordRun(GAME.save, P.level.name, { finished: true, golds: goldsOf(sim), drops: sim.drops, time: sim.finishTime, falls: sim.falls });
   persist();
   GAME.mode = 'results';
   P.paused = true; P.idle = true;
@@ -257,7 +257,7 @@ window.__goo = {
   loadPath(str) { PATH_ACTS.length = 0; for (const m of str.matchAll(/([a-g])(\d*)/g)) { const n = m[2] ? +m[2] : 1; for (let k = 0; k < n; k++) PATH_ACTS.push('abcdefg'.indexOf(m[1])); } },
   pathUntil(expr, maxSec) {
     const f = new Function('s', 'return ' + expr);
-    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) return true; playFrame(GAME.play, 1 / 60, pathPilot); }
+    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) { GAME.ui.hud(GAME.play.sim); return true; } playFrame(GAME.play, 1 / 60, pathPilot); }
     return false;
   },
   // run until the state matches (expression over s = state()), using the simple autopilot

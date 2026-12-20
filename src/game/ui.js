@@ -22,8 +22,11 @@ const ICON = {
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   gem: '<path d="M6 3h12l4 6-10 12L2 9z"/>',
   next: '<path d="M5 5v14l9-7zM13 5v14l9-7z"/>',
+  star: '<path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z"/>',
+  flag: '<path d="M6 21V3M6 4h11l-2.5 4L17 12H6" />',
+  fall: '<path d="M12 3v11M7.5 10l4.5 4.5 4.5-4.5M5 20h4M15 20h4"/>',
 };
-const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music']);
+const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall']);
 function icon(name, cls) {
   const st = STROKE_ICONS.has(name) ? 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"';
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" ${st}>${ICON[name]}</svg>`;
@@ -91,10 +94,15 @@ const UI_CSS = `
 #ui .swatch { width: 1.6em; height: 1.6em; border-radius: 50%; font-size: var(--s); box-shadow: 0 .12em 0 rgba(0,0,0,.25), inset 0 .1em .1em rgba(255,255,255,.6); }
 #ui .swatch.sel { outline: .16em solid #fff; outline-offset: .1em; }
 #ui input[type=range] { pointer-events: auto; width: 9em; accent-color: #e2558f; height: 1.4em; }
-#ui .stars { display: flex; gap: .4em; font-size: calc(var(--s) * 2.2); }
-#ui .stars .ic { transform: scale(0); transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
-#ui .stars .on .ic { transform: scale(1); }
-#ui .stars .off .ic { transform: scale(.8); opacity: .25; }
+#ui .stars { display: flex; gap: .9em; }
+#ui .st { display: flex; flex-direction: column; align-items: center; gap: .25em; }
+#ui .st .big { font-size: calc(var(--s) * 2.3); color: #ffd24a; filter: drop-shadow(0 .05em 0 #b8801f); }
+#ui .st .big .ic { transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
+#ui .st.wait .big .ic { transform: scale(0); }
+#ui .st.off .big { color: #8b3a66; filter: none; opacity: .22; }
+#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * .8); color: #8b3a66; min-height: 1.2em; }
+#ui .st .cond .dim { opacity: .3; }
+#ui .lvl .g .on { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .new { font-size: calc(var(--s) * .9); color: #fff; background: #59c24a; border-radius: 999px; padding: .15em .6em; box-shadow: 0 .12em 0 #3d8a25; }
 #ui .hud-tl { position: absolute; left: calc(.6em + env(safe-area-inset-left)); top: .6em; display: flex; gap: .4em; font-size: calc(var(--s) * .8); }
 #ui .hud-tr { position: absolute; right: calc(.6em + env(safe-area-inset-right)); top: .6em; font-size: calc(var(--s) * .8); }
@@ -127,7 +135,7 @@ function makeUI(G) {
   scr('home', `
     <div class="home-title"><div class="title">Goo <b>Run</b></div></div>
     <div class="home-play"><button class="big" data-a="play">${icon('play')}</button></div>
-    <div class="corner-tl"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span> <span class="pill">${icon('drop', 'gold')}<span data-v="golds">0</span></span></div>
+    <div class="corner-tl"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span> <span class="pill"><span class="gold">${icon('star')}</span><span data-v="stars">0</span></span></div>
     <div class="corner-tr"><button class="round cream" data-a="closet" data-k="blob">${icon('gem')}</button><button class="round cream" data-a="settings">${icon('gear')}</button></div>`);
   on($('[data-a=play]', U.screens.home), () => G.goMap());
   on($('[data-a=closet]', U.screens.home), () => G.goCloset());
@@ -244,7 +252,7 @@ function makeUI(G) {
   U.refresh = () => {
     const s = G.save, drops = totalDrops(s);
     U.set('drops', drops, U.screens.home); U.set('drops', drops, U.screens.map); U.set('drops', drops, U.screens.closet);
-    U.set('golds', goldCount(s), U.screens.home);
+    U.set('stars', starCount(s), U.screens.home);
     if (U.cur === 'map') U.buildMap();
     if (U.cur === 'closet') U.buildCloset();
     if (U.cur === 'pause') $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none';
@@ -274,7 +282,8 @@ function makeUI(G) {
       on(b, () => G.startLevel(name));
       d.appendChild(b);
       const g = document.createElement('div'); g.className = 'g';
-      g.innerHTML = [0, 1, 2].map((i) => `<span class="${L && L.golds[i] ? 'gold' : 'dim'}">${icon('drop')}</span>`).join('');
+      const st = levelStars(s, name);
+      g.innerHTML = st.map((on) => `<span class="${on ? 'on' : 'dim'}">${icon('star')}</span>`).join('');
       d.appendChild(g);
       lEl.appendChild(d);
     }
@@ -322,10 +331,16 @@ function makeUI(G) {
 
   U.results = (sim, rec, level) => {
     const el = U.screens.results;
-    const goldsGot = G.goldsOf(sim);
-    $('[data-v=stars]', el).innerHTML = goldsGot.map((g) => `<span class="${g ? 'on' : 'off'}"><span class="gold">${icon('drop')}</span></span>`).join('');
-    // pop the golds in one after another
-    [...$('[data-v=stars]', el).children].forEach((c, i) => { if (c.classList.contains('on')) { c.classList.remove('on'); setTimeout(() => c.classList.add('on'), 250 + i * 220); } });
+    // three stars: finished / all 3 golden drops (over all runs) / no falls; under each, what it is for
+    const conds = [
+      icon('flag'),
+      G.save.levels[level.name].golds.map((g) => `<span class="${g ? 'gold' : 'dim'}">${icon('drop')}</span>`).join(''),
+      `${icon('fall')}<span>${sim.falls}</span>`,
+    ];
+    const box = $('[data-v=stars]', el);
+    box.innerHTML = rec.stars.map((on, i) => `<div class="st ${on ? '' : 'off'}${rec.newStars.includes(i) ? ' wait' : ''}"><span class="big">${icon('star')}</span><span class="cond">${conds[i]}</span></div>`).join('');
+    // new stars pop in one after another
+    rec.newStars.forEach((i, k) => setTimeout(() => box.children[i].classList.remove('wait'), 250 + k * 260));
     U.set('time', sim.finishTime.toFixed(1), el);
     U.set('drops', sim.drops, el);
     const news = $('[data-v=news]', el); news.innerHTML = '';

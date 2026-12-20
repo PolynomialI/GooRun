@@ -600,6 +600,22 @@ test('progress: drops count best-per-level (no farming); golds add up; levels op
   assert(!S.levelCleared(s, 'w1/2') && S.totalDrops(s) === 30 && r.nextLevel === 'w1/3', 'an unfinished run counts nothing');
 });
 
+test('progress: 3 stars per level (finished, all 3 golden drops, no falls), kept across runs; skips give none', () => {
+  const s = S.newSave();
+  let r = S.recordRun(s, 'w1/1', RUN({ golds: [true, true, false], falls: 2 }));
+  assert(r.stars.join() === 'true,false,false' && r.newStars.join() === '0', 'finish star only: ' + r.stars);
+  r = S.recordRun(s, 'w1/1', RUN({ golds: [false, false, true], falls: 1 }));
+  assert(r.stars.join() === 'true,true,false' && r.newStars.join() === '1', 'golds add up across runs');
+  r = S.recordRun(s, 'w1/1', RUN({ golds: [false, false, false], falls: 0 }));
+  assert(r.stars.join() === 'true,true,true' && r.newStars.join() === '2', 'clean run star');
+  r = S.recordRun(s, 'w1/1', RUN({ falls: 5 }));
+  assert(r.stars.join() === 'true,true,true' && !r.newStars.length, 'a later messy run keeps the stars');
+  S.recordSkip(s, 'w1/2');
+  assert(S.levelStars(s, 'w1/2').join() === 'false,false,false' && S.starCount(s) === 3, 'skipped level has no stars');
+  const z = S.sanitizeSave(JSON.parse(JSON.stringify(Object.assign(s, { levels: { 'w1/3': { done: false, clean: true, golds: [1, 1, 1] } } }))));
+  assert(S.starCount(z) === 0, 'a clean flag without a finish counts nothing');
+});
+
 test('progress: blobs unlock by drops or by finishing their world; a stuck level can be skipped', () => {
   const s = S.newSave();
   assert(!S.blobUnlocked(s, 'frog'), 'frog locked');
@@ -657,6 +673,24 @@ test('validator: every dev layout parses and validates without errors (except mi
     out.push(f);
   }
   return out.length + ' layouts';
+});
+
+// ---------------------------------------------------------------- ability spots: all 7 abilities, each with a proven path
+test('every ability has a spot in a real level, and every spot has a proven path', () => {
+  const owners = new Map();
+  for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.test(d))) {
+    for (const f of fs.readdirSync(path.join(ROOT, 'levels', w)).filter((f) => f.endsWith('.txt'))) {
+      const name = `${w}/${f.replace(/\.txt$/, '')}`;
+      const lv = S.parseLevel(readLevel(`levels/${name}.txt`), name);
+      for (const ch of new Set(lv.items.filter((i) => i.spot).map((i) => i.spot))) {
+        assert(fs.existsSync(path.join(ROOT, 'levels', 'paths', `${name.replace('/', '_')}.${ch}.spot.json`)), `no proven path for the ${ch} spot in ${name}`);
+        owners.set(ch, (owners.get(ch) || []).concat(name));
+      }
+    }
+  }
+  const missing = ['frog', 'fox', 'puffer', 'octopus', 'penguin', 'bat', 'snail'].filter((c) => !owners.has(c));
+  assert(!missing.length, 'no spot for ' + missing.join(', '));
+  return [...owners].map(([c, l]) => `${c} ${l.join(' ')}`).join(', ');
 });
 
 // ---------------------------------------------------------------- recorded bot paths

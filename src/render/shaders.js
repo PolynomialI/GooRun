@@ -5,6 +5,9 @@
 const GLSL_COMMON = `#version 300 es
 precision highp float;
 precision highp int;
+// smoothstep with its edges reversed (falls from 1 to 0): GLSL leaves smoothstep(a, b, x)
+// undefined when a >= b, so it is never called that way
+float rstep(float a, float b, float x) { return 1.0 - smoothstep(b, a, x); }
 `;
 
 // World look uniforms shared by all shaders (set from the world palette each frame).
@@ -123,7 +126,7 @@ void main() {
     vec2 cell = floor(g);
     float r = hash12(cell);
     vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + 7.1), hash12(cell + 3.3)) - 0.5) * 0.6;
-    float star = smoothstep(0.08, 0.0, length(f)) * step(0.93, r);
+    float star = rstep(0.08, 0.0, length(f)) * step(0.93, r);
     star *= 0.6 + 0.4 * sin(t * (1.5 + r * 3.0) + r * 40.0);
     c += vec3(1.0, 0.95, 0.9) * star * u_skyParams2.x * smoothstep(0.1, 0.5, el);
   }
@@ -142,7 +145,7 @@ void main() {
   if (el > -0.02 && el < 0.32) {
     vec2 q = vec2(az * 9.0 + t * 0.004, el * 26.0);
     float n = fbm(q + vec2(0.0, fbm(q * 0.5) * 1.5));
-    float band = smoothstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
+    float band = rstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
     float dens = smoothstep(0.55 - cover * 0.25, 0.72 - cover * 0.2, n * band + band * 0.28);
     float nl = fbm(q + vec2(-sunD.x * 0.6, -0.45));
     float lit = clamp((n - nl) * 4.0 + 0.45 + (1.0 - el * 3.0) * 0.1, 0.0, 1.0);
@@ -160,7 +163,7 @@ void main() {
   if (el > 0.02) {
     vec2 uv = d.xz / (el + 0.08) * 0.5 + vec2(t * 0.006, t * 0.002);
     float n = fbm(uv * 1.3);
-    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * smoothstep(0.95, 0.5, el);
+    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * rstep(0.95, 0.5, el);
     vec3 cc = mix(u_cloudShade, u_cloudCol, 0.6 + 0.4 * sd);
     c = mix(c, cc, dens * 0.55);
   }
@@ -373,8 +376,8 @@ void main() {
 
   if (type == 2) {                                   // bounce pad: rings rippling outward
     float r = length(cuv) * 2.0;
-    float ring = smoothstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * smoothstep(1.0, 0.85, r);
-    float dot0 = smoothstep(0.2, 0.15, r);
+    float ring = rstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * rstep(1.0, 0.85, r);
+    float dot0 = rstep(0.2, 0.15, r);
     topCol = mix(C_PAD, vec3(1.0), max(ring * 0.75, dot0));
     // coiled rim: a spiral of light and dark around the edge
     float coil = step(0.5, fract(atan(cuv.y, cuv.x) * 1.9 + v_w * 30.0));
@@ -401,11 +404,11 @@ void main() {
   } else if (type == 5) {                            // ice: pale cyan glass, faceted, mirror-glossy, tiny twinkles
     vec2 q = vec2(across, along);
     float e = cellEdge(q * 2.2, 5.0);
-    float crack = smoothstep(0.05, 0.0, e);
+    float crack = rstep(0.05, 0.0, e);
     vec2 gc = floor(q * 5.0), gf = fract(q * 5.0);
     vec2 gp = vec2(hash12(gc + 1.3), hash12(gc + 8.1)) * 0.6 + 0.2;
     float tw = pow(max(0.0, sin(t * 2.3 + hash12(gc) * 60.0)), 24.0) * step(0.55, hash12(gc + 4.4));
-    float star = smoothstep(0.07, 0.0, length(gf - gp)) + smoothstep(0.012, 0.0, abs(gf.x - gp.x)) * smoothstep(0.2, 0.0, abs(gf.y - gp.y)) + smoothstep(0.012, 0.0, abs(gf.y - gp.y)) * smoothstep(0.2, 0.0, abs(gf.x - gp.x));
+    float star = rstep(0.07, 0.0, length(gf - gp)) + rstep(0.012, 0.0, abs(gf.x - gp.x)) * rstep(0.2, 0.0, abs(gf.y - gp.y)) + rstep(0.012, 0.0, abs(gf.y - gp.y)) * rstep(0.2, 0.0, abs(gf.x - gp.x));
     vec3 refl = skyGradient(reflect(-vv, n));
     topCol = mix(C_ICE, vec3(0.55, 0.84, 1.0), 0.35 + crack * 0.4);
     topCol = mix(topCol, refl, 0.3);
@@ -432,7 +435,7 @@ void main() {
     float f = fract(v_state);
     float r = type == 9 ? length(cuv) * 2.0 : (abs(cuv.x) + abs(cuv.y)) * 1.45;
     float size = on ? 0.78 * (1.0 - f) + 0.08 : 0.08 + 0.7 * f;   // on: closes in; off: grows back
-    float ins = smoothstep(0.06, 0.0, abs(r - size) - 0.05);
+    float ins = rstep(0.06, 0.0, abs(r - size) - 0.05);
     float warn = (on && f > 1.0 - 0.25 / u_game.y) ? 0.5 + 0.5 * sin(t * 40.0) : 0.0;  // last 0.25 s: flicker
     if (on) {
       topCol = mix(bc, vec3(1.0), ins * 0.85);
@@ -446,7 +449,7 @@ void main() {
       topCol = ghost; rimCol = ghost; sideCol = ghost;
     }
   } else if (type == 11) {                           // track: two rails across the lane
-    float rail = max(smoothstep(0.06, 0.03, abs(uv.y - 0.22)), smoothstep(0.06, 0.03, abs(uv.y - 0.78)));
+    float rail = max(rstep(0.06, 0.03, abs(uv.y - 0.22)), rstep(0.06, 0.03, abs(uv.y - 0.78)));
     if (rail < 0.5) discard;
     topCol = C_RAIL; rimCol = C_RAIL; sideCol = C_RAIL * 0.7;
     sheen = 0.6;
@@ -664,7 +667,7 @@ void main() {
     float lit = 0.65 + 0.35 * dot(n, normalize(vec3(-0.4, 0.6, 0.7)));
     col *= lit;
     col += vec3(1.0) * pow(max(dot(n, normalize(vec3(-0.35, 0.5, 0.8))), 0.0), 30.0) * 0.8;
-    a *= smoothstep(1.0, 0.85, r2);
+    a *= rstep(1.0, 0.85, r2);
   } else if (v_kind < 1.5) {
     a *= (1.0 - r2) * (1.0 - r2);
   } else if (v_kind > 2.5) {

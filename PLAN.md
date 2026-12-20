@@ -146,7 +146,25 @@ A 4-row ring gap at 9 u/s was in the first draft of level 1 and could not be cro
 | Bat | Plum with wing flaps | Weak second jump in the air | second jump = 0.6 × take-off speed (≈0.47 u extra) | 650 drops |
 | Snail | Peach body with a swirled shell | Ceiling cling (F2) | goo string zip 0.22 s, cling up to 1.3 s, steer ×0.9 on the ceiling | 800 drops |
 
-Every world-finish unlock is free in that order; drops can unlock any blob early. Cosmetic colours: 3 per blob, 40–120 drops each.
+Every world-finish unlock is free in that order; drops can unlock any blob early. Cosmetic colours: 3 per blob, at the blob's own price +40, +80 and +120 drops. Drops count as the best haul per level, so replaying never farms them. World 1 holds 344 drops, so a first pass (bot paths collect 18–40 per level) opens the Frog around level 3, and finishing World 1 opens it free in any case: quick early unlocks, as the brief asks.
+
+Stars (brief "Progression"): 3 per level, for finishing, for all 3 golden drops (gathered over any number of runs), and for a run with no falls. A skipped level has none. Home shows the star total; the map shows each level's 3 stars; results show which star is for what with a small sign under each (flag, the 3 golden drops, a fall arrow with this run's fall count).
+
+### 4.1 Ability spots (milestone 4)
+
+Items inside `!spot <blob>` … `!endspot` belong to that blob's side route. `tools/levels.mjs` proves each one twice: the bot as the owner must collect at least 60% of the spot, and the bot as Goob, told to value the spot 8×, must collect none. The proven owner path is saved as `levels/paths/<level>.<blob>.spot.json`, replayed by `tools/test.mjs` and in the page by `tools/shoot.mjs spots`.
+
+| Blob | Level | The spot | Owner | Goob |
+| --- | --- | --- | --- | --- |
+| Frog | w1/2 Bounce House | 6 drops at 2.7 u over a floor lane; the ceiling above is open so they can't be taken from up there | 5/6 | 0 |
+| Octopus | w1/3 Side Streets | a floor island 4 rows past the edge at 8.5 u/s, just past a plain jump: only the edge catch lands it (the main route runs on the ceiling) | 4/4 | 0 |
+| Fox | w1/4 Cookie Crumbs | a crumble floor cut off from the walls; its drops lie past where Goob's floor has fallen away | 8/8 | 0 |
+| Penguin | w1/5 Heartbeat | a floor island behind a full-width chocolate gate; only a belly slide gets under it | 5/5 | 0 |
+| Bat | w1/7 Spin Cycle | a floor island 5 rows past the edge | 3/4 | 0 |
+| Puffer | w1/7 Spin Cycle | a floor island 6 rows past the edge at 10.5 u/s | 4/4 | 0 |
+| Snail | w1/8 Sugar Rush | a strip of ceiling with open ceiling before it and drops along it; only a cling from the floor lane below reaches it | 10/10 | 0 |
+
+Loopholes the Goob bot found while building these (each closed before saving): plain tiles left under a crumble cache, floor islands reached by crossing walls in the air, a gate passed through the air beside it, 4-row gaps reachable at 10 u/s, and drops at 2.7 u taken from the ceiling (found twice: in the test bed and again in level 2).
 
 ## 5. Level pieces
 
@@ -271,12 +289,12 @@ Text kept short (user preference and brief rule 4): numbers, icons and blob name
 
 1. Loading (logo blob, progress bar) — milestone 6 with the portal adapter.
 2. Turn-your-phone-sideways (upright phones only) — milestone 6 with touch.
-3. Home: title, a big Play button, closet and settings buttons, total drops and golden drops. Behind it a short menu level (levels/menu/1.txt) runs itself with the chosen blob, so the first screen already shows the game moving. Endless joins in milestone 5.
-4. World map: 5 world buttons (locked ones show a lock), 8 level buttons in a 4×2 grid with 3 golden-drop marks each. Changed from "nodes on a dripping path": a grid keeps 8 buttons at a tappable 2.5 units at 640×360, and the path would add scrolling for no play value.
+3. Home: title, a big Play button, closet and settings buttons, total drops and stars. Behind it a short menu level (levels/menu/1.txt) runs itself with the chosen blob, so the first screen already shows the game moving. Endless joins in milestone 5.
+4. World map: 5 world buttons (locked ones show a lock), 8 level buttons in a 4×2 grid with 3 stars each. Changed from "nodes on a dripping path": a grid keeps 8 buttons at a tappable 2.5 units at 640×360, and the path would add scrolling for no play value.
 5. Blob closet: one blob at a time, close up, with a slow camera swing; arrows step through all 8. Locked blobs show as dark silhouettes with the price (drops, and the world that frees it); open ones show their colours (locked colours greyed) and a pick button.
 6. In-game HUD: drops, 3 golden-drop slots, pause button. Touch buttons on touch devices in milestone 6.
 7. Pause: Resume (big), Restart, Map, Settings; Skip appears after 10 falls on a level not yet cleared (F13). Changed from "music/sound toggles": the settings overlay opens from here instead, so sound lives in one place.
-8. Results: the 3 golden drops pop in one by one, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer comes with the adapter in milestone 6.
+8. Results: the 3 stars (new ones pop in one by one) with what each is for under it, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer comes with the adapter in milestone 6.
 9. Settings (an overlay over any screen): music and sound sliders, quality (low / auto / high = pixel-ratio cap 1 / 1.5 / 2), and erase progress (hold 1.5 s; a tap does nothing).
 10. Endless results: distance, best — milestone 5.
 
@@ -287,13 +305,15 @@ Pass 1 (first shots at both sizes), weak points found and fixed:
 - The title sat over the blob and the Play button covered it; the title is now one line at the top and Play sits near the bottom, leaving the runner in view.
 - Icons inside buttons were 1 unit in a 4.6-unit button (Play looked like a dot); now 2.1 units in big buttons and 1.15 in round ones.
 - Settings over pause showed the pause panel through it; screens under the settings overlay now hide.
-- Map golden-drop marks were 0.55 units (hard to read at 640×360); now 0.72.
+- Map marks under each level were 0.55 units (hard to read at 640×360); now 0.72.
 
 Pass 2 (close-ups), weak points found and fixed:
 - Eyes and the frog's mouth had speckles of body colour: the shader compared an interpolated part number with `==`, which fails on some pixels. Part numbers, tile info and effect kinds are now `flat`.
 - The closet camera put the blob behind its own name at 640×360; the camera now aims 0.32 units below the blob, so it sits in the upper middle.
 - The title crowded the drop counters at 640×360; it is smaller on short screens (2.35 units).
 - A real bug the flow test found: the menus kept the save object from boot, so after "erase progress" (which makes a new save) they showed the old one, and the Next button on results could stay disabled. The UI now reads the save live.
+- Pass 3, from the spot replays: a blob sliding under a chocolate gate was hidden behind it for the whole slide. Bars and gates now turn see-through (screen-door, 72%) once the blob reaches them, and vanish as the camera passes through.
+- Missed point found on re-reading the brief: it asks for 3 stars per level (finish, all golden drops, no falls), and I had shown golden drops only. Stars are now in the save, home, map and results, with a test.
 - Still weak: the closet backdrop is the menu level's tiles from close up, which is busy; a plain stage would read better (noted for milestone 6 polish).
 
 ## 9. Verification tools
@@ -304,6 +324,8 @@ Pass 2 (close-ups), weak points found and fixed:
 - Frame-time: in-game probe records JS ms per frame and GPU-bound frame time; reported with the caveat in F5.
 - `node tools/levels.mjs [w1]` proves every real level: strict validation, the bot's finishing path (beam 64 → 256 → 1024), then a second search that values golden drops; both paths are replayed before saving.
 - `node tools/serve.mjs` + `?live` in the address: saving a level file reloads it in the page (back to the checkpoint behind you); parse and validator problems show in a corner box with line numbers.
+- `node tools/shoot.mjs flow`: plays through the menus like a player (Enter on Play, arrows on the map, Esc to pause and back, taps on buttons, blur pauses), finishes level 1, checks the save, reloads the page and checks it again, picks a blob, changes a setting, erases progress. Fails on the first wrong step.
+- `node tools/shoot.mjs spots`: replays each ability spot path in the page with its blob and checks it collects what the Node bot did.
 - Test hooks in the page: `__goo.autoPilot`-driven `autoUntil(expr)`, `loadPath`/`pathUntil(expr)` to replay a bot path exactly (input read every fixed step), `camFree` for world-space views.
 
 ## 10. Milestones and "done" checklists
@@ -344,10 +366,10 @@ Evidence goes in brackets after each item when ticked.
 - [x] Level 1 teaches steering, jumping and wall changes with ghost arrows, no text (`shots/w1l1/l1_02…l1_09`)
 
 ### M4 — Characters and progression
-- [ ] All 8 blobs with looks and abilities (unit test per ability)
-- [ ] Each ability has a level spot where it shines (bot path with that blob)
-- [ ] Unlocks by world finish and drops; save/load
-- [ ] Home, world map, blob closet, results, settings, pause screens at both sizes
+- [x] All 8 blobs with looks and abilities (7 ability tests in `tools/test.mjs`, one per non-Goob blob; front, side and chase shots of all 8 in `shots/blobs/`)
+- [x] Each ability has a level spot where it shines (7 spots in World 1, §4.1; owner 60–100% of each spot, Goob bot 0; paths replay in Node and in the page: `shots/spots/log.txt`)
+- [x] Unlocks by world finish and drops; save/load (5 progress and save tests: corrupt JSON, wrong types, huge numbers, a half-written copy, storage that throws, no drop farming, stars; page check that progress survives a reload: `tools/scenarios/flow.mjs`)
+- [x] Home, world map, blob closet, results, settings, pause screens at both sizes (`shots/screens/`, 2 review passes in §8.1; `node tools/shoot.mjs flow` drives them with keys and taps at both sizes)
 
 ### M5 — Worlds 2–5 and endless
 - [ ] Four more skies and tile palettes, with screenshot sets
