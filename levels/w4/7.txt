@@ -1,0 +1,116 @@
+// World 4, level 7: drums and shuttles in the bright sky.
+title  Juicer
+speed  11
+sky    time=0.66 clouds=0.4
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x24
+#o# ### ### ###  x4
+// a drum
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run open x8
+// a two-faced drum
+run ring
+!drum beat=1.8 turn=0.45
+### ### ... ...  x10
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+// shuttles then a drum
+mmm ... ... ...  x8
+### ### ### ###  x4
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+run open x8
+// a golden drop on a drum's far face
+run ring
+!drum beat=1.8 turn=0.45
+### ### ### ###  x4
+### ### #g# ###
+### ### ### ###  x4
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+// strips into a one-faced drum
+>>> ### ### ###  x2
+run ring
+!drum beat=1.6 turn=0.45
+### ... ... ...  x8
+!enddrum
+run ring
+run open x8
+// shuttles on the walls, beats on the floor
+AAA mmm ### mmm  x8
+BBB ### ### ###  x4
+### mmm ### mmm  x8
+### ### ### ###  x8
+// golden drop after two drums
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+.G. ### ### ###
+run open x8
+!check col=1
+run open x6
+// a hole field at speed: drops show the line
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+#.o ### ### ###  x4
+.#. ### ### ###  x4
+o.# ### ### ###  x4
+### ### ### ###  x8
+// strips up the right wall and along the ceiling, the floor gone
+... >>> ### ###  x2
+... ### ### ###  x10
+... ### #o# ###  x6
+... ### ### ###  x6
+### ### ### ###  x8
+// a long two-lane bridge over the lemon sea
+#.# ... ... ...  x12
+o.o ... ... ...  x4
+#.# ... ... ...  x12
+### ### ### ###  x8
+!check col=1
+run open x6
+// a long shuttle run
+mmm ... ... ...  x8
+### ... ... ...  x2
+mmm ... ... ...  x8
+### ### ### ###  x8
+// last: a drum, then the bridge with a golden drop
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+### ... ... ...  x8
+#g# ... ... ...
+### ... ... ...  x12
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

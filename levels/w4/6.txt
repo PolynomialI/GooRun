@@ -1,0 +1,117 @@
+// World 4, level 6: bends at speed. Square, octagon (through a gap), round, back.
+title  Zest Spiral
+speed  11
+sky    time=0.6 clouds=0.45
+shape  square
+start  col=1
+
+pattern sq
+### ### ### ###
+
+pattern hx
+## ## ## ## ## ##
+
+pattern rd
+############
+
+pattern oc
+## ## ## ## ## ## ## ##
+
+pattern r16
+################
+
+run sq x24
+#o# ### ### ###  x4
+!morph hex 8
+run hx x8
+// strips in the hexagon
+>> ## ## ## ## ##  x2
+.. ## ## ## ## ##  x8
+.. #o ## ## ## ##  x4
+run hx x8
+!morph round12 8
+run rd x8
+// a fast corkscrew
+###.........  x2
+.###........  x2
+..###.......  x2
+...###......  x2
+....###.....  x2
+.....#o#....  x2
+......###...  x2
+.......###..  x2
+############  x8
+!check col=0
+run rd x6
+// golden drop on a ring of strips
+>>>>>>>>>>>>  x2
+............
+.G..........
+............
+############  x8
+!morph square 8
+run sq x8
+// across a gap into an octagon
+... ... ... ...
+!shape oct
+run oc x10
+.. ## ## ## ## ## ## ..  x8
+.. .. ## ## ## ## .. ..  x8
+.. .. #o o# ## ## .. ..  x4
+run oc x8
+!check col=0
+run oc x6
+!morph round16 8
+run r16 x8
+// the sixteen-lane tube: a wide slow spiral
+####............  x3
+.####...........  x3
+..####..........  x3
+...####.........  x3
+....####........  x3
+.....##g#.......
+.....####.......  x2
+################  x8
+// stripes round the big tube
+#.#.#.#.#.#.#.#.  x8
+################  x4
+.#.#.#.#.#.#.#.#  x8
+################  x8
+// holes chase round the big tube
+.###############  x3
+#.##############  x3
+##.#############  x3
+###.############  x3
+####.###########  x3
+#####.##########  x3
+######.#########  x3
+#######o########  x3
+################  x8
+// two lanes facing each other across the tube
+##......##......  x10
+#o......o#......  x4
+##......##......  x10
+################  x8
+!check col=0
+run r16 x6
+!morph oct 8
+run oc x8
+// a spiral of open faces in the octagon
+.. ## ## ## ## ## ## ##  x4
+## .. ## ## ## ## ## ##  x4
+## ## .. ## ## ## ## ##  x4
+## ## ## .. ## ## ## ##  x4
+## ## ## ## .. ## ## ##  x4
+## ## ## ## ## .. #o ##  x4
+## ## ## ## ## ## ## ##  x8
+// beats in the octagon
+AA BB AA BB AA BB AA BB  x6
+BB AA BB AA BB AA BB AA  x6
+run oc x8
+// last: the octagon opens to a bridge, a golden drop at its start
+## .. .. .. .. .. .. ..  x6
+#g .. .. .. .. .. .. ..
+## .. .. .. .. .. .. ..  x14
+#o .. .. .. .. .. .. ..  x4
+!finish
+## .. .. .. .. .. .. ..  x10

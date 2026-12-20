@@ -1,0 +1,85 @@
+// World 4, level 2: the octagon. Eight faces of two lanes: flatter turns, more room.
+title  Orange Grove
+speed  11
+sky    time=0.45 clouds=0.5
+shape  oct
+start  col=0
+
+pattern oc
+## ## ## ## ## ## ## ##
+
+pattern ring
+.. .. .. .. .. .. .. ..
+
+run oc x24
+#o ## ## ## ## ## ## ##  x4
+// roll round the octagon: holes push you face to face
+.. ## ## ## ## ## ## ##  x8
+.. .. ## ## ## ## ## ##  x8
+.. .. .. ## ## ## ## ##  x8
+.. .. .. #o ## ## ## ##  x4
+run oc x8
+// and back
+## ## ## ## ## ## ## ..  x8
+## ## ## ## ## ## .. ..  x8
+o# ## ## ## ## ## .. ..  x4
+run oc x10
+!check col=0
+run oc x6
+// rings in the octagon, a strip to help
+>> ## ## ## ## ## ## ##  x2
+run ring
+run ring
+.: .. .. .. .. .. .. ..
+run oc x8
+// a spiral of open faces
+.. ## ## ## ## ## ## ##  x4
+## .. ## ## ## ## ## ##  x4
+## ## .. ## ## ## ## ##  x4
+## ## ## .. ## ## ## ##  x4
+## ## ## ## .. ## ## ##  x4
+## ## ## ## ## .. ## ##  x4
+## ## ## ## ## ## .. ##  x4
+## ## ## ## ## ## ## ..  x4
+run oc x8
+// a golden drop high on the octagon, over a missing floor
+.. .. ## ## ## ## ## ..  x8
+.. .. ## ## #g ## ## ..
+.. .. ## ## ## ## ## ..  x5
+run oc x8
+!check col=0
+run oc x6
+// two lanes across the sky, the rest of the octagon gone
+## .. .. .. ## .. .. ..  x10
+#o .. .. .. o# .. .. ..  x4
+## .. .. .. ## .. .. ..  x10
+run oc x8
+// beats round the octagon
+AA BB AA BB AA BB AA BB  x6
+BB AA BB AA BB AA BB AA  x6
+run oc x8
+// golden drop in a ring
+run ring
+.G .. .. .. .. .. .. ..
+run ring
+run oc x10
+!check col=0
+run oc x6
+// holes everywhere but one winding lane
+#. .. .. .. .. .. .. ..  x4
+## .. .. .. .. .. .. ..  x2
+.# #. .. .. .. .. .. ..  x4
+.. ## .. .. .. .. .. ..  x2
+.. .# #. .. .. .. .. ..  x4
+.. .. #o .. .. .. .. ..  x4
+.. .. ## ## ## ## ## ##  x6
+run oc x8
+// last: a golden drop on the far side of the octagon, then the bridge
+.. .. .. .. ## ## ## ##  x8
+.. .. .. .. #g ## ## ##
+.. .. .. .. ## ## ## ##  x5
+## ## ## ## ## ## ## ##  x8
+## .. .. .. .. .. .. ..  x14
+#o .. .. .. .. .. .. ..  x4
+!finish
+## .. .. .. .. .. .. ..  x10

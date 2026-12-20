@@ -1,0 +1,111 @@
+// World 4, level 8: the finale. Everything this world has, at 11.5 u/s.
+title  Sunburst
+speed  11.5
+sky    time=0.75 clouds=0.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+pattern oc
+## ## ## ## ## ## ## ##
+
+run open x24
+#o# ### ### ###  x4
+// strips, a ring, holes
+>>> ### ### ###  x2
+run ring
+run ring
+.:. ... ... ...
+.#. ### ### ###  x6
+o#o ### ### ###  x4
+run open x8
+// a hole field at speed
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+#.o ### ### ###  x4
+### ### ### ###  x6
+// beats and a shuttle
+ABA ### ### ###  x6
+BAB ### ### ###  x6
+mmm ... ... ...  x8
+### ### ### ###  x6
+!check col=1
+run open x6
+// a pad onto the ceiling, a golden drop there
+#^# ### ### ###
+... ... ... ...  x3
+... ### ### ###  x6
+... ### #g# ###
+... ### ### ###  x5
+### ### ### ###  x8
+// a drum
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run open x8
+!check col=1
+run open x6
+// across a gap into an octagon, holes rolling round it
+... ... ... ...
+!shape oct
+run oc x8
+.. ## ## ## ## ## ## ##  x4
+## .. ## ## ## ## ## ##  x4
+## ## .. ## ## ## ## ##  x4
+## ## ## .. ## ## ## ##  x4
+## ## ## ## .. #o ## ##  x4
+run oc x8
+// a golden drop in an octagon ring
+>> ## ## ## ## ## ## ##  x2
+.. .. .. .. .. .. .. ..
+.G .. .. .. .. .. .. ..
+.. .. .. .. .. .. .. ..
+## ## ## ## ## ## ## ##  x8
+!check col=0
+run oc x6
+// beats round the octagon
+AA BB AA BB AA BB AA BB  x6
+BB AA BB AA BB AA BB AA  x6
+run oc x8
+// two lanes across the sky, strips on both
+>> .. .. .. >> .. .. ..  x2
+## .. .. .. ## .. .. ..  x10
+#o .. .. .. o# .. .. ..  x4
+## ## ## ## ## ## ## ##  x8
+// shuttles in the octagon
+mm ## ## ## mm ## ## ##  x8
+## ## ## ## ## ## ## ##  x4
+.. mm ## ## .. mm ## ##  x8
+## ## ## ## ## ## ## ##  x8
+!check col=0
+run oc x6
+// a golden-free stretch of rings with drops
+.. .. .. .. .. .. .. ..
+## ## ## ## ## ## ## ##  x6
+.: .. .. .. .. .. .. ..
+## ## ## ## ## ## ## ##  x6
+.. .. .. .. .. .. .. ..  x2
+#o ## ## ## ## ## ## ##  x6
+// a winding lane
+#. .. .. .. .. .. .. ..  x4
+## .. .. .. .. .. .. ..  x2
+.# #. .. .. .. .. .. ..  x4
+.. #o .. .. .. .. .. ..  x4
+.. ## ## ## ## ## ## ##  x6
+run oc x8
+// last: a pad from the octagon onto the bridge, a golden drop at the top
+#^ ## ## ## ## ## ## ##
+.. .. .. .. .. .. .. ..
+.G .. .. .. .. .. .. ..
+.. .. .. .. .. .. .. ..
+## .. .. .. .. .. .. ..  x16
+#o .. .. .. .. .. .. ..  x4
+!finish
+## .. .. .. .. .. .. ..  x10

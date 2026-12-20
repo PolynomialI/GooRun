@@ -1,0 +1,102 @@
+// World 4, level 4: beats at speed. The beat doesn't slow down for you.
+title  Citrus Beat
+speed  11
+sky    time=0.52 clouds=0.45
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x24
+#o# ### ### ###  x4
+AAA ### ### ###  x4
+run open x4
+BBB ### ### ###  x4
+run open x8
+// lanes in turn
+ABA ### ### ###  x8
+BAB ### ### ###  x8
+run open x8
+// a beat path over the sky
+#A# ... ... ...  x4
+.B. ... ... ...  x4
+.A. ... ... ...  x4
+.B. ... ... ...  x4
+.o. ... ... ...  x2
+### ### ### ###  x8
+!check col=1
+run open x6
+// beats with a strip: hurry to catch the beat
+>>> ### ### ###  x2
+AAA ### ### ###  x6
+>>> ### ### ###  x2
+BBB ### ### ###  x6
+run open x8
+// beating walls, missing floor
+... AAA ### BBB  x8
+... BBB ### AAA  x8
+... #o# ### #o#  x4
+### ### ### ###  x8
+// golden drop on a beat island
+#A# ... ... ...  x3
+.A. ... ... ...  x3
+.g. ... ... ...
+.B. ... ... ...  x3
+### ### ### ###  x8
+!check col=1
+run open x6
+// a beat slalom
+A## ### ### ###  x3
+#B# ### ### ###  x3
+##A ### ### ###  x3
+#B# ### ### ###  x3
+A## ### ### ###  x3
+#B# ### ### ###  x3
+run open x8
+// beat rings over gaps
+AAA AAA AAA AAA  x3
+### ### ### ###  x2
+BBB BBB BBB BBB  x3
+### ### ### ###  x2
+run ring
+.G. ... ... ...
+run ring
+### ### ### ###  x8
+!check col=1
+run open x6
+// beats, shuttle, beats
+AAA ### ### ###  x4
+mmm ... ... ...  x8
+BBB ### ### ###  x4
+run open x8
+// a beat fork: beats on the floor, a strip on the wall
+ABA >>> ### ###  x2
+ABA ### ### ###  x8
+.o. #o# ### ###  x4
+### ### ### ###  x6
+// quick beats in a narrow lane over the sky
+#A# ... ... ...  x2
+.B. ... ... ...  x2
+.A. ... ... ...  x2
+.B. ... ... ...  x2
+.A. ... ... ...  x2
+.o. ... ... ...
+### ### ### ###  x8
+// beats on the ceiling, the floor gone
+... ### AAA ###  x6
+... ### BBB ###  x6
+... ### #o# ###  x4
+### ### ### ###  x8
+// last: the beat bridge with a golden drop
+#A# ... ... ...  x3
+#B# ... ... ...  x3
+#A# ... ... ...  x3
+#g# ... ... ...
+### ... ... ...  x14
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10
