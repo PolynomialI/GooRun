@@ -41,6 +41,7 @@ for (const name of names) {
   if (!check.finished || check.falls) { row.fail = 'replay mismatch'; bad++; continue; }
   // golds: a search that values them
   const g = solve(S, level, 'goob', { width: 256, golds: true });
+  if (g.ok) { const gc = replay(S, level, 'goob', g.actions); if (!gc.finished || gc.falls || gc.golds !== g.golds) { row.fail = 'golds path replay mismatch'; bad++; continue; } }
   const goldsBest = g.ok ? g.golds : r.golds;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ level: name, char: 'goob', interval: INTERVAL, time: +r.time.toFixed(2), golds: r.golds, drops: r.drops,

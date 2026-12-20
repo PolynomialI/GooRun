@@ -654,7 +654,7 @@ function simSave(sim) {
     drops: sim.drops, golds: sim.golds, rings: sim.rings, finished: sim.finished, finishTime: sim.finishTime,
     collected: sim.collected.length ? sim.collected.slice() : null,
     crumbles: sim.crumbles.length ? sim.crumbles.map((c) => ({ patch: c.patch, row0: c.row0, t0: c.t0, v: c.v })) : null,
-    respawnTimer: sim.respawnTimer,
+    respawnTimer: sim.respawnTimer, moverVel: sim._moverVel || 0,
   };
 }
 
@@ -665,6 +665,6 @@ function simLoad(sim, s) {
   sim.drops = s.drops; sim.golds = s.golds; sim.rings = s.rings; sim.finished = s.finished; sim.finishTime = s.finishTime;
   if (s.collected) sim.collected.set(s.collected);
   sim.crumbles = s.crumbles ? s.crumbles.map((c) => ({ patch: c.patch, row0: c.row0, t0: c.t0, v: c.v })) : [];
-  sim.respawnTimer = s.respawnTimer;
+  sim.respawnTimer = s.respawnTimer; sim._moverVel = s.moverVel;
   polyAt(sim.P, sim.level, sim.p.z, sim.t);
 }

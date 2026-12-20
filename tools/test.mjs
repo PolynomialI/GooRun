@@ -435,6 +435,28 @@ test('drum: turns one face per beat, and you can ride through it', () => {
   return sim.falls ? 'fell (drum orientation at entry decides; the bot handles timing)' : 'rode through';
 });
 
+test('save/load keeps the whole sim state (a full level with movers and drums): the bot depends on it', () => {
+  const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'levels/paths/w1_7.goob.json'), 'utf8'));
+  const lv = S.parseLevel(readLevel('levels/w1/7.txt'), 'w1/7');
+  const acts = decode(j.goldsActions || j.actions);
+  const A = [{ steer: -1, jump: false, duck: false }, { steer: 0, jump: false, duck: false }, { steer: 1, jump: false, duck: false },
+    { steer: -1, jump: true, duck: false }, { steer: 0, jump: true, duck: false }, { steer: 1, jump: true, duck: false }];
+  const a = S.createSim(lv, 'goob', { events: false }), b = S.createSim(lv, 'goob', { events: false });
+  for (let i = 0; i < acts.length * 6; i++) {
+    const inp = A[acts[Math.floor(i / 6)]];
+    S.simStep(a, inp);
+    // b: save, wander off for two steps, load back, then take the same step
+    const snap = S.simSave(b);
+    for (let k = 0; k < 9; k++) S.simStep(b, A[k % 2 ? 5 : 0]);
+    S.simLoad(b, snap);
+    S.simStep(b, inp);
+  }
+  const ka = JSON.stringify(S.simSave(a)), kb = JSON.stringify(S.simSave(b));
+  assert(ka === kb, 'diverged');
+  assert(a.finished && a.falls === 0, 'path did not finish');
+  return `${(acts.length * 6 * S.STEP).toFixed(1)} s of play, identical`;
+});
+
 // ---------------------------------------------------------------- validator
 const vmsgs = (txt, strict) => S.validateLevel(level(txt), strict).errors.map((e) => e.msg).join(' | ');
 test('validator: a clean layout passes', () => {
@@ -478,7 +500,13 @@ for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
     const sim = replay(S, lv, j.char, decode(j.actions));
     assert(sim.finished, 'did not finish');
     assert(sim.falls === 0, 'falls ' + sim.falls);
-    return `finished in ${sim.finishTime.toFixed(1)} s, golds ${sim.golds}`;
+    let gold = '';
+    if (j.goldsActions) {
+      const g = replay(S, lv, j.char, decode(j.goldsActions));
+      assert(g.finished && g.falls === 0 && g.golds === j.goldsBest, `golds path: finished ${g.finished}, falls ${g.falls}, golds ${g.golds}`);
+      gold = `; golds path ${g.golds}/3 in ${g.finishTime.toFixed(1)} s`;
+    }
+    return `finished in ${sim.finishTime.toFixed(1)} s${gold}`;
   });
 }
 
