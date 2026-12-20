@@ -2,7 +2,7 @@
 // A running level: owns the sim, interpolation, camera, blob visuals and effects.
 
 const BLOB_LOOKS = {
-  goob: { body: hex('#8be04e'), belly: hex('#c8f27e'), featA: hex('#6cc23a'), featB: hex('#ffffff'), glow: hex('#3f8f1c') },
+  goob: { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
 };
 
 function snapOf(sim) {
@@ -32,7 +32,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0,
   };
   P.view = Object.assign({}, P.cur);
   rendererSetBlob(R, charName);
@@ -67,10 +67,33 @@ function playVisuals(P, dt, alpha) {
   R.time += dt;
   // camera
   const base = sim.level.rowSpeed[clamp(Math.floor(v.z / ROW_LEN), 0, sim.level.rows - 1)] * sim.char.run;
+  P.speedRatio = (v.vz - base) / (base * TUNE.speedBoost);
   cameraUpdate(P.cam, {
     x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
-    speedRatio: (v.vz - base) / (base * TUNE.speedBoost), falling: v.falling, snap: P.snap,
+    speedRatio: P.speedRatio, falling: v.falling, snap: P.snap,
   }, dt);
+  if (P.snap) R.effects.trailLast = null;
+  effectsUpdate(R.effects, P, R.time);
+  // wind streaks flowing past at high speed (the speed "stretch trail" read from a chase camera)
+  if (P.speedRatio > 0.15 && dt > 0) {
+    const n = Math.floor(P.speedRatio * 3 + hash01(Math.floor(R.time * 600)) * 1.5);
+    for (let i = 0; i < n; i++) {
+      const k = hash01(Math.floor(R.time * 997) + i * 13), k2 = hash01(Math.floor(R.time * 991) + i * 29);
+      const ang = k * Math.PI * 2, rad = 0.9 + k2 * 1.4;
+      const ex = P.cam.eye[0], ey = P.cam.eye[1];
+      fxSpawn(R, 3, ex + Math.cos(ang) * rad, ey + Math.sin(ang) * rad, P.cam.eye[2] + 4 + k2 * 10, 0, 0, -v.vz * 0.9, 0, 0, 0,
+        0.25, 0.045, 1, 0.97, 0.92, 0.8 * Math.min(1, P.speedRatio));
+    }
+  }
+  // glitter motes drifting in the air around the tunnel, catching the light
+  P.moteT -= dt;
+  while (P.moteT < 0) {
+    P.moteT += 0.07;
+    const k = hash01(Math.floor(R.time * 1000) + 17), k2 = hash01(Math.floor(R.time * 1000) + 91);
+    const ang = k * Math.PI * 2, rad = 1.0 + k2 * 2.2;
+    fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, v.z + 12 + k * 40, (k2 - 0.5) * 0.3, 0.15, -0.4, 0, 0, 0,
+      2.5, 0.05 + k2 * 0.05, 1, 0.93, 0.8, 0.7);
+  }
   if (P.snap) { P.blobUp.x = Math.atan2(v.ny, v.nx); P.blobUp.v = 0; P.cam.roll.x = Math.atan2(v.cy, v.cx); P.cam.roll.v = 0; }
   P.snap = false;
   fxUpdate(R, dt);
@@ -112,7 +135,14 @@ function playVisuals(P, dt, alpha) {
 
 function playRender(P) {
   const R = P.R, v = P.view;
-  rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t });
+  if (P.camOverride && P.blobView) {
+    // look at the blob from an offset in its own frame (used for close-up checks and menus)
+    const b = P.blobView, o = P.camOverride, c = P.cam;
+    const cx = b.ox + b.ux * 0.42, cy = b.oy + b.uy * 0.42, cz = b.oz;
+    c.eye[0] = cx + b.rx * o[0] + b.ux * o[1]; c.eye[1] = cy + b.ry * o[0] + b.uy * o[1]; c.eye[2] = cz + o[2];
+    c.target[0] = cx; c.target[1] = cy; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
+  }
+  rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t, play: P });
 }
 
 // ---- effects from sim events -----------------------------------------------------------------
@@ -140,9 +170,9 @@ function playEvent(P, e) {
       }
       for (let i = 0; i < 3; i++) {
         const lat = (i - 1) * 0.35;
-        fxSpawn(R, 1, p.x + rx * lat + nx * 0.1, p.y + ry * lat + ny * 0.1, p.z - 0.1,
-          rx * lat * 3 + nx * 0.6, ry * lat * 3 + ny * 0.6, p.vz * 0.7, 0, 0, 0, 0.45, 0.32 + imp * 0.015,
-          1, 0.95, 0.92, 0.35);
+        fxSpawn(R, 1, p.x + rx * lat + nx * 0.12, p.y + ry * lat + ny * 0.12, p.z - 0.15,
+          rx * lat * 3.5 + nx * 0.8, ry * lat * 3.5 + ny * 0.8, p.vz * 0.75, 0, 0, 0, 0.5, 0.42 + imp * 0.02,
+          1, 0.94, 0.95, 0.55);
       }
       break;
     }
@@ -152,6 +182,18 @@ function playEvent(P, e) {
         const out = 3 + rng(i) * 2;
         fxSpawn(R, 0, p.x, p.y, p.z, rx * Math.cos(ang) * out + nx * 3, ry * Math.cos(ang) * out + ny * 3, Math.sin(ang) * out + p.vz * 0.5,
           -nx * 22, -ny * 22, 0, 0.5, 0.07, L.belly[0], L.belly[1], L.belly[2], 0.95);
+      }
+      break;
+    }
+    case EV.CHECK: {
+      P.cpTimes[e.a - 1] = R.time;
+      const cp = P.sim.level.checkpoints[e.a - 1];
+      const z = cp.row * ROW_LEN;
+      const C2 = R.world.memDone;
+      for (let i = 0; i < 26; i++) {
+        const ang = rng(i) * Math.PI * 2, rad = 0.6 + rng(i + 40) * 1.8, sp = 1.5 + rng(i + 80) * 3;
+        fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.7 + (rng(i + 7) - 0.5) * 3,
+          0, 0, 0, 0.7 + rng(i + 5) * 0.4, 0.12 + rng(i + 2) * 0.1, C2[0], C2[1], C2[2], 0.95);
       }
       break;
     }

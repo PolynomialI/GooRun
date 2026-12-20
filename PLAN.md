@@ -215,6 +215,16 @@ Each level shifts time of day and cloud cover within its world, and ends on a vi
 
 **Thumbnail test:** each world gets at least one screenshot good enough for a portal thumbnail (blob in the foreground, the world's sky, a clear piece of the tunnel).
 
+### 7.1 World 1 art review log (milestone 2)
+
+| Pass | Weak points found (from the screenshots) | Fixes |
+| --- | --- | --- |
+| 1 | tiles muddy mauve; sky washed out, sun a white blob; blob a dark olive ball (low sun behind it); monotone walls | gummy materials, richer palette |
+| 2 | tile tops pink not cream (pink fill light); horizon clips to white; clouds undefined; eyes don't show | soft tone-map shoulder; desaturated fill; crisper cloud banks; 3D floating islands |
+| 3 | interior dim and beige (grazing sun); seams dark and busy; sun disc lost in its glow; faces indistinguishable after a roll | brighter gummy ambient; lighter seams; orange glow around a pale disc; alternate faces strawberry-tinted |
+| 4 | blob a featureless sphere from behind, eye whites grey, no contact shadow; trail hidden under the tile domes; checkpoint invisible; islands plain cones | goo sprout, bigger/higher eyes; shadow; trail above the domes; goo membrane gate with rim + gold splat; lumpy frosted islands with satellites |
+| 5 | speed trail invisible from the chase camera; goo trail too long ("laser line"); puff too faint; thumbnail missed the sun; spires invisible | wind streaks past the camera; 0.6 s faint trail; bigger puff; reframed thumbnail; taller spires in front of the cloud banks |
+
 ## 8. Screens
 
 Text kept short (user preference and brief rule 4).
@@ -257,13 +267,13 @@ Evidence goes in brackets after each item when ticked.
 - [x] Tuning log: 3+ tries for jump, landing, squash/stretch, camera, wall change, with the kept value and reason (§3.1)
 
 ### M2 — Art system (World 1)
-- [ ] Sky shader: gradient, sun + glow, moving cloud banks, cloud sea, distant floating islands/spires, sparkles
-- [ ] Fog = sky colour in view direction; lighting matches sun direction/colour
-- [ ] Pillow tile mesh with bevel and seam outline; gummy material (wrap diffuse, rim, inner glow)
-- [ ] Blob material (gummy, inner glow) and eyes riding the deformation
-- [ ] Effects: splat droplets, landing puff, checkpoint sparkles, speed stretch trail, goo trail on tiles
-- [ ] 6 screenshots at 1100×720 + 3 at 640×360, each judged against §7 with weak points fixed (2+ passes)
-- [ ] One thumbnail-worthy shot
+- [x] Sky shader: gradient, sun + glow, moving cloud banks, cloud sea, distant floating islands/spires, sparkles (`m2_02_bridge_sky`; clouds move: mean pixel change 1.4/255 in the sky band over 20 s of sky time, `shots/skymove`; islands are fogged 3D meshes with parallax; faint stars + glitter motes)
+- [x] Fog = sky colour in view direction; lighting matches sun direction/colour (one shared GLSL sky block feeds the sky pass, fog and every material's key/fill light)
+- [x] Pillow tile mesh with bevel and seam outline; gummy material (wrap diffuse, rim, inner glow) (cream tops, strawberry frosting rim and sides, alternate faces tinted so a roll reads; `m2_01_tunnel`)
+- [x] Blob material (gummy, inner glow) and eyes riding the deformation (`shots/blob/*`: front, side, splat with squashed eyes)
+- [x] Effects: splat droplets, landing puff, checkpoint sparkles, speed stretch trail, goo trail on tiles (`m2_04_landing`, `cp_02_splat`, `m2_06_boost_streak`/`boost_b` wind streaks, faint 0.6 s goo trail, contact shadow `m2_03_jump_shadow`)
+- [x] 6 screenshots at 1100×720 + 3 at 640×360, each judged against §7 with weak points fixed (2+ passes) (8 + 3 in `shots/m2`; 5 passes, log in §7.1)
+- [x] One thumbnail-worthy shot (`m2_08_thumbnail`: blob mid-jump over the bridge, sun, islands)
 
 ### M3 — Levels (World 1)
 - [ ] Level text format, parser with line-numbered errors, validator

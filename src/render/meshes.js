@@ -160,13 +160,13 @@ function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 // Eyes sit high on the front so they peek over the top when seen from behind.
 function addEyes(mb, opts) {
   opts = opts || {};
-  const spread = opts.spread || 0.3, lift = opts.lift || 0.8, size = opts.size || 0.25;
+  const spread = opts.spread || 0.34, lift = opts.lift || 0.95, size = opts.size || 0.28;
   for (const sx of [-1, 1]) {
-    const e = norm3([sx * spread, lift, 0.55]);
-    const c = [e[0] * 0.84, e[1] * 0.84, e[2] * 0.84];
+    const e = norm3([sx * spread, lift, 0.6]);
+    const c = [e[0] * 0.86, e[1] * 0.86, e[2] * 0.86];
     mb.ellipsoid(c, [size, size * 1.08, size * 0.9], 1, 2);
     const pd = norm3([e[0] * 0.6, e[1] * 0.4, 1]);
-    mb.ellipsoid([c[0] + pd[0] * size * 0.72, c[1] + pd[1] * size * 0.72, c[2] + pd[2] * size * 0.72], [size * 0.48, size * 0.55, size * 0.3], 2, 1);
+    mb.ellipsoid([c[0] + pd[0] * size * 0.8, c[1] + pd[1] * size * 0.8, c[2] + pd[2] * size * 0.8], [size * 0.55, size * 0.62, size * 0.3], 2, 2);
   }
   return mb;
 }
@@ -177,5 +177,9 @@ function buildBlobMesh(charName) {
   const mb = makeMeshBuilder();
   mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
   addEyes(mb);
+  switch (charName) {
+    default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
+      mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
+  }
   return mb.build();
 }

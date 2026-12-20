@@ -13,7 +13,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; tou
 <canvas id="c"></canvas>
 <script>
 'use strict';
-const LEVEL_TEXT = {"dev/feel":"// Feel playground for milestone 1: plain tiles and gaps only, about two minutes long.\n// Faces: floor  right-wall  ceiling  left-wall (3 lanes each).\ntitle  Feel Playground\nspeed  10.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern gap2\n... ... ... ...  x2\n\npattern floorgap3\n### ### ### ###\n... ### ### ###  x3\n### ### ### ###\n\npattern floorhole8\n### ### ### ###\n... ### ### ###  x8\n\npattern wallonly\n... ### ... ###  x6\n\npattern rightturn\n### ### ### ###\n..# ### ### #..  x2\n... ### ### ...  x6\n... ### ### ...  x2\n\npattern ceilingrun\n... ... ### ...  x10\n\npattern stairsR\n##. ... ... ...  x2\n.## ... ... ...  x2\n..# #.. ... ...  x2\n... ##. ... ...  x2\n... .## ... ...  x2\n... ..# #.. ...  x2\n... ... ##. ...  x2\n\npattern zig\n#.. ... ... ...  x3\n... ... ... ...  x2\n..# ... ... ...  x3\n... ... ... ...  x2\n.#. ... ... ...  x3\n\npattern bridge\n.#. ... ... ...  x8\n\nrun open x12\nrun floorgap3\nrun open x6\nrun floorgap3 x2\nrun open x6\nrun gap2\nrun open x8\nrun floorhole8\nrun open x4\nrun floorhole8 rot1\nrun open x8\n!check col=1\nrun open x4\nrun rightturn\nrun open x4\nrun rightturn mirror\nrun open x6\nrun wallonly\nrun open x4\nrun ceilingrun\nrun open x6\nrun stairsR\nrun open x6\n!check col=1\nrun open x2\nrun zig x2\nrun open x6\nrun bridge\nrun gap2\nrun bridge\nrun open x6\nrun floorgap3 x3\nrun floorhole8 rot2\nrun open x6\nrun wallonly rot1\nrun open x6\n!check col=1\nrun open x4\nrun stairsR mirror\nrun open x6\nrun gap2\nrun open x2\nrun gap2\nrun open x8\nrun zig x3\nrun open x6\nrun ceilingrun rot2\nrun open x6\nrun floorhole8 rot3\nrun open x6\nrun bridge\nrun gap2\nrun bridge x2\nrun open x10\n!check col=1\nrun open x2\nrun rightturn\nrun wallonly\nrun open x4\nrun floorgap3 x4\nrun open x6\nrun stairsR\nrun stairsR rot3\nrun open x8\nrun zig x2\nrun gap2\nrun open x8\n!finish\nrun open x10\n"};
+const LEVEL_TEXT = {};
 // ---- src/core/math.js
 // Small allocation-free math helpers. Matrices are column-major Float32Array(16), as WebGL expects.
 
@@ -207,6 +207,7 @@ function polyFinish(P) {
 
 // Fill P with the polygon of a shape mix and rotation.
 function polyFromShapes(P, A, B, mix, rot) {
+  if (P.C && P.shapeA === A && P.shapeB === B && P.mix === mix && P.rot === rot) return P; // unchanged
   const sa = SHAPE_LIST[A], sb = SHAPE_LIST[B];
   const C = sa.cols;
   P.C = C; P.shapeA = A; P.shapeB = B; P.mix = mix; P.rot = rot;
@@ -238,7 +239,7 @@ function polyAt(P, level, z, t) {
   const m0 = level.rowMix0[row], m1 = level.rowMix1[row];
   const di = level.rowDrum[row];
   const rot = di >= 0 ? drumAngle(level.drums[di], t) : 0;
-  return polyFromShapes(P, level.rowShapeA[row], level.rowShapeB[row], m0 + (m1 - m0) * f, rot);
+  return polyFromShapes(P, level.rowShapeA[row], level.rowShapeB[row], m0 === m1 ? m0 : m0 + (m1 - m0) * f, rot);
 }
 
 // Which "frame" a row belongs to: rows in the same frame share a continuous surface,
@@ -503,8 +504,8 @@ const STEP = 1 / 120;
 
 // Movement tuning. Mutable at runtime by the dev tuning panel; see PLAN.md section 3 for the log.
 const TUNE = {
-  gravUp: 26, gravDown: 36,
-  jumpH: 1.3, shortHopCut: 0.45,
+  gravUp: 24, gravDown: 38,
+  jumpH: 1.35, shortHopCut: 0.45,
   coyote: 0.10, buffer: 0.12,
   steerMax: 6.5, steerAccel: 60, steerDecel: 75, airAccel: 38, iceAccel: 7,
   fwdAccel: 30, fwdDecel: 40,
@@ -512,13 +513,13 @@ const TUNE = {
   conveyor: 4.0, moverSpeed: 1.25,
   padH: 2.0, capMargin: 0.35,
   bumpBack: 4, bumpStun: 0.35,
-  crossHyst: 0.9, edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
+  edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
   fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
   crumbleDelay: 0.35, beat: 1.0, beatWarn: 0.25,
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
-  squashK: 260, squashZ: 0.32, squashImpulse: 1.0, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
-  stretchPer: 0.018, stretchMax: 1.35,
+  squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
+  stretchPer: 0.026, stretchMax: 1.4, jumpKick: 1.6,
   jigK: 170, jigZ: 0.22, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
 };
 
@@ -573,9 +574,9 @@ function newPlayerState() {
     airJumps: 0, puffTime: 0, puffing: false, grabUsed: false, grabT: 0, grabFrom: 0,
     sliding: false, cling: 0, clingT: 0, clingZip: 0, clingBase: 0,
     stun: 0, boost: 0, slowF: 1, falling: false, fallT: 0,
-    frame: 0, surface: 0, onMover: -1, hystV: -1,
+    frame: 0, surface: 0, onMover: -1,
     // world-space snapshot (cross-section + z), and floor normal
-    x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, // cx/cy: camera "up" column normal (held while clinging)
+    x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, ox: 0, oy: 0, // cx/cy: camera up (held while clinging); ox/oy visual corner offset
   };
 }
 
@@ -607,6 +608,21 @@ function updateWorldPos(sim) {
   p.x = sim.tmp.x; p.y = sim.tmp.y;
   p.nx = P.nx[p.c]; p.ny = P.ny[p.c];
   if (!p.cling) { p.cx = p.nx; p.cy = p.ny; }
+  // visual only: push (ox, oy) that keeps the body centre at least one radius from the neighbouring
+  // faces, so the blob rolls round corners instead of sinking into a wall (no allocation: hot path)
+  const r = TUNE.radius, C = P.C;
+  const bx0 = p.x + p.nx * r, by0 = p.y + p.ny * r;
+  let bx = bx0, by = by0;
+  if (!p.cling && p.h > -r) {
+    for (let side = 0; side < 2; side++) {
+      const nc = side === 0 ? (p.c + 1) % C : (p.c + C - 1) % C;
+      const vi = side === 0 ? nc : p.c;
+      if (P.k[vi] === 0) continue;
+      const dist = (bx - P.vx[nc]) * P.nx[nc] + (by - P.vy[nc]) * P.ny[nc];
+      if (dist < r && dist > -r) { bx += P.nx[nc] * (r - dist); by += P.ny[nc] * (r - dist); }
+    }
+  }
+  p.ox = bx - bx0; p.oy = by - by0;
 }
 
 // --- dynamic tile state -------------------------------------------------------------
@@ -762,6 +778,7 @@ function simStep(sim, input) {
         p.grounded = false; p.coyote = 0; p.buffer = 0; p.jumpRising = true;
         p.airJumps = ch.airJump ? 1 : 0; p.grabUsed = false;
         p.puffTime = ch.puff ? ch.puff.time : 0;
+        sim.anim.squash.v += TUNE.jumpKick; // a little stretch kick on take-off: it wobbles in the air
         emit(sim, EV.JUMP, p.vh);
       }
     } else if (ch.airJump && p.airJumps > 0 && !p.falling) {
@@ -821,34 +838,33 @@ function simStep(sim, input) {
     polyAt(P, lv, p.z, sim.t);
   }
 
-  // wall changes (corner bisector rule). In the air, crossing back over the corner you just came
-  // across needs an extra margin, so a steep jump next to a corner can't flip the world back and forth.
-  if (!p.cling && p.h >= 0 && p.h < P.apothem * 0.97) {
+  // wall changes (contact rule, PLAN 2.1): you move onto the next face when you touch it.
+  // Lanes of the same face join flat, so there you simply pass the lane edge.
+  if (!p.cling && p.h < P.apothem * 0.97) {
     const C = P.C;
-    if (p.grounded) p.hystV = -1;
     let guard = 0;
     while (guard++ < 4) {
-      const c1 = (p.c + 1) % C;
-      const mHi = p.hystV === c1 ? TUNE.crossHyst * p.h * P.k[c1] : 0;
-      const hiLim = P.L[p.c] - p.h * P.k[c1] + mHi;
-      if (p.d > hiLim) {
-        const over = p.d - hiLim;
-        const turned = P.k[c1] > 0;
-        if (turned && !p.grounded) reframe(P, p, c1);       // exact: same 3D point in the new column
-        else { p.c = c1; p.d = p.h * P.k[c1] - mHi + over; } // along the surface
-        if (turned) { emit(sim, EV.CROSS, 1); p.hystV = p.grounded ? -1 : c1; }
+      const c = p.c, c1 = (c + 1) % C, cp = (c + C - 1) % C;
+      const x = P.vx[c] + p.d * P.ex[c] + p.h * P.nx[c], y = P.vy[c] + p.d * P.ey[c] + p.h * P.ny[c];
+      if (P.k[c1] === 0) {
+        if (p.d > P.L[c]) { p.d -= P.L[c]; p.c = c1; continue; }
+      } else if (p.d > P.L[c] * 0.5 && (x - P.vx[c1]) * P.nx[c1] + (y - P.vy[c1]) * P.ny[c1] < 0) {
+        if (p.h < 0) { if (p.d > P.L[c]) p.d = P.L[c]; break; } // below the surface: no wall to touch
+        reframe(P, p, c1); if (p.h < 0) p.h = 0;
+        emit(sim, EV.CROSS, 1);
         continue;
       }
-      const mLo = p.hystV === p.c ? TUNE.crossHyst * p.h * P.k[p.c] : 0;
-      const loLim = p.h * P.k[p.c] - mLo;
-      if (p.d < loLim) {
-        const over = loLim - p.d;
-        const turned = P.k[p.c] > 0;
-        const v = p.c, cp = (p.c + C - 1) % C;
-        if (turned && !p.grounded) reframe(P, p, cp);
-        else { p.d = P.L[cp] - p.h * P.k[v] + mLo - over; p.c = cp; }
-        if (turned) { emit(sim, EV.CROSS, -1); p.hystV = p.grounded ? -1 : v; }
-        continue;
+      if (P.k[c] === 0) {
+        if (p.d < 0) { p.c = cp; p.d += P.L[cp]; continue; }
+      } else if (p.d < P.L[c] * 0.5) {
+        // distance to the previous face's line
+        const vx0 = P.vx[cp], vy0 = P.vy[cp];
+        if ((x - vx0) * P.nx[cp] + (y - vy0) * P.ny[cp] < 0) {
+          if (p.h < 0) { if (p.d < 0) p.d = 0; break; }
+          reframe(P, p, cp); if (p.h < 0) p.h = 0;
+          emit(sim, EV.CROSS, -1);
+          continue;
+        }
       }
       break;
     }
@@ -1030,14 +1046,17 @@ function endCling(sim) {
 
 // --- items and obstacles -------------------------------------------------------------
 
-const _ip = { x: 0, y: 0 };
+const _ip = { x: 0, y: 0, z: 0 };
+// Items sit on their tile centre at their height. Positions in static rows are cached on the item.
 function itemWorld(sim, it, out) {
-  // items sit on their tile centre (static rows) at their height
-  const P = sim.P2, lv = sim.level;
+  const lv = sim.level;
   const z = (it.row + 0.5) * ROW_LEN;
+  if (it.wx !== undefined && lv.rowDrum[it.row] < 0) { out.x = it.wx; out.y = it.wy; out.z = z; return out; }
+  const P = sim.P2;
   polyAt(P, lv, z, sim.t);
-  polyPoint(P, it.col, P.L[it.col] / 2, it.h + (it.kind === ITEM.BAR || it.kind === ITEM.GATE ? 0 : 0), out);
+  polyPoint(P, it.col, P.L[it.col] / 2, it.h, out);
   out.z = z;
+  if (lv.rowDrum[it.row] < 0) { it.wx = out.x; it.wy = out.y; }
   return out;
 }
 
@@ -1115,19 +1134,28 @@ function animStep(sim, dt, accL, accZ) {
 
 // --- bot/test helpers ------------------------------------------------------------------
 
+let PKEYS = null;
 function simSave(sim) {
+  const p = sim.p;
+  if (!PKEYS) PKEYS = Object.keys(newPlayerState()).concat(['_oc', '_od', '_clingTop']);
+  const pv = new Array(PKEYS.length);
+  for (let i = 0; i < PKEYS.length; i++) pv[i] = p[PKEYS[i]];
   return {
-    t: sim.t, steps: sim.steps, p: Object.assign({}, sim.p), checkpoint: sim.checkpoint, falls: sim.falls,
+    t: sim.t, steps: sim.steps, pv, checkpoint: sim.checkpoint, falls: sim.falls,
     drops: sim.drops, golds: sim.golds, rings: sim.rings, finished: sim.finished, finishTime: sim.finishTime,
-    collected: sim.collected.slice(), crumbles: sim.crumbles.map((c) => Object.assign({}, c)),
+    collected: sim.collected.length ? sim.collected.slice() : null,
+    crumbles: sim.crumbles.length ? sim.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : null,
     respawnTimer: sim.respawnTimer,
   };
 }
 
 function simLoad(sim, s) {
-  sim.t = s.t; sim.steps = s.steps; Object.assign(sim.p, s.p); sim.checkpoint = s.checkpoint; sim.falls = s.falls;
+  const p = sim.p;
+  for (let i = 0; i < PKEYS.length; i++) p[PKEYS[i]] = s.pv[i];
+  sim.t = s.t; sim.steps = s.steps; sim.checkpoint = s.checkpoint; sim.falls = s.falls;
   sim.drops = s.drops; sim.golds = s.golds; sim.rings = s.rings; sim.finished = s.finished; sim.finishTime = s.finishTime;
-  sim.collected.set(s.collected); sim.crumbles = s.crumbles.map((c) => Object.assign({}, c));
+  if (s.collected) sim.collected.set(s.collected);
+  sim.crumbles = s.crumbles ? s.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : [];
   sim.respawnTimer = s.respawnTimer;
   polyAt(sim.P, sim.level, sim.p.z, sim.t);
 }
@@ -1273,12 +1301,18 @@ vec3 fogColor(vec3 d) {
   return c;
 }
 
+// Soft shoulder above 0.75 so bright sky and glows roll off instead of clipping to white.
+vec3 tonemap(vec3 c) {
+  vec3 k = max(c - 0.75, 0.0);
+  return min(c, 0.75) + k / (1.0 + k * 1.6);
+}
+
 vec3 applyFog(vec3 col, vec3 worldPos) {
   vec3 v = worldPos - u_eye;
   float dist = length(v);
   float f = smoothstep(u_fog.x, u_fog.y, dist);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(col, fogColor(v / dist), f);
+  return tonemap(mix(col, fogColor(v / dist), f));
 }
 `;
 
@@ -1297,16 +1331,104 @@ void main() {
 const SKY_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_dir;
 out vec4 o_col;
+
+// Far rock spires: thin silhouettes along the horizon, by azimuth.
+float spires(float az, float el) {
+  float h = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float f = 7.0 + float(i) * 5.0;
+    float cell = floor(az * f);
+    float x = fract(az * f) - 0.5;
+    float r = hash12(vec2(cell, float(i) * 17.0));
+    if (r < 0.55) continue;
+    float w = 0.05 + 0.08 * hash12(vec2(cell, 3.0 + float(i)));
+    float top = (0.04 + 0.11 * hash12(vec2(cell, 9.0 + float(i)))) * (1.0 - float(i) * 0.25);
+    // tall tapering spire with a slightly rounded tip and a wider foot
+    float xn = abs(x) / w;
+    float shape = top * (1.0 - smoothstep(0.0, 1.0, xn)) * (1.0 - 0.55 * sqrt(min(xn, 1.0)));
+    shape = max(shape, top * 0.12 * (1.0 - smoothstep(0.0, 1.8, xn)));
+    h = max(h, shape);
+  }
+  return smoothstep(h, h - 0.004, el);
+}
+
 void main() {
   vec3 d = normalize(v_dir);
+  float t = u_skyParams.x;
+  float cover = u_skyParams.y;
   vec3 c = skyGradient(d);
-  float sd = max(dot(d, u_sunDir), 0.0);
-  // sun disc with a soft edge and a wide glow
+  float az = atan(d.x, d.z) / 6.2831853;
+  float el = d.y;
+  vec3 sunD = u_sunDir;
+  float sd = max(dot(d, sunD), 0.0);
+
+  // stars / sparkles high up
+  if (u_skyParams2.x > 0.0 && el > 0.1) {
+    vec2 g = vec2(az * 220.0, el * 90.0);
+    vec2 cell = floor(g);
+    float r = hash12(cell);
+    vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + 7.1), hash12(cell + 3.3)) - 0.5) * 0.6;
+    float star = smoothstep(0.08, 0.0, length(f)) * step(0.93, r);
+    star *= 0.6 + 0.4 * sin(t * (1.5 + r * 3.0) + r * 40.0);
+    c += vec3(1.0, 0.95, 0.9) * star * u_skyParams2.x * smoothstep(0.1, 0.5, el);
+  }
+
+
+  // sun: soft disc and layered glow
   float size = u_skyParams.z;
-  float disc = smoothstep(1.0 - size * 1.15, 1.0 - size * 0.85, sd);
-  c = mix(c, u_sunCol * 1.08, disc);
-  c += u_sunCol * (pow(sd, 18.0) * 0.45 + pow(sd, 120.0) * 0.5) * u_skyParams.w;
-  o_col = vec4(c, 1.0);
+  float ang = acos(clamp(sd, -1.0, 1.0));
+  float disc = smoothstep(size, size * 0.86, ang);
+  vec3 glowCol = mix(u_horizon, u_sunCol, 0.45);
+  c += glowCol * (pow(sd, 5.0) * 0.16 + pow(sd, 36.0) * 0.32) * u_skyParams.w;
+  c += u_sunCol * smoothstep(size * 2.2, size, ang) * 0.25 * u_skyParams.w;
+  c = mix(c, mix(u_sunCol, vec3(1.0, 0.98, 0.9), 0.35) * 1.12, disc);
+
+  // cloud banks near the horizon (puffy rows), lit from the sun side
+  if (el > -0.02 && el < 0.32) {
+    vec2 q = vec2(az * 9.0 + t * 0.004, el * 26.0);
+    float n = fbm(q + vec2(0.0, fbm(q * 0.5) * 1.5));
+    float band = smoothstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
+    float dens = smoothstep(0.55 - cover * 0.25, 0.72 - cover * 0.2, n * band + band * 0.28);
+    float nl = fbm(q + vec2(-sunD.x * 0.6, -0.45));
+    float lit = clamp((n - nl) * 4.0 + 0.45 + (1.0 - el * 3.0) * 0.1, 0.0, 1.0);
+    vec3 cc = mix(u_cloudShade, u_cloudCol, lit);
+    cc = mix(cc, u_cloudShade * 0.85, smoothstep(0.75, 1.0, dens) * 0.25);
+    cc += u_sunCol * pow(sd, 8.0) * 0.6 * (1.0 - dens * 0.5);
+    c = mix(c, cc, dens * 0.92);
+  }
+
+  // distant spires standing out of the cloud banks, hazed towards the horizon colour
+  float sp = spires(az + 0.13, el + 0.004);
+  c = mix(c, mix(u_horizon, u_cloudShade, 0.75) * 0.82, sp * 0.75);
+
+  // high thin clouds (a flat layer above), drifting
+  if (el > 0.02) {
+    vec2 uv = d.xz / (el + 0.08) * 0.5 + vec2(t * 0.006, t * 0.002);
+    float n = fbm(uv * 1.3);
+    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * smoothstep(0.95, 0.5, el);
+    vec3 cc = mix(u_cloudShade, u_cloudCol, 0.6 + 0.4 * sd);
+    c = mix(c, cc, dens * 0.55);
+  }
+
+  // cloud sea far below, catching the sun
+  if (el < 0.0) {
+    float k = -el;
+    vec2 uv = d.xz / (k + 0.02) * 0.35 + vec2(t * 0.01, t * 0.004);
+    float n = fbm(uv);
+    float n2 = fbm(uv * 2.7 + 4.0);
+    float tops = smoothstep(0.35, 0.75, n * 0.7 + n2 * 0.3);
+    vec3 sea = mix(u_cloudShade, u_cloudCol, tops);
+    sea = mix(sea, u_below, 0.35);
+    // sun glitter on the cloud tops
+    float glint = pow(max(dot(normalize(vec3(d.x, -d.y, d.z)), sunD), 0.0), 30.0);
+    sea += u_sunCol * glint * (0.25 + tops * 0.5);
+    float haze = smoothstep(0.0, 0.25, k);
+    c = mix(c, sea, haze * 0.95);
+    c = mix(c, u_deep, smoothstep(0.35, 1.0, k) * 0.6);
+  }
+  // horizon haze line
+  c += u_horizon * 0.08 * exp(-abs(el) * 40.0);
+  o_col = vec4(tonemap(c), 1.0);
 }
 `;
 
@@ -1330,8 +1452,10 @@ out vec2 v_uv;
 out float v_edge;
 out vec4 v_info;
 out vec3 v_tN;
+out float v_w;
 void main() {
   float u = a_uvw.x, v = a_uvw.y;
+  v_w = a_uvw.z;
   vec3 p0 = mix(a_c0, a_c1, u), p1 = mix(a_c2, a_c3, u);
   vec3 base = mix(p0, p1, v);
   vec3 N = normalize(mix(a_n0, a_n1, u));
@@ -1357,23 +1481,40 @@ in vec2 v_uv;
 in float v_edge;
 in vec4 v_info;
 in vec3 v_tN;
+in float v_w;
 out vec4 o_col;
 uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
+
+// Shared gummy lighting: wrapped warm key from the sun, sky-coloured hemisphere fill, soft sheen, rim.
+vec3 gummyLight(vec3 base, vec3 n, vec3 v, float wrap, float sheen, float rim) {
+  vec3 l = u_sunDir;
+  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
+  vec3 fillUp = mix(u_upper, u_zenith, 0.3), fillDown = mix(u_below, u_cloudCol, 0.5);
+  vec3 fill = mix(fillDown, fillUp, n.y * 0.5 + 0.5);
+  fill = mix(fill, vec3(dot(fill, vec3(0.3, 0.55, 0.15))), 0.45); // keep tile colours true
+  vec3 col = base * (u_sunCol * dif * 0.62 + fill * 0.42 + 0.3);
+  vec3 h = normalize(l + v);
+  col += u_sunCol * pow(max(dot(n, h), 0.0), 28.0) * sheen;
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  col += mix(u_horizon, u_sunCol, 0.5) * fres * rim;
+  return col;
+}
+
 void main() {
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
-  vec3 l = u_sunDir;
-  float variant = v_info.y;
-  vec3 base = mix(u_tileBase, u_tileBase * vec3(1.02, 0.97, 0.98), step(0.5, fract(variant * 7.13)));
-  // gummy light: wrapped diffuse, sky fill, rim
-  float wrap = 0.45;
-  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
-  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
-  vec3 col = base * (u_sunCol * dif * 0.75 + skyUp * 0.55);
-  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  col += u_sunCol * fres * 0.18;
-  // seam / soft cartoon edge
-  col = mix(col, u_tileSeam * (0.6 + 0.4 * dif), smoothstep(0.55, 1.0, v_edge) * 0.85);
+  float variant = fract(v_info.y);
+  float faceTint = floor(v_info.y) * 0.22;   // alternate faces get a strawberry tint: helps read the roll
+  // cream top, strawberry frosting rim, deeper strawberry sides
+  float side = smoothstep(-0.02, -0.07, v_w);
+  float rimBand = smoothstep(0.55, 0.85, v_edge) * (1.0 - side);
+  vec3 cream = u_tileBase * (0.97 + 0.05 * variant);
+  cream = mix(cream, u_tileAccent, faceTint);
+  vec3 base = mix(cream, mix(cream, u_tileAccent, 0.5), rimBand);
+  base = mix(base, u_tileAccent * 0.9, side);
+  vec3 col = gummyLight(base, n, v, 0.55, 0.18, 0.2);
+  // soft cartoon edge: a darker seam at the very bottom of the rim
+  col *= 1.0 - 0.28 * smoothstep(-0.1, -0.26, v_w);
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }
 `;
@@ -1457,28 +1598,32 @@ void main() {
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
   vec3 l = u_sunDir;
-  vec3 base = u_body;
-  if (v_part == 1.0) base = vec3(0.98, 0.97, 0.96);
-  else if (v_part == 2.0) base = vec3(0.08, 0.06, 0.12);
-  else if (v_part == 3.0) base = u_featA;
-  else if (v_part == 4.0) base = u_featB;
-  else base = mix(u_body, u_belly, smoothstep(0.1, 0.9, v_local.z * 0.7 - v_local.y * 0.6));
-  float wrap = 0.6;
-  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
-  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
   float ndv = max(dot(n, v), 0.0);
-  vec3 col = base * (u_sunCol * dif * 0.7 + skyUp * 0.5);
-  // fake subsurface: light leaking through the thin edges, and an inner glow
-  float fres = pow(1.0 - ndv, 2.5);
-  if (v_part == 0.0 || v_part >= 3.0) {
-    col += u_glow * (0.25 + 0.35 * fres);
-    col += u_sunCol * base * pow(max(dot(-v, l), 0.0), 3.0) * fres * 1.2;
+  float fres = pow(1.0 - ndv, 2.2);
+  vec3 col;
+  if (v_part == 1.0 || v_part == 2.0) {
+    // eyes: glossy, slightly bluish whites, dark pupils
+    vec3 base = v_part == 1.0 ? vec3(1.0, 0.99, 0.98) : vec3(0.07, 0.05, 0.12);
+    float dif = clamp((dot(n, l) + 0.9) / 1.9, 0.0, 1.0);
+    col = base * (0.78 + 0.3 * dif) + mix(u_upper, u_below, 0.5) * 0.05;
+    col += vec3(1.0) * pow(max(dot(n, normalize(l + v)), 0.0), 60.0) * 0.9;
+    col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(-0.3, 0.7, 0.2))), 0.0), 50.0) * 0.6;
+  } else {
+    vec3 base = u_body;
+    if (v_part == 3.0) base = u_featA;
+    else if (v_part == 4.0) base = u_featB;
+    else base = mix(u_body, u_belly, smoothstep(0.2, 0.95, v_local.z * 0.6 - v_local.y * 0.55));
+    float dif = clamp((dot(n, l) + 0.8) / 1.8, 0.0, 1.0);
+    vec3 fill = mix(mix(u_below, u_cloudCol, 0.5), u_upper, n.y * 0.5 + 0.5);
+    col = base * (u_sunCol * dif * 0.45 + fill * 0.35 + 0.32);
+    // jelly: inner glow (thicker in the middle), light leaking through the edges facing away from the sun
+    col += u_glow * (0.35 * ndv + 0.12);
+    float back = pow(max(dot(-v, l), 0.0), 2.0);
+    col += mix(base, u_sunCol, 0.35) * fres * (0.35 + 1.1 * back);
+    // two glossy highlights: sun and a soft sky window
+    col += u_sunCol * pow(max(dot(n, normalize(l + v)), 0.0), 70.0) * 0.8;
+    col += vec3(1.0, 0.97, 0.95) * pow(max(dot(n, normalize(v + vec3(-0.35, 0.8, 0.0))), 0.0), 26.0) * 0.32;
   }
-  // glossy highlight
-  vec3 h = normalize(l + v);
-  float spec = pow(max(dot(n, h), 0.0), 80.0);
-  col += u_sunCol * spec * (v_part == 2.0 ? 0.9 : 0.6);
-  col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(0.0, 0.6, 0.0))), 0.0), 40.0) * 0.18;
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }
 `;
@@ -1536,6 +1681,8 @@ void main() {
     a *= smoothstep(1.0, 0.85, r2);
   } else if (v_kind < 1.5) {
     a *= (1.0 - r2) * (1.0 - r2);
+  } else if (v_kind > 2.5) {
+    a *= (1.0 - r2);             // wind streak: soft line (stretched along its velocity in the vertex shader)
   } else {
     float s = max(1.0 - abs(v_uv.x) * 6.0, 0.0) * (1.0 - abs(v_uv.y)) + max(1.0 - abs(v_uv.y) * 6.0, 0.0) * (1.0 - abs(v_uv.x));
     a *= clamp(s + (1.0 - r2) * 0.4 * (1.0 - r2), 0.0, 1.0);
@@ -1555,12 +1702,12 @@ const TILE_NOMINAL = 1.6;
 function buildPillowMesh(opts) {
   opts = opts || {};
   const S = TILE_NOMINAL;
-  const gap = opts.gap != null ? opts.gap : 0.05;
-  const rc = opts.corner != null ? opts.corner : 0.30;
-  const K = 5; // segments per corner arc
+  const gap = opts.gap != null ? opts.gap : 0.018;
+  const rc = opts.corner != null ? opts.corner : 0.2;
+  const K = opts.k || 3; // segments per corner arc
   // [inset from outline, height]
   const rings = opts.rings || [
-    [0.0, -0.34], [0.0, -0.11], [0.03, -0.04], [0.075, -0.005], [0.14, 0.022], [0.26, 0.040], [0.45, 0.050], [0.62, 0.054],
+    [0.0, -0.30], [0.0, -0.08], [0.025, -0.025], [0.07, 0.008], [0.16, 0.030], [0.36, 0.044], [0.6, 0.048],
   ];
   const ringPts = 4 * (K + 1);
   const pos = [], ringIdx = [];
@@ -1596,6 +1743,11 @@ function buildPillowMesh(opts) {
   }
   const last = ringIdx[rings.length - 1];
   for (let i = 0; i < ringPts; i++) tris.push(last[i], last[(i + 1) % ringPts], centre);
+  // flat bottom so tiles look solid from outside the tunnel
+  const bc = pos.length / 4;
+  pos.push(0, 0, rings[0][1], 1);
+  const first = ringIdx[0];
+  for (let i = 0; i < ringPts; i++) tris.push(first[(i + 1) % ringPts], first[i], bc);
   // smooth normals
   const n = pos.length / 4, nrm = new Float64Array(n * 3);
   for (let t = 0; t < tris.length; t += 3) {
@@ -1702,13 +1854,13 @@ function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 // Eyes sit high on the front so they peek over the top when seen from behind.
 function addEyes(mb, opts) {
   opts = opts || {};
-  const spread = opts.spread || 0.34, lift = opts.lift || 0.55, size = opts.size || 0.25;
+  const spread = opts.spread || 0.34, lift = opts.lift || 0.95, size = opts.size || 0.28;
   for (const sx of [-1, 1]) {
-    const e = norm3([sx * spread, lift, 0.76]);
-    const c = [e[0] * 0.84, e[1] * 0.84, e[2] * 0.84];
+    const e = norm3([sx * spread, lift, 0.6]);
+    const c = [e[0] * 0.86, e[1] * 0.86, e[2] * 0.86];
     mb.ellipsoid(c, [size, size * 1.08, size * 0.9], 1, 2);
     const pd = norm3([e[0] * 0.6, e[1] * 0.4, 1]);
-    mb.ellipsoid([c[0] + pd[0] * size * 0.72, c[1] + pd[1] * size * 0.72, c[2] + pd[2] * size * 0.72], [size * 0.48, size * 0.55, size * 0.3], 2, 1);
+    mb.ellipsoid([c[0] + pd[0] * size * 0.8, c[1] + pd[1] * size * 0.8, c[2] + pd[2] * size * 0.8], [size * 0.55, size * 0.62, size * 0.3], 2, 2);
   }
   return mb;
 }
@@ -1719,6 +1871,10 @@ function buildBlobMesh(charName) {
   const mb = makeMeshBuilder();
   mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
   addEyes(mb);
+  switch (charName) {
+    default: // Goob: a little goo sprout curling back off the top, so it reads from behind too
+      mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
+  }
   return mb.build();
 }
 
@@ -1734,12 +1890,14 @@ const WORLDS = [
   null,
   {
     name: 'Sunset Candy',
-    zenith: hex('#9a5fa6'), upper: hex('#e98aa8'), horizon: hex('#ffc59a'), below: hex('#d690b4'), deep: hex('#7d5592'),
-    sunCol: hex('#fff0cf'), sunEl: 0.045, sunAz: 0.28, sunSize: 0.045, glow: 1.0,
-    cloudCol: hex('#f7c9dc'), cloudShade: hex('#b58bc4'),
-    tileBase: hex('#fbecd9'), tileAccent: hex('#ef5f7d'), tileSeam: hex('#c2667c'),
+    zenith: hex('#6c4a9a'), upper: hex('#d873a6'), horizon: hex('#ffad86'), below: hex('#e49ac0'), deep: hex('#8a5c9c'),
+    sunCol: hex('#ffe3ad'), sunEl: 0.07, sunAz: 0.26, sunSize: 0.075, glow: 1.0,
+    cloudCol: hex('#ffd3e2'), cloudShade: hex('#b083c4'),
+    tileBase: hex('#fff3e2'), tileAccent: hex('#f0627f'), tileSeam: hex('#b9506c'),
+    memCol: hex('#ff5f93'), memDone: hex('#ffe28a'),
+    islandTop: hex('#fff0f3'), islandRock: hex('#d58fb8'), islandRock2: hex('#8a64a6'),
     fog: [26, 150],
-    stars: 0.0, aurora: 0.0, specks: 0.0, lightning: 0.0,
+    stars: 0.35, aurora: 0.0, specks: 0.0, lightning: 0.0,
   },
 ];
 
@@ -1754,9 +1912,9 @@ function sunDirection(el, az, out) {
 // Camera rig: behind and above the blob, rolls with the floor (eased), widens FOV with speed.
 
 const CAM = {
-  dist: 4.2, height: 1.55, lookAhead: 3.5, lookUp: 0.55,
+  dist: 4.6, height: 2.0, lookAhead: 2.5, lookUp: 0.0,
   rollK: 361, rollZ: 1.0,          // omega 19: 95% settled in ~0.25 s, critically damped
-  followK: 144, followZ: 1.0,       // lateral/anchor follow, omega 12
+  followK: 484, followZ: 1.0,       // lateral/anchor follow, omega 22 (lag 0.6 u at full steer)
   vertFollow: 0.55, vertK: 81,      // follows 55% of jump height, omega 9
   fov: 64, fovMax: 72,
 };
@@ -1850,11 +2008,9 @@ function makeRenderer(canvas) {
   gl.bindVertexArray(R.skyVao);
   glAttribs(gl, glBuffer(gl, new Float32Array([-1, -1, 3, -1, -1, 3])), [[0, 2]]);
 
-  // tile mesh
-  const pillow = buildPillowMesh();
-  R.pillowCount = pillow.index.length;
-  R.pillowVbo = glBuffer(gl, pillow.data);
-  R.pillowIbo = glBuffer(gl, pillow.index, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
+  // tile meshes: near and far level of detail
+  R.lods = [buildPillowMesh(), buildPillowMesh({ k: 1, rings: [[0.0, -0.30], [0.0, -0.08], [0.05, 0.0], [0.3, 0.04], [0.6, 0.048]] })]
+    .map((m) => ({ count: m.index.length, vbo: glBuffer(gl, m.data), ibo: glBuffer(gl, m.index, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER) }));
 
   // fx quad
   R.fxVao = gl.createVertexArray();
@@ -1863,6 +2019,8 @@ function makeRenderer(canvas) {
   R.fxVbo = glBuffer(gl, R.fx.data, gl.DYNAMIC_DRAW);
   glAttribs(gl, R.fxVbo, [[1, 4], [2, 4], [3, 2], [4, 3], [null, 3]], 1);
   gl.bindVertexArray(null);
+  R.islands = makeIslands(R);
+  R.effects = makeEffects(R);
   return R;
 }
 
@@ -1890,7 +2048,7 @@ function rendererSetLevel(R, level) {
 
 function freeChunk(R, ch) {
   const gl = R.gl;
-  gl.deleteBuffer(ch.vbo); gl.deleteVertexArray(ch.vao);
+  gl.deleteBuffer(ch.vbo); for (const v of ch.vaos) gl.deleteVertexArray(v);
 }
 
 // Build the static instances for rows [r0, r1). Rows of one chunk never mix drum and non-drum rows.
@@ -1919,19 +2077,22 @@ function buildChunk(R, r0, r1, drum) {
       } else {
         list.push(_PA.nx[c], _PA.ny[c], 0, _PA.nx[c], _PA.ny[c], 0);
       }
-      list.push(type, hash01(r * 131 + c * 7 + 3), r, 0);
+      const faceOdd = Math.floor(c / SHAPE_LIST[lv.rowShapeA[r]].lanes) & 1;
+      list.push(type, faceOdd + hash01(r * 131 + c * 7 + 3) * 0.999, r, 0);
     }
   }
   const data = new Float32Array(list);
-  const vao = gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, R.pillowVbo);
-  glAttribs(gl, R.pillowVbo, [[0, 3], [1, 3], [2, 1]]);
   const vbo = glBuffer(gl, data);
-  glAttribs(gl, vbo, [[3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4]], 1);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.pillowIbo);
+  const vaos = R.lods.map((lod) => {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    glAttribs(gl, lod.vbo, [[0, 3], [1, 3], [2, 1]]);
+    glAttribs(gl, vbo, [[3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4]], 1);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lod.ibo);
+    return vao;
+  });
   gl.bindVertexArray(null);
-  return { r0, r1, drum, vao, vbo, count: data.length / TILE_FLOATS };
+  return { r0, r1, drum, vaos, vbo, count: data.length / TILE_FLOATS };
 }
 
 // Keep chunks covering the visible rows; build missing ones, free far ones.
@@ -1979,7 +2140,7 @@ function rendererDraw(R, view) {
   R.stats.drawCalls = 0; R.stats.instances = 0; R.stats.tris = 0;
   R.eye = cam.eye;
   const aspect = R.canvas.width / R.canvas.height;
-  M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 400);
+  M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 700);
   M4.lookAt(R.view, cam.eye[0], cam.eye[1], cam.eye[2], cam.target[0], cam.target[1], cam.target[2], cam.up[0], cam.up[1], cam.up[2]);
   M4.mul(R.viewProj, R.proj, R.view);
   M4.invert(R.invViewProj, R.viewProj);
@@ -2008,13 +2169,18 @@ function rendererDraw(R, view) {
       R.model[0] = c; R.model[1] = s; R.model[4] = -s; R.model[5] = c;
     } else M4.identity(R.model);
     gl.uniformMatrix4fv(pt.u.u_model, false, R.model);
-    gl.bindVertexArray(ch.vao);
-    gl.drawElementsInstanced(gl.TRIANGLES, R.pillowCount, gl.UNSIGNED_SHORT, 0, ch.count);
-    R.stats.drawCalls++; R.stats.instances += ch.count; R.stats.tris += ch.count * R.pillowCount / 3;
+    const li = ch.r0 > view.row + 28 ? 1 : 0, lod = R.lods[li];
+    gl.bindVertexArray(ch.vaos[li]);
+    gl.drawElementsInstanced(gl.TRIANGLES, lod.count, gl.UNSIGNED_SHORT, 0, ch.count);
+    R.stats.drawCalls++; R.stats.instances += ch.count; R.stats.tris += ch.count * lod.count / 3;
   }
 
   // blob
   if (view.blob && R.blobVao) drawBlob(R, view.blob);
+
+  // distant islands
+  islandsUpdate(R.islands, cam.eye[2], R.level ? R.level.rows : 0);
+  islandsDraw(R, R.islands);
 
   // sky last (depth 0.9999, only where nothing was drawn)
   gl.disable(gl.CULL_FACE);
@@ -2026,7 +2192,8 @@ function rendererDraw(R, view) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   R.stats.drawCalls++;
 
-  // particles (blended, no depth write)
+  // soft effects (shadow, trail, streak, membranes), then particles; blended, no depth write
+  if (view.play) { effectsBuild(R, R.effects, view.play, cam); effectsDraw(R, R.effects); }
   drawFx(R, cam);
   gl.depthMask(true);
   gl.bindVertexArray(null);
@@ -2086,10 +2253,10 @@ function drawFx(R, cam) {
     if (p.life <= 0) continue;
     const k = p.life / p.max;
     const o = n * 16;
-    const size = p.kind === 1 ? p.size * (1.6 - 0.6 * k) : p.size * (0.4 + 0.6 * Math.min(1, k * 2.5));
+    const size = p.kind === 1 ? p.size * (1.6 - 0.6 * k) : p.kind === 3 ? p.size : p.size * (0.4 + 0.6 * Math.min(1, k * 2.5));
     D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.z; D[o + 3] = size;
-    D[o + 4] = p.r; D[o + 5] = p.g; D[o + 6] = p.b; D[o + 7] = p.a * (p.kind === 1 ? k : Math.min(1, k * 3));
-    D[o + 8] = p.kind; D[o + 9] = p.kind === 0 ? 0.9 : 0;
+    D[o + 4] = p.r; D[o + 5] = p.g; D[o + 6] = p.b; D[o + 7] = p.a * (p.kind === 1 ? k : p.kind === 3 ? Math.sin(k * Math.PI) : Math.min(1, k * 3));
+    D[o + 8] = p.kind; D[o + 9] = p.kind === 0 ? 0.9 : p.kind === 3 ? 24 : 0;
     D[o + 10] = p.vx; D[o + 11] = p.vy; D[o + 12] = p.vz;
     n++;
   }
@@ -2106,6 +2273,385 @@ function drawFx(R, cam) {
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindVertexArray(R.fxVao);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+  gl.disable(gl.BLEND);
+  R.stats.drawCalls++;
+}
+
+// ---- src/render/islands.js
+// Distant floating islands: real 3D meshes far from the tunnel, so they slide past with parallax
+// and fade into the sky as soft silhouettes. Placement is deterministic along z.
+
+const ISLAND_SLOT = 46;       // one placement slot every this many units of z
+const ISLAND_AHEAD = 520, ISLAND_BEHIND = 80;
+const MAX_ISLANDS = 40;
+
+const ISLAND_VS = GLSL_COMMON + `
+layout(location=0) in vec3 a_pos;
+layout(location=1) in vec3 a_nrm;
+layout(location=2) in float a_top;     // 1 on the soft top, 0 on the rock
+layout(location=3) in vec4 a_inst;     // xyz position, scale
+layout(location=4) in vec4 a_inst2;    // rotation, tint, squash, unused
+uniform mat4 u_viewProj;
+out vec3 v_pos;
+out vec3 v_nrm;
+out float v_top;
+out float v_tint;
+out float v_y;
+void main() {
+  float c = cos(a_inst2.x), s = sin(a_inst2.x);
+  vec3 p = a_pos * vec3(1.0, a_inst2.z, 1.0);
+  p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+  vec3 n = vec3(c * a_nrm.x + s * a_nrm.z, a_nrm.y / a_inst2.z, -s * a_nrm.x + c * a_nrm.z);
+  vec3 wp = a_inst.xyz + p * a_inst.w;
+  v_pos = wp; v_nrm = normalize(n); v_top = a_top; v_tint = a_inst2.y; v_y = a_pos.y;
+  gl_Position = u_viewProj * vec4(wp, 1.0);
+}
+`;
+
+const ISLAND_FS = GLSL_COMMON + GLSL_SKY + `
+in vec3 v_pos;
+in vec3 v_nrm;
+in float v_top;
+in float v_tint;
+in float v_y;
+out vec4 o_col;
+uniform vec3 u_islandTop, u_islandRock, u_islandRock2;
+void main() {
+  vec3 n = normalize(v_nrm);
+  vec3 l = u_sunDir;
+  vec3 rock = mix(u_islandRock, u_islandRock2, clamp(-v_y * 0.45 + v_tint * 0.3, 0.0, 1.0));
+  vec3 base = mix(rock, u_islandTop, smoothstep(0.35, 0.75, v_top));
+  float dif = clamp((dot(n, l) + 0.35) / 1.35, 0.0, 1.0);
+  vec3 fill = mix(u_below, u_upper, n.y * 0.5 + 0.5);
+  vec3 col = base * (u_sunCol * dif * 0.75 + fill * 0.5);
+  vec3 v = normalize(u_eye - v_pos);
+  col += u_sunCol * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.25 * dif;
+  // long-distance haze: islands melt into the sky behind them
+  vec3 dv = v_pos - u_eye;
+  float dist = length(dv);
+  float f = smoothstep(60.0, 560.0, dist);
+  f = pow(f, 0.7) * 0.92;
+  o_col = vec4(tonemap(mix(col, fogColor(dv / dist), f)), 1.0);
+}
+`;
+
+function buildIslandMesh() {
+  // A floating candy rock: a soft frosted top with a drip edge over a lumpy, layered cone.
+  const SEG = 28, data = [], index = [];
+  const rng = makeRng(77);
+  const lump = (a, y) => {
+    // smooth angular noise from a few sines (seeded), stronger lower down
+    let n = 0;
+    for (let k = 1; k <= 4; k++) n += Math.sin(a * (k * 2 + 1) + k * 1.7 + y * k * 0.9) * (0.35 / k);
+    return n;
+  };
+  const prof = [[0.46, 0.0, 1], [0.44, 0.3, 1], [0.38, 0.6, 1], [0.27, 0.86, 1], [0.13, 1.0, 1], [0.02, 1.02, 0.9],
+    [-0.06, 0.97, 0.55], [-0.16, 0.92, 0], [-0.42, 0.8, 0], [-0.75, 0.66, 0], [-1.1, 0.5, 0], [-1.45, 0.34, 0], [-1.8, 0.2, 0], [-2.1, 0.08, 0], [-2.3, 0.0, 0]];
+  void rng;
+  for (let r = 0; r < prof.length; r++) {
+    const [y, rs, top] = prof[r];
+    for (let i = 0; i < SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2;
+      let rr = rs, yy = y;
+      if (r >= 7) { rr *= 1 + lump(a, y) * (0.5 + (r - 7) * 0.05); yy += Math.sin(a * 5 + r) * 0.05; }
+      else if (r >= 5) { yy -= (0.5 + 0.5 * Math.sin(a * 7)) * 0.09 * (r - 4); rr *= 1 + lump(a, 0) * 0.12; } // frosting drips
+      else rr *= 1 + lump(a, 0) * 0.08;
+      data.push(Math.cos(a) * rr, yy, Math.sin(a) * rr, 0, 0, 0, top);
+    }
+  }
+  for (let r = 0; r < prof.length - 1; r++) for (let i = 0; i < SEG; i++) {
+    const a = r * SEG + i, b = r * SEG + (i + 1) % SEG, c = a + SEG, d = b + SEG;
+    index.push(a, c, b, b, c, d);
+  }
+  // smooth normals
+  const n = data.length / 7, acc = new Float64Array(n * 3);
+  for (let t = 0; t < index.length; t += 3) {
+    const i0 = index[t], i1 = index[t + 1], i2 = index[t + 2];
+    const ax = data[i1 * 7] - data[i0 * 7], ay = data[i1 * 7 + 1] - data[i0 * 7 + 1], az = data[i1 * 7 + 2] - data[i0 * 7 + 2];
+    const bx = data[i2 * 7] - data[i0 * 7], by = data[i2 * 7 + 1] - data[i0 * 7 + 1], bz = data[i2 * 7 + 2] - data[i0 * 7 + 2];
+    const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+    for (const i of [i0, i1, i2]) { acc[i * 3] += cx; acc[i * 3 + 1] += cy; acc[i * 3 + 2] += cz; }
+  }
+  for (let i = 0; i < n; i++) {
+    let x = acc[i * 3], y = acc[i * 3 + 1], z = acc[i * 3 + 2];
+    const l = Math.hypot(x, y, z) || 1;
+    // make normals point away from the island's axis/centre
+    const px = data[i * 7], py = data[i * 7 + 1] + 0.3, pz = data[i * 7 + 2];
+    if (x * px + y * py + z * pz < 0) { x = -x; y = -y; z = -z; }
+    data[i * 7 + 3] = x / l; data[i * 7 + 4] = y / l; data[i * 7 + 5] = z / l;
+  }
+  return { data: new Float32Array(data), index: new Uint16Array(index) };
+}
+
+function makeIslands(R) {
+  const gl = R.gl;
+  const I = { prog: glProgram(gl, ISLAND_VS, ISLAND_FS, 'island'), inst: new Float32Array(MAX_ISLANDS * 8), n: 0 };
+  const m = buildIslandMesh();
+  I.count = m.index.length;
+  I.vao = gl.createVertexArray();
+  gl.bindVertexArray(I.vao);
+  glAttribs(gl, glBuffer(gl, m.data), [[0, 3], [1, 3], [2, 1]]);
+  I.ibo = glBuffer(gl, m.index, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
+  I.vbo = glBuffer(gl, I.inst, gl.DYNAMIC_DRAW);
+  glAttribs(gl, I.vbo, [[3, 4], [4, 4]], 1);
+  gl.bindVertexArray(null);
+  return I;
+}
+
+// Fill the instance list for islands near z.
+function islandsUpdate(I, z, seed) {
+  let n = 0;
+  const k0 = Math.floor((z - ISLAND_BEHIND) / ISLAND_SLOT), k1 = Math.floor((z + ISLAND_AHEAD) / ISLAND_SLOT);
+  for (let k = k0; k <= k1 && n < MAX_ISLANDS; k++) {
+    const h = (i) => hash01(k * 9176 + i * 131 + seed * 7);
+    const count = h(0) < 0.25 ? 0 : h(1) < 0.6 ? 1 : 2;
+    for (let j = 0; j < count && n < MAX_ISLANDS; j++) {
+      // around the tunnel, kept out of the straight-ahead view so the sun stays clear
+      const ang = h(2 + j) * Math.PI * 2;
+      const dist = 70 + h(4 + j) * 190;
+      const scale = 7 + h(6 + j) * 20 * (dist / 160);
+      const o = n * 8;
+      I.inst[o] = Math.cos(ang) * dist; I.inst[o + 1] = Math.sin(ang) * dist * 0.75 - 10; I.inst[o + 2] = k * ISLAND_SLOT + h(8 + j) * ISLAND_SLOT;
+      I.inst[o + 3] = scale;
+      I.inst[o + 4] = h(10 + j) * 6.283; I.inst[o + 5] = h(12 + j); I.inst[o + 6] = 0.8 + h(14 + j) * 0.5; I.inst[o + 7] = 0;
+      n++;
+      // a small satellite rock beside some islands
+      if (h(16 + j) < 0.55 && n < MAX_ISLANDS) {
+        const q = n * 8;
+        I.inst[q] = I.inst[o] + (h(18 + j) - 0.5) * scale * 3; I.inst[q + 1] = I.inst[o + 1] - scale * (0.4 + h(20 + j) * 0.8);
+        I.inst[q + 2] = I.inst[o + 2] + (h(22 + j) - 0.5) * scale * 3; I.inst[q + 3] = scale * (0.18 + h(24 + j) * 0.15);
+        I.inst[q + 4] = h(26 + j) * 6.283; I.inst[q + 5] = h(28 + j); I.inst[q + 6] = 0.7; I.inst[q + 7] = 0;
+        n++;
+      }
+    }
+  }
+  I.n = n;
+}
+
+function islandsDraw(R, I) {
+  if (!I.n) return;
+  const gl = R.gl, p = I.prog;
+  gl.bindBuffer(gl.ARRAY_BUFFER, I.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, I.inst, 0, I.n * 8);
+  gl.useProgram(p.prog);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, p);
+  gl.uniform3fv(p.u.u_islandTop, R.world.islandTop);
+  gl.uniform3fv(p.u.u_islandRock, R.world.islandRock);
+  gl.uniform3fv(p.u.u_islandRock2, R.world.islandRock2);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(I.vao);
+  gl.drawElementsInstanced(gl.TRIANGLES, I.count, gl.UNSIGNED_SHORT, 0, I.n);
+  R.stats.drawCalls++; R.stats.tris += I.n * I.count / 3;
+}
+
+// ---- src/render/effects.js
+// Soft effects drawn after the opaque scene: contact shadow, goo trail on the tiles, speed streak,
+// checkpoint goo membranes. All geometry is rebuilt into one preallocated buffer per frame.
+
+const RIB_VS = GLSL_COMMON + `
+layout(location=0) in vec3 a_pos;
+layout(location=1) in vec4 a_uva;      // u across (-1..1), v along (0..1), alpha, kind
+layout(location=2) in vec3 a_col;
+uniform mat4 u_viewProj;
+out vec4 v_uva;
+out vec3 v_col;
+out vec3 v_pos;
+void main() {
+  v_uva = a_uva; v_col = a_col; v_pos = a_pos;
+  gl_Position = u_viewProj * vec4(a_pos, 1.0);
+}
+`;
+
+const RIB_FS = GLSL_COMMON + GLSL_SKY + `
+in vec4 v_uva;
+in vec3 v_col;
+in vec3 v_pos;
+out vec4 o_col;
+void main() {
+  float u = v_uva.x, kind = v_uva.w;
+  float a = v_uva.z;
+  vec3 col = v_col;
+  if (kind < 0.5) {            // contact shadow: soft dark disc
+    float r2 = u * u + (v_uva.y * 2.0 - 1.0) * (v_uva.y * 2.0 - 1.0);
+    a *= smoothstep(1.0, 0.1, r2);
+  } else if (kind < 1.5) {     // goo trail: glossy band, soft edges
+    a *= smoothstep(1.0, 0.55, abs(u));
+    col = col * (0.9 + 0.25 * (1.0 - abs(u))) + vec3(1.0) * pow(1.0 - abs(u), 6.0) * 0.25;
+  } else if (kind < 2.5) {     // speed streak
+    a *= (1.0 - u * u);
+  } else {                     // membrane: jelly skin with a glossy, thicker rim
+    float rim = smoothstep(0.7, 0.98, u);
+    float ring = smoothstep(0.55, 0.7, u) * (1.0 - rim) * 0.5;
+    a *= 0.26 + 0.6 * rim + ring;
+    col = mix(col, vec3(1.0), 0.1 + 0.35 * rim * rim);
+  }
+  if (a < 0.004) discard;
+  o_col = vec4(applyFog(col, v_pos), a);
+}
+`;
+
+const FX_MAX_VERTS = 6000;
+const TRAIL_MAX = 64;
+
+function makeEffects(R) {
+  const gl = R.gl;
+  const E = {
+    prog: glProgram(gl, RIB_VS, RIB_FS, 'ribbon'),
+    data: new Float32Array(FX_MAX_VERTS * 10), n: 0,
+    trail: [], trailHead: 0, trailLast: null, trailT: 0,
+    streak: [], memb: [],
+  };
+  for (let i = 0; i < TRAIL_MAX; i++) E.trail.push({ x: 0, y: 0, z: 0, nx: 0, ny: 1, t: -99, brk: true });
+  for (let i = 0; i < 14; i++) E.streak.push({ x: 0, y: 0, z: 0, t: -99 });
+  E.vao = gl.createVertexArray();
+  gl.bindVertexArray(E.vao);
+  E.vbo = glBuffer(gl, E.data, gl.DYNAMIC_DRAW);
+  glAttribs(gl, E.vbo, [[0, 3], [1, 4], [2, 3]]);
+  gl.bindVertexArray(null);
+  return E;
+}
+
+function fxV(E, x, y, z, u, v, a, kind, r, g, b) {
+  if (E.n >= FX_MAX_VERTS) return;
+  const o = E.n * 10, D = E.data;
+  D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = u; D[o + 4] = v; D[o + 5] = a; D[o + 6] = kind;
+  D[o + 7] = r; D[o + 8] = g; D[o + 9] = b;
+  E.n++;
+}
+// quad as two triangles: p0..p3 with (u,v) corners
+function fxQuad(E, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ua, ub, va, vb, aA, aB, kind, r, g, b) {
+  fxV(E, ax, ay, az, ua, va, aA, kind, r, g, b); fxV(E, bx, by, bz, ub, va, aA, kind, r, g, b); fxV(E, cx, cy, cz, ua, vb, aB, kind, r, g, b);
+  fxV(E, bx, by, bz, ub, va, aA, kind, r, g, b); fxV(E, dx, dy, dz, ub, vb, aB, kind, r, g, b); fxV(E, cx, cy, cz, ua, vb, aB, kind, r, g, b);
+}
+
+// Record the trail and streak from the interpolated player view.
+function effectsUpdate(E, P, t) {
+  const v = P.view;
+  const gx = v.x - v.nx * Math.max(0, v.h), gy = v.y - v.ny * Math.max(0, v.h);
+  if (v.grounded && !v.falling) {
+    const last = E.trailLast;
+    const moved = last ? Math.hypot(gx - last.x, gy - last.y, v.z - last.z) : 99;
+    if (moved > 0.3) {
+      const p = E.trail[E.trailHead];
+      p.x = gx; p.y = gy; p.z = v.z; p.nx = v.nx; p.ny = v.ny; p.t = t;
+      p.brk = !last || moved > 1.2 || (last.nx * v.nx + last.ny * v.ny) < 0.5;
+      E.trailHead = (E.trailHead + 1) % TRAIL_MAX;
+      E.trailLast = p;
+    }
+  } else E.trailLast = null;
+  // streak: blob centre history every frame
+  E.streak.unshift(E.streak.pop());
+  const s = E.streak[0];
+  s.x = v.x + v.nx * TUNE.radius; s.y = v.y + v.ny * TUNE.radius; s.z = v.z; s.t = t;
+}
+
+function effectsBuild(R, E, P, cam) {
+  E.n = 0;
+  const v = P.view, L = P.look, t = R.time;
+  // --- contact shadow under the blob on its floor
+  if (!v.falling && v.h < 3) {
+    const gx = v.x - v.nx * Math.max(0, v.h) + v.nx * 0.065, gy = v.y - v.ny * Math.max(0, v.h) + v.ny * 0.065;
+    const s = TUNE.radius * (1.05 + v.h * 0.25), a = 0.32 * Math.max(0, 1 - v.h / 2.6);
+    const rx = -v.ny * s, ry = v.nx * s; // lateral axis on the floor
+    const z0 = v.z - s, z1 = v.z + s;
+    fxQuad(E, gx - rx, gy - ry, z0, gx + rx, gy + ry, z0, gx - rx, gy - ry, z1, gx + rx, gy + ry, z1, -1, 1, 0, 1, a, a, 0, 0.35, 0.18, 0.3);
+  }
+  // --- goo trail: ribbon through recorded ground points, newest first
+  const life = 0.6;
+  let prev = null;
+  for (let k = 0; k < TRAIL_MAX; k++) {
+    const p = E.trail[(E.trailHead - 1 - k + TRAIL_MAX * 2) % TRAIL_MAX];
+    const age = t - p.t;
+    if (age > life) break;
+    if (prev && !prev.brk) {
+      const k0 = 1 - (t - prev.t) / life, k1 = 1 - age / life;
+      const w0 = 0.15 * (0.6 + 0.4 * k0), w1 = 0.15 * (0.6 + 0.4 * k1);
+      const a0 = 0.2 * k0 * k0, a1 = 0.2 * k1 * k1;
+      const lx0 = -prev.ny, ly0 = prev.nx, lx1 = -p.ny, ly1 = p.nx;
+      const o0 = 0.062, o1 = 0.062; // tile tops dome up to +0.05 above the physics plane
+      fxQuad(E,
+        prev.x - lx0 * w0 + prev.nx * o0, prev.y - ly0 * w0 + prev.ny * o0, prev.z,
+        prev.x + lx0 * w0 + prev.nx * o0, prev.y + ly0 * w0 + prev.ny * o0, prev.z,
+        p.x - lx1 * w1 + p.nx * o1, p.y - ly1 * w1 + p.ny * o1, p.z,
+        p.x + lx1 * w1 + p.nx * o1, p.y + ly1 * w1 + p.ny * o1, p.z,
+        -1, 1, 0, 1, a0, a1, 1, L.body[0] * 0.85, L.body[1] * 0.9, L.body[2] * 0.85);
+    }
+    prev = p;
+  }
+  // --- speed streak behind the blob when boosted or falling fast
+  const intensity = clamp((P.speedRatio || 0) * 1.6, 0, 1);
+  if (intensity > 0.05) {
+    // camera-facing strip through the centre history
+    const ex = cam.eye[0], ey = cam.eye[1], ez = cam.eye[2];
+    for (let i = 0; i < E.streak.length - 1; i++) {
+      const a = E.streak[i], b = E.streak[i + 1];
+      if (t - b.t > 0.3) break;
+      let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const vx = a.x - ex, vy = a.y - ey, vz = a.z - ez;
+      let wx = dy * vz - dz * vy, wy = dz * vx - dx * vz, wz = dx * vy - dy * vx;
+      const wl = Math.hypot(wx, wy, wz) || 1;
+      const k0 = 1 - i / E.streak.length, k1 = 1 - (i + 1) / E.streak.length;
+      const s0 = TUNE.radius * 0.8 * k0, s1 = TUNE.radius * 0.8 * k1;
+      wx /= wl; wy /= wl; wz /= wl;
+      fxQuad(E, a.x - wx * s0, a.y - wy * s0, a.z - wz * s0, a.x + wx * s0, a.y + wy * s0, a.z + wz * s0,
+        b.x - wx * s1, b.y - wy * s1, b.z - wz * s1, b.x + wx * s1, b.y + wy * s1, b.z + wz * s1,
+        -1, 1, 0, 1, 0.35 * intensity * k0, 0.35 * intensity * k1, 2, L.belly[0], L.belly[1], L.belly[2]);
+    }
+  }
+  // --- checkpoint membranes
+  const lv = P.sim.level;
+  const row = Math.floor(v.z / ROW_LEN);
+  for (let ci = 0; ci < lv.checkpoints.length; ci++) {
+    const cp = lv.checkpoints[ci];
+    if (cp.row < row - 3 || cp.row > row + 60) continue;
+    const passed = P.sim.checkpoint > ci;
+    const since = passed ? t - (P.cpTimes[ci] != null ? P.cpTimes[ci] : -99) : 99;
+    if (passed && since > 0.55) continue; // it splatted and is gone
+    const z = cp.row * ROW_LEN;
+    polyAt(_PA, lv, z + 0.01, P.sim.t);
+    const C = _PA.C;
+    const col = passed ? R.world.memDone : R.world.memCol;
+    const fade = passed ? Math.max(0, 1 - since / 0.55) : 1;
+    const burst = passed ? 1 + since * 1.1 : 1; // splats outward when you pass
+    const segs = 3;
+    for (let c = 0; c < C; c++) {
+      const c1 = (c + 1) % C;
+      for (let k = 0; k < segs; k++) {
+        const f0 = k / segs, f1 = (k + 1) / segs;
+        const ax = _PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f0, ay = _PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f0;
+        const bx = _PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f1, by = _PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f1;
+        // inner skin (u 0 at the centre to 0.72) and a thicker goo rim (u 0.72 to 1), wobbling along z
+        const wa = Math.sin(t * 3 + c * 1.3 + k) * 0.08, wb = Math.sin(t * 3 + c * 1.3 + k + 1) * 0.08;
+        const ri = 0.72, bs = burst, zc = z + Math.sin(t * 2.1) * 0.2;
+        const fa = 0.9 * fade * fade;
+        const r0 = col[0], g0 = col[1], b0 = col[2];
+        fxV(E, 0, 0, zc, 0, 0, fa, 3, r0, g0, b0);
+        fxV(E, ax * ri * bs, ay * ri * bs, z + wa * 2, ri, 0, fa, 3, r0, g0, b0);
+        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
+        fxV(E, ax * ri * bs, ay * ri * bs, z + wa * 2, ri, 0, fa, 3, r0, g0, b0);
+        fxV(E, ax * bs, ay * bs, z + wa, 1, 0, fa, 3, r0, g0, b0);
+        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
+        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
+        fxV(E, ax * bs, ay * bs, z + wa, 1, 0, fa, 3, r0, g0, b0);
+        fxV(E, bx * bs, by * bs, z + wb, 1, 0, fa, 3, r0, g0, b0);
+      }
+    }
+  }
+}
+
+function effectsDraw(R, E) {
+  if (!E.n) return;
+  const gl = R.gl, p = E.prog;
+  gl.bindBuffer(gl.ARRAY_BUFFER, E.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, E.data, 0, E.n * 10);
+  gl.useProgram(p.prog);
+  gl.uniformMatrix4fv(p.u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, p);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(E.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, E.n);
   gl.disable(gl.BLEND);
   R.stats.drawCalls++;
 }
@@ -2145,13 +2691,13 @@ function makeInput(target) {
 // A running level: owns the sim, interpolation, camera, blob visuals and effects.
 
 const BLOB_LOOKS = {
-  goob: { body: hex('#8be04e'), belly: hex('#c8f27e'), featA: hex('#6cc23a'), featB: hex('#ffffff'), glow: hex('#3f8f1c') },
+  goob: { body: hex('#86e34a'), belly: hex('#d4f78a'), featA: hex('#5cc23a'), featB: hex('#ffffff'), glow: hex('#5fd13a') },
 };
 
 function snapOf(sim) {
   const p = sim.p, a = sim.anim;
   return {
-    x: p.x, y: p.y, z: p.z, nx: p.nx, ny: p.ny, cx: p.cx, cy: p.cy, h: p.h,
+    x: p.x, y: p.y, z: p.z, ox: p.ox, oy: p.oy, nx: p.nx, ny: p.ny, cx: p.cx, cy: p.cy, h: p.h,
     vl: p.vl, vh: p.vh, vz: p.vz, grounded: p.grounded, falling: p.falling || sim.respawnTimer > 0,
     sq: a.squash.x, sqv: a.squash.v, lean: a.lean.x, jigX: a.jigX.x, jigZ: a.jigZ.x, landT: a.landT, cling: p.cling,
   };
@@ -2175,7 +2721,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0,
   };
   P.view = Object.assign({}, P.cur);
   rendererSetBlob(R, charName);
@@ -2210,10 +2756,33 @@ function playVisuals(P, dt, alpha) {
   R.time += dt;
   // camera
   const base = sim.level.rowSpeed[clamp(Math.floor(v.z / ROW_LEN), 0, sim.level.rows - 1)] * sim.char.run;
+  P.speedRatio = (v.vz - base) / (base * TUNE.speedBoost);
   cameraUpdate(P.cam, {
     x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
-    speedRatio: (v.vz - base) / (base * TUNE.speedBoost), falling: v.falling, snap: P.snap,
+    speedRatio: P.speedRatio, falling: v.falling, snap: P.snap,
   }, dt);
+  if (P.snap) R.effects.trailLast = null;
+  effectsUpdate(R.effects, P, R.time);
+  // wind streaks flowing past at high speed (the speed "stretch trail" read from a chase camera)
+  if (P.speedRatio > 0.15 && dt > 0) {
+    const n = Math.floor(P.speedRatio * 3 + hash01(Math.floor(R.time * 600)) * 1.5);
+    for (let i = 0; i < n; i++) {
+      const k = hash01(Math.floor(R.time * 997) + i * 13), k2 = hash01(Math.floor(R.time * 991) + i * 29);
+      const ang = k * Math.PI * 2, rad = 0.9 + k2 * 1.4;
+      const ex = P.cam.eye[0], ey = P.cam.eye[1];
+      fxSpawn(R, 3, ex + Math.cos(ang) * rad, ey + Math.sin(ang) * rad, P.cam.eye[2] + 4 + k2 * 10, 0, 0, -v.vz * 0.9, 0, 0, 0,
+        0.25, 0.045, 1, 0.97, 0.92, 0.8 * Math.min(1, P.speedRatio));
+    }
+  }
+  // glitter motes drifting in the air around the tunnel, catching the light
+  P.moteT -= dt;
+  while (P.moteT < 0) {
+    P.moteT += 0.07;
+    const k = hash01(Math.floor(R.time * 1000) + 17), k2 = hash01(Math.floor(R.time * 1000) + 91);
+    const ang = k * Math.PI * 2, rad = 1.0 + k2 * 2.2;
+    fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, v.z + 12 + k * 40, (k2 - 0.5) * 0.3, 0.15, -0.4, 0, 0, 0,
+      2.5, 0.05 + k2 * 0.05, 1, 0.93, 0.8, 0.7);
+  }
   if (P.snap) { P.blobUp.x = Math.atan2(v.ny, v.nx); P.blobUp.v = 0; P.cam.roll.x = Math.atan2(v.cy, v.cx); P.cam.roll.v = 0; }
   P.snap = false;
   fxUpdate(R, dt);
@@ -2227,13 +2796,15 @@ function playVisuals(P, dt, alpha) {
   }
   const ux = Math.cos(P.blobUp.x), uy = Math.sin(P.blobUp.x);
   const b = _blob;
-  b.ox = v.x; b.oy = v.y; b.oz = v.z;
-  if (v.cling) { b.ox = v.x; b.oy = v.y; }
   b.ux = ux; b.uy = uy; b.uz = 0;
   b.fx = 0; b.fy = 0; b.fz = 1;
   b.rx = -uy; b.ry = ux; b.rz = 0; // right = fwd x up
   // squash and stretch
   b.sy = clamp(1 + v.sq, 0.45, 1.6);
+  // place the mesh so its centre sits on the visual body centre whatever the (eased) orientation
+  const cr = TUNE.radius * b.sy, sgn = v.cling ? -1 : 1;
+  const cx = v.x + v.nx * cr * sgn + v.ox, cy = v.y + v.ny * cr * sgn + v.oy;
+  b.ox = cx - ux * cr; b.oy = cy - uy * cr; b.oz = v.z;
   b.lean = v.lean; b.jigX = v.jigX; b.jigZ = v.jigZ;
   // stretch along velocity (local frame), volume kept in the shader
   const lx = v.vl * 0.55, ly = v.grounded ? 0 : v.vh, lz = v.vz * 0.35;
@@ -2253,7 +2824,14 @@ function playVisuals(P, dt, alpha) {
 
 function playRender(P) {
   const R = P.R, v = P.view;
-  rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t });
+  if (P.camOverride && P.blobView) {
+    // look at the blob from an offset in its own frame (used for close-up checks and menus)
+    const b = P.blobView, o = P.camOverride, c = P.cam;
+    const cx = b.ox + b.ux * 0.42, cy = b.oy + b.uy * 0.42, cz = b.oz;
+    c.eye[0] = cx + b.rx * o[0] + b.ux * o[1]; c.eye[1] = cy + b.ry * o[0] + b.uy * o[1]; c.eye[2] = cz + o[2];
+    c.target[0] = cx; c.target[1] = cy; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
+  }
+  rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t, play: P });
 }
 
 // ---- effects from sim events -----------------------------------------------------------------
@@ -2272,16 +2850,18 @@ function playEvent(P, e) {
         const ang = (i / n) * Math.PI * 2 + rng(i) * 0.8;
         const out = 1.8 + rng(i + 50) * 2.2 + imp * 0.12, upv = 2.2 + rng(i + 90) * 2.5;
         const lat = Math.cos(ang) * out, fwd = Math.sin(ang) * out;
-        fxSpawn(R, 0, p.x + nx * 0.08, p.y + ny * 0.08, p.z,
+        // start at the rim of the splat so the drops are visible from the first frame
+        const rr = TUNE.radius * 1.15, ol = Math.cos(ang) * rr, of = Math.sin(ang) * rr;
+        fxSpawn(R, 0, p.x + nx * 0.1 + rx * ol, p.y + ny * 0.1 + ry * ol, p.z + of,
           rx * lat + nx * upv, ry * lat + ny * upv, fwd + p.vz * 0.6,
-          -nx * 22, -ny * 22, 0, 0.42 + rng(i + 9) * 0.2, 0.055 + rng(i + 3) * 0.05,
+          -nx * 22, -ny * 22, 0, 0.42 + rng(i + 9) * 0.2, 0.06 + rng(i + 3) * 0.06,
           L.belly[0], L.belly[1], L.belly[2], 0.95);
       }
       for (let i = 0; i < 3; i++) {
         const lat = (i - 1) * 0.35;
-        fxSpawn(R, 1, p.x + rx * lat + nx * 0.1, p.y + ry * lat + ny * 0.1, p.z - 0.1,
-          rx * lat * 3 + nx * 0.6, ry * lat * 3 + ny * 0.6, p.vz * 0.7, 0, 0, 0, 0.45, 0.32 + imp * 0.015,
-          1, 0.95, 0.92, 0.35);
+        fxSpawn(R, 1, p.x + rx * lat + nx * 0.12, p.y + ry * lat + ny * 0.12, p.z - 0.15,
+          rx * lat * 3.5 + nx * 0.8, ry * lat * 3.5 + ny * 0.8, p.vz * 0.75, 0, 0, 0, 0.5, 0.42 + imp * 0.02,
+          1, 0.94, 0.95, 0.55);
       }
       break;
     }
@@ -2294,6 +2874,18 @@ function playEvent(P, e) {
       }
       break;
     }
+    case EV.CHECK: {
+      P.cpTimes[e.a - 1] = R.time;
+      const cp = P.sim.level.checkpoints[e.a - 1];
+      const z = cp.row * ROW_LEN;
+      const C2 = R.world.memDone;
+      for (let i = 0; i < 26; i++) {
+        const ang = rng(i) * Math.PI * 2, rad = 0.6 + rng(i + 40) * 1.8, sp = 1.5 + rng(i + 80) * 3;
+        fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.7 + (rng(i + 7) - 0.5) * 3,
+          0, 0, 0, 0.7 + rng(i + 5) * 0.4, 0.12 + rng(i + 2) * 0.1, C2[0], C2[1], C2[2], 0.95);
+      }
+      break;
+    }
     case EV.JUMP: {
       for (let i = 0; i < 3; i++) {
         fxSpawn(R, 0, p.x, p.y, p.z - 0.2, rx * (rng(i) - 0.5) * 2 + nx * 1.2, ry * (rng(i) - 0.5) * 2 + ny * 1.2, p.vz * 0.4,
@@ -2302,6 +2894,51 @@ function playEvent(P, e) {
       break;
     }
   }
+}
+
+// ---- src/game/devpanel.js
+// Dev-only tuning panel: open the game with ?tune. Sliders change values live; "Copy" puts the
+// changed values on the clipboard as JSON. Nothing here runs unless ?tune is in the address.
+
+const DEV_SLIDERS = [
+  ['TUNE', 'gravUp', 10, 50, 0.5], ['TUNE', 'gravDown', 10, 70, 0.5], ['TUNE', 'jumpH', 0.6, 2.0, 0.05],
+  ['TUNE', 'shortHopCut', 0.1, 1, 0.05], ['TUNE', 'coyote', 0, 0.25, 0.01], ['TUNE', 'buffer', 0, 0.25, 0.01],
+  ['TUNE', 'steerMax', 3, 10, 0.1], ['TUNE', 'steerAccel', 10, 150, 1], ['TUNE', 'airAccel', 5, 120, 1],
+  ['TUNE', 'squashK', 80, 700, 10], ['TUNE', 'squashZ', 0.05, 1, 0.01], ['TUNE', 'squashImpulse', 0.2, 2.5, 0.05],
+  ['TUNE', 'stretchPer', 0, 0.05, 0.001], ['TUNE', 'leanPer', 0, 0.15, 0.005],
+  ['CAM', 'rollK', 50, 1500, 10], ['CAM', 'dist', 2.5, 7, 0.1], ['CAM', 'height', 0.8, 3, 0.05],
+  ['CAM', 'lookAhead', 0, 6, 0.1], ['CAM', 'vertFollow', 0, 1, 0.05], ['CAM', 'fov', 45, 90, 1],
+];
+
+function devPanelInit() {
+  if (!/[?&]tune\b/.test(location.search)) return;
+  const tables = { TUNE, CAM };
+  const start = {};
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;right:8px;top:8px;z-index:99;background:rgba(30,16,36,.86);color:#fff;font:11px system-ui;padding:8px;border-radius:10px;max-height:94vh;overflow:auto;width:230px';
+  for (const [t, k, lo, hi, st] of DEV_SLIDERS) {
+    start[t + '.' + k] = tables[t][k];
+    const row = document.createElement('label');
+    row.style.cssText = 'display:grid;grid-template-columns:86px 1fr 40px;gap:4px;align-items:center;margin:2px 0';
+    const val = document.createElement('span');
+    const inp = document.createElement('input');
+    inp.type = 'range'; inp.min = lo; inp.max = hi; inp.step = st; inp.value = tables[t][k];
+    val.textContent = (+inp.value).toFixed(3).replace(/\.?0+$/, '');
+    inp.oninput = () => { tables[t][k] = +inp.value; val.textContent = (+inp.value).toFixed(3).replace(/\.?0+$/, ''); };
+    inp.onkeydown = (e) => e.stopPropagation();
+    row.append(Object.assign(document.createElement('span'), { textContent: k }), inp, val);
+    box.append(row);
+  }
+  const copy = document.createElement('button');
+  copy.textContent = 'Copy';
+  copy.onclick = () => {
+    const out = {};
+    for (const [t, k] of DEV_SLIDERS) if (tables[t][k] !== start[t + '.' + k]) out[t + '.' + k] = tables[t][k];
+    navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(out));
+    copy.textContent = 'Copied';
+  };
+  box.append(copy);
+  document.body.append(box);
 }
 
 // ---- src/game/main.js
@@ -2354,7 +2991,8 @@ async function boot() {
   resize();
   const q = new URLSearchParams(location.search);
   await startLevel(q.get('level') || 'dev/feel', q.get('char') || 'goob');
-  if (q.has('manual')) GAME.manual = true;
+  if (q.has("manual")) GAME.manual = true;
+  devPanelInit();
   requestAnimationFrame(frame);
   window.__goo.ready = true;
 }
@@ -2364,6 +3002,7 @@ window.__goo = {
   ready: false,
   manual(on) { GAME.manual = on !== false; },
   // Advance game time by `sec` in 1/60 s frames with the given input (object or function of sim steps).
+  // Does not draw: call render() before a screenshot (queued draws slow the software renderer down).
   advance(sec, input) {
     const n = Math.max(1, Math.round(sec * 60));
     const t0 = performance.now();
@@ -2372,17 +3011,20 @@ window.__goo = {
       playFrame(GAME.play, 1 / 60, inp);
     }
     const t1 = performance.now();
-    playRender(GAME.play);
-    const t2 = performance.now();
-    return { simMs: t1 - t0, renderMs: t2 - t1 };
+    return { simMs: t1 - t0 };
   },
-  render() { playRender(GAME.play); },
+  render() { const t = performance.now(); playRender(GAME.play); GAME.R.gl.finish(); return performance.now() - t; },
+  // camera override for close-up checks: offsets relative to the blob (right, up, forward) in its frame
+  camOverride(o) { GAME.play.camOverride = o || null; },
+  addSkyTime(dt) { GAME.R.time += dt; },
+  finish() { const t = performance.now(); GAME.R.gl.finish(); return performance.now() - t; },
   state() {
     const s = GAME.play.sim, p = s.p;
     return { t: s.t, z: p.z, c: p.c, d: p.d, h: p.h, vh: p.vh, vl: p.vl, vz: p.vz, grounded: p.grounded, falls: s.falls,
       checkpoint: s.checkpoint, finished: s.finished, roll: GAME.play.cam.roll.x, sq: s.anim.squash.x };
   },
   stats() { return Object.assign({}, GAME.R.stats, { jsMs: GAME.jsMs }); },
+  debug() { const P = GAME.play; return { blob: P.blobView, cam: { eye: Array.from(P.cam.eye), target: Array.from(P.cam.target), up: Array.from(P.cam.up), fov: P.cam.fov }, fx: GAME.R.fx.parts.filter((p) => p.life > 0).length }; },
   tune(k, v) { if (k in TUNE) TUNE[k] = v; else if (k in CAM) CAM[k] = v; return [TUNE[k], CAM[k]]; },
   start: startLevel,
   set(obj) { Object.assign(GAME.play.sim.p, obj); },

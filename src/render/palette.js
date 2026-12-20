@@ -10,12 +10,14 @@ const WORLDS = [
   null,
   {
     name: 'Sunset Candy',
-    zenith: hex('#9a5fa6'), upper: hex('#e98aa8'), horizon: hex('#ffc59a'), below: hex('#d690b4'), deep: hex('#7d5592'),
-    sunCol: hex('#fff0cf'), sunEl: 0.045, sunAz: 0.28, sunSize: 0.045, glow: 1.0,
-    cloudCol: hex('#f7c9dc'), cloudShade: hex('#b58bc4'),
-    tileBase: hex('#fbecd9'), tileAccent: hex('#ef5f7d'), tileSeam: hex('#c2667c'),
+    zenith: hex('#6c4a9a'), upper: hex('#d873a6'), horizon: hex('#ffad86'), below: hex('#e49ac0'), deep: hex('#8a5c9c'),
+    sunCol: hex('#ffe3ad'), sunEl: 0.07, sunAz: 0.26, sunSize: 0.075, glow: 1.0,
+    cloudCol: hex('#ffd3e2'), cloudShade: hex('#b083c4'),
+    tileBase: hex('#fff3e2'), tileAccent: hex('#f0627f'), tileSeam: hex('#b9506c'),
+    memCol: hex('#ff5f93'), memDone: hex('#ffe28a'),
+    islandTop: hex('#fff0f3'), islandRock: hex('#d58fb8'), islandRock2: hex('#8a64a6'),
     fog: [26, 150],
-    stars: 0.0, aurora: 0.0, specks: 0.0, lightning: 0.0,
+    stars: 0.35, aurora: 0.0, specks: 0.0, lightning: 0.0,
   },
 ];
 

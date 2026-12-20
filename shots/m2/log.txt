@@ -1,0 +1,1 @@
+stats {"drawCalls":12,"instances":993,"tris":134812,"jsMs":0}

@@ -71,6 +71,9 @@ window.__goo = {
     return { simMs: t1 - t0 };
   },
   render() { const t = performance.now(); playRender(GAME.play); GAME.R.gl.finish(); return performance.now() - t; },
+  // camera override for close-up checks: offsets relative to the blob (right, up, forward) in its frame
+  camOverride(o) { GAME.play.camOverride = o || null; },
+  addSkyTime(dt) { GAME.R.time += dt; },
   finish() { const t = performance.now(); GAME.R.gl.finish(); return performance.now() - t; },
   state() {
     const s = GAME.play.sim, p = s.p;

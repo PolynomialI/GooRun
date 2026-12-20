@@ -38,6 +38,8 @@ function makeRenderer(canvas) {
   R.fxVbo = glBuffer(gl, R.fx.data, gl.DYNAMIC_DRAW);
   glAttribs(gl, R.fxVbo, [[1, 4], [2, 4], [3, 2], [4, 3], [null, 3]], 1);
   gl.bindVertexArray(null);
+  R.islands = makeIslands(R);
+  R.effects = makeEffects(R);
   return R;
 }
 
@@ -94,7 +96,8 @@ function buildChunk(R, r0, r1, drum) {
       } else {
         list.push(_PA.nx[c], _PA.ny[c], 0, _PA.nx[c], _PA.ny[c], 0);
       }
-      list.push(type, hash01(r * 131 + c * 7 + 3), r, 0);
+      const faceOdd = Math.floor(c / SHAPE_LIST[lv.rowShapeA[r]].lanes) & 1;
+      list.push(type, faceOdd + hash01(r * 131 + c * 7 + 3) * 0.999, r, 0);
     }
   }
   const data = new Float32Array(list);
@@ -156,7 +159,7 @@ function rendererDraw(R, view) {
   R.stats.drawCalls = 0; R.stats.instances = 0; R.stats.tris = 0;
   R.eye = cam.eye;
   const aspect = R.canvas.width / R.canvas.height;
-  M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 400);
+  M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 700);
   M4.lookAt(R.view, cam.eye[0], cam.eye[1], cam.eye[2], cam.target[0], cam.target[1], cam.target[2], cam.up[0], cam.up[1], cam.up[2]);
   M4.mul(R.viewProj, R.proj, R.view);
   M4.invert(R.invViewProj, R.viewProj);
@@ -194,6 +197,10 @@ function rendererDraw(R, view) {
   // blob
   if (view.blob && R.blobVao) drawBlob(R, view.blob);
 
+  // distant islands
+  islandsUpdate(R.islands, cam.eye[2], R.level ? R.level.rows : 0);
+  islandsDraw(R, R.islands);
+
   // sky last (depth 0.9999, only where nothing was drawn)
   gl.disable(gl.CULL_FACE);
   gl.depthMask(false);
@@ -204,7 +211,8 @@ function rendererDraw(R, view) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   R.stats.drawCalls++;
 
-  // particles (blended, no depth write)
+  // soft effects (shadow, trail, streak, membranes), then particles; blended, no depth write
+  if (view.play) { effectsBuild(R, R.effects, view.play, cam); effectsDraw(R, R.effects); }
   drawFx(R, cam);
   gl.depthMask(true);
   gl.bindVertexArray(null);
@@ -264,10 +272,10 @@ function drawFx(R, cam) {
     if (p.life <= 0) continue;
     const k = p.life / p.max;
     const o = n * 16;
-    const size = p.kind === 1 ? p.size * (1.6 - 0.6 * k) : p.size * (0.4 + 0.6 * Math.min(1, k * 2.5));
+    const size = p.kind === 1 ? p.size * (1.6 - 0.6 * k) : p.kind === 3 ? p.size : p.size * (0.4 + 0.6 * Math.min(1, k * 2.5));
     D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.z; D[o + 3] = size;
-    D[o + 4] = p.r; D[o + 5] = p.g; D[o + 6] = p.b; D[o + 7] = p.a * (p.kind === 1 ? k : Math.min(1, k * 3));
-    D[o + 8] = p.kind; D[o + 9] = p.kind === 0 ? 0.9 : 0;
+    D[o + 4] = p.r; D[o + 5] = p.g; D[o + 6] = p.b; D[o + 7] = p.a * (p.kind === 1 ? k : p.kind === 3 ? Math.sin(k * Math.PI) : Math.min(1, k * 3));
+    D[o + 8] = p.kind; D[o + 9] = p.kind === 0 ? 0.9 : p.kind === 3 ? 24 : 0;
     D[o + 10] = p.vx; D[o + 11] = p.vy; D[o + 12] = p.vz;
     n++;
   }

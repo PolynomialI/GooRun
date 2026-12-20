@@ -56,12 +56,18 @@ vec3 fogColor(vec3 d) {
   return c;
 }
 
+// Soft shoulder above 0.75 so bright sky and glows roll off instead of clipping to white.
+vec3 tonemap(vec3 c) {
+  vec3 k = max(c - 0.75, 0.0);
+  return min(c, 0.75) + k / (1.0 + k * 1.6);
+}
+
 vec3 applyFog(vec3 col, vec3 worldPos) {
   vec3 v = worldPos - u_eye;
   float dist = length(v);
   float f = smoothstep(u_fog.x, u_fog.y, dist);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(col, fogColor(v / dist), f);
+  return tonemap(mix(col, fogColor(v / dist), f));
 }
 `;
 
@@ -80,16 +86,104 @@ void main() {
 const SKY_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_dir;
 out vec4 o_col;
+
+// Far rock spires: thin silhouettes along the horizon, by azimuth.
+float spires(float az, float el) {
+  float h = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float f = 7.0 + float(i) * 5.0;
+    float cell = floor(az * f);
+    float x = fract(az * f) - 0.5;
+    float r = hash12(vec2(cell, float(i) * 17.0));
+    if (r < 0.55) continue;
+    float w = 0.05 + 0.08 * hash12(vec2(cell, 3.0 + float(i)));
+    float top = (0.04 + 0.11 * hash12(vec2(cell, 9.0 + float(i)))) * (1.0 - float(i) * 0.25);
+    // tall tapering spire with a slightly rounded tip and a wider foot
+    float xn = abs(x) / w;
+    float shape = top * (1.0 - smoothstep(0.0, 1.0, xn)) * (1.0 - 0.55 * sqrt(min(xn, 1.0)));
+    shape = max(shape, top * 0.12 * (1.0 - smoothstep(0.0, 1.8, xn)));
+    h = max(h, shape);
+  }
+  return smoothstep(h, h - 0.004, el);
+}
+
 void main() {
   vec3 d = normalize(v_dir);
+  float t = u_skyParams.x;
+  float cover = u_skyParams.y;
   vec3 c = skyGradient(d);
-  float sd = max(dot(d, u_sunDir), 0.0);
-  // sun disc with a soft edge and a wide glow
+  float az = atan(d.x, d.z) / 6.2831853;
+  float el = d.y;
+  vec3 sunD = u_sunDir;
+  float sd = max(dot(d, sunD), 0.0);
+
+  // stars / sparkles high up
+  if (u_skyParams2.x > 0.0 && el > 0.1) {
+    vec2 g = vec2(az * 220.0, el * 90.0);
+    vec2 cell = floor(g);
+    float r = hash12(cell);
+    vec2 f = fract(g) - 0.5 - (vec2(hash12(cell + 7.1), hash12(cell + 3.3)) - 0.5) * 0.6;
+    float star = smoothstep(0.08, 0.0, length(f)) * step(0.93, r);
+    star *= 0.6 + 0.4 * sin(t * (1.5 + r * 3.0) + r * 40.0);
+    c += vec3(1.0, 0.95, 0.9) * star * u_skyParams2.x * smoothstep(0.1, 0.5, el);
+  }
+
+
+  // sun: soft disc and layered glow
   float size = u_skyParams.z;
-  float disc = smoothstep(1.0 - size * 1.15, 1.0 - size * 0.85, sd);
-  c = mix(c, u_sunCol * 1.08, disc);
-  c += u_sunCol * (pow(sd, 18.0) * 0.45 + pow(sd, 120.0) * 0.5) * u_skyParams.w;
-  o_col = vec4(c, 1.0);
+  float ang = acos(clamp(sd, -1.0, 1.0));
+  float disc = smoothstep(size, size * 0.86, ang);
+  vec3 glowCol = mix(u_horizon, u_sunCol, 0.45);
+  c += glowCol * (pow(sd, 5.0) * 0.16 + pow(sd, 36.0) * 0.32) * u_skyParams.w;
+  c += u_sunCol * smoothstep(size * 2.2, size, ang) * 0.25 * u_skyParams.w;
+  c = mix(c, mix(u_sunCol, vec3(1.0, 0.98, 0.9), 0.35) * 1.12, disc);
+
+  // cloud banks near the horizon (puffy rows), lit from the sun side
+  if (el > -0.02 && el < 0.32) {
+    vec2 q = vec2(az * 9.0 + t * 0.004, el * 26.0);
+    float n = fbm(q + vec2(0.0, fbm(q * 0.5) * 1.5));
+    float band = smoothstep(0.30, 0.02, el) * smoothstep(-0.02, 0.03, el);
+    float dens = smoothstep(0.55 - cover * 0.25, 0.72 - cover * 0.2, n * band + band * 0.28);
+    float nl = fbm(q + vec2(-sunD.x * 0.6, -0.45));
+    float lit = clamp((n - nl) * 4.0 + 0.45 + (1.0 - el * 3.0) * 0.1, 0.0, 1.0);
+    vec3 cc = mix(u_cloudShade, u_cloudCol, lit);
+    cc = mix(cc, u_cloudShade * 0.85, smoothstep(0.75, 1.0, dens) * 0.25);
+    cc += u_sunCol * pow(sd, 8.0) * 0.6 * (1.0 - dens * 0.5);
+    c = mix(c, cc, dens * 0.92);
+  }
+
+  // distant spires standing out of the cloud banks, hazed towards the horizon colour
+  float sp = spires(az + 0.13, el + 0.004);
+  c = mix(c, mix(u_horizon, u_cloudShade, 0.75) * 0.82, sp * 0.75);
+
+  // high thin clouds (a flat layer above), drifting
+  if (el > 0.02) {
+    vec2 uv = d.xz / (el + 0.08) * 0.5 + vec2(t * 0.006, t * 0.002);
+    float n = fbm(uv * 1.3);
+    float dens = smoothstep(0.55 - cover * 0.2, 0.85, n) * smoothstep(0.02, 0.2, el) * smoothstep(0.95, 0.5, el);
+    vec3 cc = mix(u_cloudShade, u_cloudCol, 0.6 + 0.4 * sd);
+    c = mix(c, cc, dens * 0.55);
+  }
+
+  // cloud sea far below, catching the sun
+  if (el < 0.0) {
+    float k = -el;
+    vec2 uv = d.xz / (k + 0.02) * 0.35 + vec2(t * 0.01, t * 0.004);
+    float n = fbm(uv);
+    float n2 = fbm(uv * 2.7 + 4.0);
+    float tops = smoothstep(0.35, 0.75, n * 0.7 + n2 * 0.3);
+    vec3 sea = mix(u_cloudShade, u_cloudCol, tops);
+    sea = mix(sea, u_below, 0.35);
+    // sun glitter on the cloud tops
+    float glint = pow(max(dot(normalize(vec3(d.x, -d.y, d.z)), sunD), 0.0), 30.0);
+    sea += u_sunCol * glint * (0.25 + tops * 0.5);
+    float haze = smoothstep(0.0, 0.25, k);
+    c = mix(c, sea, haze * 0.95);
+    c = mix(c, u_deep, smoothstep(0.35, 1.0, k) * 0.6);
+  }
+  // horizon haze line
+  c += u_horizon * 0.08 * exp(-abs(el) * 40.0);
+  o_col = vec4(tonemap(c), 1.0);
 }
 `;
 
@@ -113,8 +207,10 @@ out vec2 v_uv;
 out float v_edge;
 out vec4 v_info;
 out vec3 v_tN;
+out float v_w;
 void main() {
   float u = a_uvw.x, v = a_uvw.y;
+  v_w = a_uvw.z;
   vec3 p0 = mix(a_c0, a_c1, u), p1 = mix(a_c2, a_c3, u);
   vec3 base = mix(p0, p1, v);
   vec3 N = normalize(mix(a_n0, a_n1, u));
@@ -140,23 +236,40 @@ in vec2 v_uv;
 in float v_edge;
 in vec4 v_info;
 in vec3 v_tN;
+in float v_w;
 out vec4 o_col;
 uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
+
+// Shared gummy lighting: wrapped warm key from the sun, sky-coloured hemisphere fill, soft sheen, rim.
+vec3 gummyLight(vec3 base, vec3 n, vec3 v, float wrap, float sheen, float rim) {
+  vec3 l = u_sunDir;
+  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
+  vec3 fillUp = mix(u_upper, u_zenith, 0.3), fillDown = mix(u_below, u_cloudCol, 0.5);
+  vec3 fill = mix(fillDown, fillUp, n.y * 0.5 + 0.5);
+  fill = mix(fill, vec3(dot(fill, vec3(0.3, 0.55, 0.15))), 0.45); // keep tile colours true
+  vec3 col = base * (u_sunCol * dif * 0.62 + fill * 0.42 + 0.3);
+  vec3 h = normalize(l + v);
+  col += u_sunCol * pow(max(dot(n, h), 0.0), 28.0) * sheen;
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  col += mix(u_horizon, u_sunCol, 0.5) * fres * rim;
+  return col;
+}
+
 void main() {
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
-  vec3 l = u_sunDir;
-  float variant = v_info.y;
-  vec3 base = mix(u_tileBase, u_tileBase * vec3(1.02, 0.97, 0.98), step(0.5, fract(variant * 7.13)));
-  // gummy light: wrapped diffuse, sky fill, rim
-  float wrap = 0.45;
-  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
-  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
-  vec3 col = base * (u_sunCol * dif * 0.75 + skyUp * 0.55);
-  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-  col += u_sunCol * fres * 0.18;
-  // seam / soft cartoon edge
-  col = mix(col, u_tileSeam * (0.6 + 0.4 * dif), smoothstep(0.55, 1.0, v_edge) * 0.85);
+  float variant = fract(v_info.y);
+  float faceTint = floor(v_info.y) * 0.22;   // alternate faces get a strawberry tint: helps read the roll
+  // cream top, strawberry frosting rim, deeper strawberry sides
+  float side = smoothstep(-0.02, -0.07, v_w);
+  float rimBand = smoothstep(0.55, 0.85, v_edge) * (1.0 - side);
+  vec3 cream = u_tileBase * (0.97 + 0.05 * variant);
+  cream = mix(cream, u_tileAccent, faceTint);
+  vec3 base = mix(cream, mix(cream, u_tileAccent, 0.5), rimBand);
+  base = mix(base, u_tileAccent * 0.9, side);
+  vec3 col = gummyLight(base, n, v, 0.55, 0.18, 0.2);
+  // soft cartoon edge: a darker seam at the very bottom of the rim
+  col *= 1.0 - 0.28 * smoothstep(-0.1, -0.26, v_w);
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }
 `;
@@ -240,28 +353,32 @@ void main() {
   vec3 n = normalize(v_nrm);
   vec3 v = normalize(u_eye - v_pos);
   vec3 l = u_sunDir;
-  vec3 base = u_body;
-  if (v_part == 1.0) base = vec3(0.98, 0.97, 0.96);
-  else if (v_part == 2.0) base = vec3(0.08, 0.06, 0.12);
-  else if (v_part == 3.0) base = u_featA;
-  else if (v_part == 4.0) base = u_featB;
-  else base = mix(u_body, u_belly, smoothstep(0.1, 0.9, v_local.z * 0.7 - v_local.y * 0.6));
-  float wrap = 0.6;
-  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
-  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
   float ndv = max(dot(n, v), 0.0);
-  vec3 col = base * (u_sunCol * dif * 0.7 + skyUp * 0.5);
-  // fake subsurface: light leaking through the thin edges, and an inner glow
-  float fres = pow(1.0 - ndv, 2.5);
-  if (v_part == 0.0 || v_part >= 3.0) {
-    col += u_glow * (0.25 + 0.35 * fres);
-    col += u_sunCol * base * pow(max(dot(-v, l), 0.0), 3.0) * fres * 1.2;
+  float fres = pow(1.0 - ndv, 2.2);
+  vec3 col;
+  if (v_part == 1.0 || v_part == 2.0) {
+    // eyes: glossy, slightly bluish whites, dark pupils
+    vec3 base = v_part == 1.0 ? vec3(1.0, 0.99, 0.98) : vec3(0.07, 0.05, 0.12);
+    float dif = clamp((dot(n, l) + 0.9) / 1.9, 0.0, 1.0);
+    col = base * (0.78 + 0.3 * dif) + mix(u_upper, u_below, 0.5) * 0.05;
+    col += vec3(1.0) * pow(max(dot(n, normalize(l + v)), 0.0), 60.0) * 0.9;
+    col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(-0.3, 0.7, 0.2))), 0.0), 50.0) * 0.6;
+  } else {
+    vec3 base = u_body;
+    if (v_part == 3.0) base = u_featA;
+    else if (v_part == 4.0) base = u_featB;
+    else base = mix(u_body, u_belly, smoothstep(0.2, 0.95, v_local.z * 0.6 - v_local.y * 0.55));
+    float dif = clamp((dot(n, l) + 0.8) / 1.8, 0.0, 1.0);
+    vec3 fill = mix(mix(u_below, u_cloudCol, 0.5), u_upper, n.y * 0.5 + 0.5);
+    col = base * (u_sunCol * dif * 0.45 + fill * 0.35 + 0.32);
+    // jelly: inner glow (thicker in the middle), light leaking through the edges facing away from the sun
+    col += u_glow * (0.35 * ndv + 0.12);
+    float back = pow(max(dot(-v, l), 0.0), 2.0);
+    col += mix(base, u_sunCol, 0.35) * fres * (0.35 + 1.1 * back);
+    // two glossy highlights: sun and a soft sky window
+    col += u_sunCol * pow(max(dot(n, normalize(l + v)), 0.0), 70.0) * 0.8;
+    col += vec3(1.0, 0.97, 0.95) * pow(max(dot(n, normalize(v + vec3(-0.35, 0.8, 0.0))), 0.0), 26.0) * 0.32;
   }
-  // glossy highlight
-  vec3 h = normalize(l + v);
-  float spec = pow(max(dot(n, h), 0.0), 80.0);
-  col += u_sunCol * spec * (v_part == 2.0 ? 0.9 : 0.6);
-  col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(0.0, 0.6, 0.0))), 0.0), 40.0) * 0.18;
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }
 `;
@@ -319,6 +436,8 @@ void main() {
     a *= smoothstep(1.0, 0.85, r2);
   } else if (v_kind < 1.5) {
     a *= (1.0 - r2) * (1.0 - r2);
+  } else if (v_kind > 2.5) {
+    a *= (1.0 - r2);             // wind streak: soft line (stretched along its velocity in the vertex shader)
   } else {
     float s = max(1.0 - abs(v_uv.x) * 6.0, 0.0) * (1.0 - abs(v_uv.y)) + max(1.0 - abs(v_uv.y) * 6.0, 0.0) * (1.0 - abs(v_uv.x));
     a *= clamp(s + (1.0 - r2) * 0.4 * (1.0 - r2), 0.0, 1.0);
