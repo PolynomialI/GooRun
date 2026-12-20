@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-20, end of milestone 4._
+_Last updated: 2026-12-20, end of milestone 5._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -29,10 +29,19 @@ _Last updated: 2026-12-20, end of milestone 4._
   - Progress and saves (`src/game/progress.js`): drops (best per level, no farming), 3 stars per level (finish, all golds, no falls), unlocks by drops or world finish, colour unlocks, level order, skip after 10 falls (no stars), two save copies with corruption recovery and an in-memory fallback.
   - Screens (`src/game/ui.js`): home with a self-running menu level behind it, world map, blob closet, HUD, pause, results, settings overlay. Icons and numbers only; mouse, touch and keyboard (arrows, Enter, Esc). Pauses when the tab loses focus.
 
+- **After milestone 4, the owner asked to fix the weak points:** the blob closet has its own stage (one tile over the cloud sea); gates and bars turn smoothly see-through instead of a dot pattern; "auto" quality lowers the render scale when frames run slow and raises it again (PLAN §9).
+- **Milestone 5 — worlds 2–5 and endless** (checklist ticked in PLAN.md §10; PLAN §7.4, §7.5):
+  - Skies for Lagoon Dusk, Aurora Night, Citrus Noon and Neon Storm: moon (full or crescent), rising specks, aurora ribbons, neon bands, far lightning, glass tiles with glowing edges, per-world island shapes. Each level's sky time and cloud cover now change its look.
+  - 32 more levels (40 in all), every one bot-proven with all 3 golden drops.
+  - Endless mode: a new tunnel each run from 24 tested chunks, faster as you go (10 → 13.5 u/s), the sky moving through the worlds; best distance saved; opens after World 1.
+
 ## What was checked and how
 | Check | How | Result |
 | --- | --- | --- |
-| Sim, pieces, validator, determinism, abilities, saves, stars, level and spot paths | `node tools/test.mjs` | 74 passed, 0 failed |
+| Sim, pieces, validator, determinism, abilities, saves, stars, endless, level and spot paths | `node tools/test.mjs` | 146 passed, 0 failed |
+| Worlds 2–5 levels finishable, all golds reachable | `node tools/levels.mjs` + replay tests | 32/32 finished (46.3–60.7 s), 3/3 golds each |
+| Same paths in the real page | `WORLD=n node tools/shoot.mjs w1all` | 32/32 finish with 0 falls and 3 golds (`shots/w1all/log.txt`) |
+| Endless | tests + `node tools/levels.mjs endless` + `node tools/shoot.mjs endless` (also `--dist`) | every chunk cleared alone at 10 and 13.5 u/s; two 1500-row runs proven; page run through 3 worlds, fall ends it, best saved |
 | Ability spots: owner reaches, Goob can't | `node tools/levels.mjs` | 7/7: owner 60–100%, Goob bot 0 (PLAN §4.1) |
 | Spot paths in the real page | `node tools/shoot.mjs spots` | 7/7 match the Node bot, 0 falls (`shots/spots/log.txt`) |
 | Menus played like a player, save survives reload | `node tools/shoot.mjs flow` (also on the built file with `--dist`) | passes at 1100×720 and 640×360 |
@@ -45,7 +54,7 @@ _Last updated: 2026-12-20, end of milestone 4._
 | Draw cost (square tunnel, 100 rows ahead) | renderer stats | 11–20 draw calls with items, 680–940 instances, 144k–205k triangles |
 | Sim speed | `/tmp`-style bench in Node | 2.6 µs per step (120 steps/s needs 0.3 ms/s) |
 | Auto quality reacts to slow frames | `node tools/shoot.mjs autoscale` (whole frames on a made-up clock) + Node test | 25 fps steps the render scale 1 → 0.85 → 0.72 → 0.6 → 0.5 (2 s per step); 125 fps brings it back to 1 (6 s per step); "high" stays fixed |
-| Single-file build | `node tools/build.mjs` | 241.9 kB with World 1, the menu level and the closet stage |
+| Single-file build | `node tools/build.mjs` | 334.3 kB with all 40 levels, endless chunks, menu and closet |
 
 ## Not verified yet
 - Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook.
@@ -53,8 +62,9 @@ _Last updated: 2026-12-20, end of milestone 4._
 - Touch input (milestone 6).
 
 ## Not done yet (planned in later milestones, not cut)
-- Worlds 2–5, endless, sound, portal adapter, touch, loading screen and turn-your-phone screen (milestones 5–6).
-- Endless button on the home screen (milestone 5); the rewarded "double drops" offer on results (milestone 6).
+- Sound and music, portal adapter, touch, loading screen and turn-your-phone screen (milestone 6).
+- The rewarded "double drops" offer on results (milestone 6).
+- Ability side routes exist in World 1 only (7, one per blob); later worlds have none yet.
 
 ## Known issues
 - The bot proves a level can be finished, not that it is fun or fair to a human at first sight; the owner's playtest of World 1 is still the real check.
@@ -63,9 +73,9 @@ _Last updated: 2026-12-20, end of milestone 4._
 - Frame times on the software renderer are not representative (see "Not verified yet").
 
 ## Next steps (exact)
-1. Milestone 5: re-read the brief; World 2 sky and palette (PLAN §7), two polish passes with shots.
-2. World 2's 8 levels, bot-proven with golds, plus a spot or two for later blobs; then Worlds 3–5 the same way.
-3. Endless mode: chunks cut from tested level pieces, speed ramp, best distance saved; Endless on home after World 1.
+1. Milestone 6: re-read the brief; WebAudio sound effects and a music loop per world (generated, no files), toggles, audio after first input.
+2. Portal adapter (stub, Poki, CrazyGames) with mute during ads and the rewarded offer; touch controls and the turn-your-phone screen; loading screen.
+3. Performance numbers, size, save robustness review, portal listing note, full checklist.
 
 ## Tooling notes (for whoever continues)
 - Headless browser: Playwright's own browser download is blocked here, so the harness uses Chromium from the npm package `@sparticuz/chromium`, unpacked to `/opt/headless/bin` (`cd /opt/headless && npm i @sparticuz/chromium`, then run its `executablePath()` once and copy `/tmp/chromium` and the `.so` files there). Set `CHROME_BIN` and `PW_LIB` to use another browser or Playwright install.

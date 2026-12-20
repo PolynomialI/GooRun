@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { realLevels } from './build.mjs';
 import path from 'node:path';
 import { loadSim, readLevel, ROOT } from './simload.mjs';
-import { decode, replay } from './bot.mjs';
+import { decode, replay, solve } from './bot.mjs';
 
 const S = loadSim();
 const filter = process.argv[2] || '';
@@ -697,6 +697,54 @@ test('levels/manifest.json lists exactly the real level files (run node tools/bu
   return m.length + ' levels';
 });
 
+// ---------------------------------------------------------------- endless mode
+const CHUNKS = readLevel('levels/endless/chunks.txt');
+test('endless: every chunk starts and ends on 3 fully solid rows (so any lane leads in and out)', () => {
+  const chunks = S.parseChunks(CHUNKS);
+  assert(chunks.length >= 20, 'chunks ' + chunks.length);
+  for (const c of chunks) {
+    const lv = S.parseLevel(`shape square\nspeed 10\nstart col=1\n${c.lines.join('\n')}\n`, c.name);
+    const solid = (r) => lv.rowTiles[r].every((t) => t === S.TILE.PLAIN);
+    for (const r of [0, 1, 2, lv.rows - 3, lv.rows - 2, lv.rows - 1]) assert(solid(r), `${c.name}: row ${r} is not fully solid`);
+    assert(lv.rows === c.rows, `${c.name}: counted ${c.rows} rows, parsed ${lv.rows}`);
+  }
+  return chunks.length + ' chunks in 3 tiers';
+});
+test('endless: the bot clears every chunk on its own at the slowest and the fastest endless speed', () => {
+  const out = [];
+  for (const c of S.parseChunks(CHUNKS)) for (const v of [S.ENDLESS.startSpeed, S.ENDLESS.maxSpeed]) {
+    const txt = `shape square\nspeed ${v}\nstart col=1\n### ### ### ###  x16\n${c.lines.join('\n')}\n### ### ### ###  x6\n!finish\n### ### ### ###  x10\n`;
+    const lv = S.parseLevel(txt, 'chunk ' + c.name);
+    let r; for (const w of [64, 256, 1024]) { r = solve(S, lv, 'goob', { width: w }); if (r.ok) break; }
+    assert(r.ok, `${c.name} at ${v} u/s: ${r.reason}`);
+    out.push(c.name);
+  }
+  return out.length + ' chunk runs';
+});
+test('endless: the same seed builds the same tunnel; speed rises to its cap; harder tiers come in later', () => {
+  const a = S.endlessText(CHUNKS, 42, 2000), b = S.endlessText(CHUNKS, 42, 2000), c = S.endlessText(CHUNKS, 43, 2000);
+  assert(a.text === b.text && a.text !== c.text, 'deterministic per seed');
+  const tiers = Object.fromEntries(S.parseChunks(CHUNKS).map((x) => [x.name, x.tier]));
+  assert(tiers[a.order[0]] === 1 && tiers[a.order[1]] === 1, 'starts easy');
+  assert(a.order.some((n) => tiers[n] === 3), 'tier 3 appears');
+  near(S.endlessSpeed(0), S.ENDLESS.startSpeed, 1e-9); near(S.endlessSpeed(1e6), S.ENDLESS.maxSpeed, 1e-9);
+  const lv = S.parseLevel(a.text, 'endless');
+  assert(lv.rows >= 2000, 'rows ' + lv.rows);
+  return `${a.order.length} chunks in 2000 rows; top speed after ${Math.round((S.ENDLESS.maxSpeed - S.ENDLESS.startSpeed) / S.ENDLESS.speedGain)} rows`;
+});
+test('endless: best distance and drops saved (best run only, no farming); opens after World 1', () => {
+  const s = S.newSave();
+  assert(!S.endlessUnlocked(s), 'locked at start');
+  for (let n = 1; n <= 8; n++) S.recordRun(s, `w1/${n}`, RUN({ drops: 1 }));
+  assert(S.endlessUnlocked(s), 'open after world 1');
+  let r = S.recordEndless(s, 500, 30);
+  assert(r.newBest && s.endless.best === 500 && S.totalDrops(s) === 38, 'first run');
+  r = S.recordEndless(s, 300, 20);
+  assert(!r.newBest && s.endless.best === 500 && S.totalDrops(s) === 38, 'worse run changes nothing');
+  const z = S.sanitizeSave(JSON.parse(JSON.stringify(Object.assign(s, { endless: { best: 'x', drops: 1e9 } }))));
+  assert(z.endless.best === 0 && z.endless.drops === 9999, 'bad endless values cleaned');
+});
+
 // ---------------------------------------------------------------- ability spots: all 7 abilities, each with a proven path
 test('every ability has a spot in a real level, and every spot has a proven path', () => {
   const owners = new Map();
@@ -731,7 +779,7 @@ for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
     continue;
   }
   test(`bot path replays to the finish: ${j.level} (${j.char})`, () => {
-    const lv = S.parseLevel(readLevel(`levels/${j.level}.txt`), j.level);
+    const lv = j.endless ? S.parseLevel(S.endlessText(CHUNKS, j.seed, j.rows).text, j.level) : S.parseLevel(readLevel(`levels/${j.level}.txt`), j.level);
     const sim = replay(S, lv, j.char, decode(j.actions));
     assert(sim.finished, 'did not finish');
     assert(sim.falls === 0, 'falls ' + sim.falls);

@@ -25,8 +25,11 @@ const ICON = {
   star: '<path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z"/>',
   flag: '<path d="M6 21V3M6 4h11l-2.5 4L17 12H6" />',
   fall: '<path d="M12 3v11M7.5 10l4.5 4.5 4.5-4.5M5 20h4M15 20h4"/>',
+  infinity: '<path d="M7 8.5a3.5 3.5 0 1 0 0 7c2.5 0 3.5-2 5-3.5s2.5-3.5 5-3.5a3.5 3.5 0 1 1 0 7c-2.5 0-3.5-2-5-3.5S9.5 8.5 7 8.5z"/>',
+  dist: '<path d="M4 17l4-10 4 6 3-4 5 8z"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
 };
-const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall']);
+const STROKE_ICONS = new Set(['left', 'right', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall', 'infinity']);
 function icon(name, cls) {
   const st = STROKE_ICONS.has(name) ? 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"';
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" ${st}>${ICON[name]}</svg>`;
@@ -75,7 +78,10 @@ const UI_CSS = `
 #ui.set .scr.on:not(#ui-settings) .center, #ui.set .scr.on:not(#ui-settings) [class^=corner], #ui.set .scr.on:not(#ui-settings) .hud-tl, #ui.set .scr.on:not(#ui-settings) .hud-tr { visibility: hidden; }
 #ui .home-title { position: absolute; left: 0; right: 0; top: .45em; display: flex; justify-content: center; font-size: var(--s); }
 @media (max-height: 460px) { #ui .home-title .title { font-size: calc(var(--s) * 2.35); } }
-#ui .home-play { position: absolute; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; font-size: var(--s); }
+#ui .home-play { position: absolute; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; align-items: center; gap: 1.2em; font-size: var(--s); }
+#ui .home-side { width: 2.6em; display: flex; justify-content: center; }
+#ui .home-side button[disabled] { opacity: .55; }
+#ui .bignum { font-size: calc(var(--s) * 2.4); line-height: 1; }
 #ui button[disabled] { filter: grayscale(.8) brightness(.85); cursor: default; }
 #ui .panel { pointer-events: auto; background: linear-gradient(rgba(255,244,250,.92), rgba(255,226,238,.92)); color: #8b3a66; border-radius: 1.2em; box-shadow: 0 .4em 1.4em rgba(60,10,50,.35), inset 0 .15em .2em #fff; }
 #ui .row { display: flex; align-items: center; justify-content: center; gap: .7em; }
@@ -134,10 +140,11 @@ function makeUI(G) {
   // ---- home
   scr('home', `
     <div class="home-title"><div class="title">Goo <b>Run</b></div></div>
-    <div class="home-play"><button class="big" data-a="play">${icon('play')}</button></div>
+    <div class="home-play"><span class="home-side"></span><button class="big" data-a="play">${icon('play')}</button><span class="home-side"><button class="round cream" data-a="endless">${icon('infinity')}</button></span></div>
     <div class="corner-tl"><span class="pill">${icon('drop')}<span data-v="drops">0</span></span> <span class="pill"><span class="gold">${icon('star')}</span><span data-v="stars">0</span></span></div>
     <div class="corner-tr"><button class="round cream" data-a="closet" data-k="blob">${icon('gem')}</button><button class="round cream" data-a="settings">${icon('gear')}</button></div>`);
   on($('[data-a=play]', U.screens.home), () => G.goMap());
+  on($('[data-a=endless]', U.screens.home), () => G.startEndless());
   on($('[data-a=closet]', U.screens.home), () => G.goCloset());
   on($('[data-a=settings]', U.screens.home), () => U.showSettings());
 
@@ -184,6 +191,21 @@ function makeUI(G) {
   on($('[data-a=map]', U.screens.pause), () => G.goMap());
   on($('[data-a=settings]', U.screens.pause), () => U.showSettings());
   on($('[data-a=skip]', U.screens.pause), () => G.skipLevel());
+
+  // ---- endless results
+  scr('eresults', `
+    <div class="shade"></div>
+    <div class="center"><div class="panel" style="padding:1em 1.8em;display:flex;flex-direction:column;align-items:center;gap:.6em">
+      <div class="row" style="gap:.35em"><span style="font-size:calc(var(--s)*1.6)">${icon('dist')}</span><span class="bignum" data-v="dist"></span></div>
+      <div class="row" style="gap:1.2em;font-size:calc(var(--s)*1.05)">
+        <span class="row" style="gap:.25em"><span class="gold">${icon('crown')}</span><span data-v="best"></span></span>
+        <span class="row" style="gap:.25em">${icon('drop')}<span data-v="drops"></span></span>
+      </div>
+      <div class="row" data-v="news"></div>
+      <div class="row"><button class="round cream" data-a="home">${icon('home')}</button><button class="big" data-a="again" style="font-size:calc(var(--s)*.8)">${icon('restart')}</button></div>
+    </div></div>`);
+  on($('[data-a=home]', U.screens.eresults), () => G.goHome());
+  on($('[data-a=again]', U.screens.eresults), () => G.startEndless());
 
   // ---- results
   scr('results', `
@@ -253,6 +275,9 @@ function makeUI(G) {
     const s = G.save, drops = totalDrops(s);
     U.set('drops', drops, U.screens.home); U.set('drops', drops, U.screens.map); U.set('drops', drops, U.screens.closet);
     U.set('stars', starCount(s), U.screens.home);
+    const eb = $('[data-a=endless]', U.screens.home);
+    const eo = G.endlessOpen();
+    eb.disabled = !eo; eb.innerHTML = eo ? icon('infinity') : icon('lock');
     if (U.cur === 'map') U.buildMap();
     if (U.cur === 'closet') U.buildCloset();
     if (U.cur === 'pause') $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none';
@@ -321,12 +346,26 @@ function makeUI(G) {
     }
   };
 
-  U.hud = (sim) => {
+  // dist: endless runs show the distance where a level shows its 3 golden-drop slots
+  U.hud = (sim, dist) => {
     const el = U.screens.hud;
     const d = sim.drops;
     if (U._d !== d) { U._d = d; U.set('drops', d, el); }
+    if (dist != null) {
+      if (U._g !== -2) { U._g = -2; $('[data-v=golds]', el).innerHTML = `<span class="row" style="gap:.3em">${icon('dist')}<span data-v="dist">0</span></span>`; }
+      if (U._dist !== dist) { U._dist = dist; U.set('dist', dist, el); }
+      return;
+    }
     const g = sim.golds;
     if (U._g !== g) { U._g = g; $('[data-v=golds]', el).innerHTML = [0, 1, 2].map((i) => `<span class="${i < g ? 'gold' : 'dim'}">${icon('drop')}</span>`).join(''); }
+  };
+  U.endlessResults = (dist, rec) => {
+    const el = U.screens.eresults;
+    U.set('dist', dist, el); U.set('best', rec.best, el); U.set('drops', G.save.endless.drops, el);
+    const news = $('[data-v=news]', el); news.innerHTML = '';
+    if (rec.newBest) news.innerHTML += `<span class="new pop row">${icon('crown')}</span>`;
+    for (const b of rec.newBlobs) news.innerHTML += `<span class="new pop row"><svg class="ic" viewBox="0 0 24 24">${ABILITY_ICON[b]}</svg>${BLOB_NAMES[b]}</span>`;
+    U.show('eresults');
   };
 
   U.results = (sim, rec, level) => {

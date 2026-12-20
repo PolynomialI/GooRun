@@ -283,6 +283,36 @@ Each new piece appears alone on a safe stretch first, then with one other piece,
 
 World 1 holds 344 drops in all, so the Frog (60 drops) unlocks during World 1 for any player who collects a fair share.
 
+### 7.4 Worlds 2–5 (milestone 5)
+
+Skies (`node tools/shoot.mjs skies`, `shots/skies/`): each world is the World 1 sky shader with its own palette and layers switched on, plus a per-level blend between an "early" and a "late" look from the level's `sky time=…`, and `clouds=…` for cover (these two level settings were parsed but not used before milestone 5; now every level, World 1 included, gets its own variation).
+
+| World | Layers | Tiles | Islands |
+| --- | --- | --- | --- |
+| 2. Lagoon Dusk | violet into teal, full moon with soft grey seas, rising glowing specks | mint with coral rims | tall thin spires (1.6–2.6× taller) |
+| 3. Aurora Night | near-black blue, two aurora ribbons with streaky curtains, dense stars, crescent moon | silver-slate (darker than ice, so ice reads) | snowy peaks |
+| 4. Citrus Noon | blue sky to a gold horizon, small high sun, white clouds over a pale blue cloud sea | lemon with lime rims | big green-topped islands, 1.45× larger and closer |
+| 5. Neon Storm | magenta horizon, drifting magenta/cyan bands, dark storm clouds lit by far lightning (a flash every 4–9 s), no sun disc | dark glass reflecting the sky, glowing cyan/magenta edges | jagged dark spires |
+
+Review log: pass 1 (all five at the same three views): Lagoon tiles read grey, specks too faint, Citrus sky washed out to white by a white cloud sea, lightning never caught on camera. Pass 2: brighter mint and warmer moonlight; specks bigger with a halo; Citrus cloud sea and lower sky made blue; a shot timed into a flash. Pass 3 (from the level replays): Aurora plain tiles were the same white-blue as ice (the world's main piece), now darker silver; Citrus tiles were lime-green under a lime blob, now lemon.
+
+Levels: each world brings in its own pieces first on safe ground, then mixes them with earlier ones, and gets faster (§5, §3). Finish times are the bot's; every golden-drop path is 3/3 and replayed in Node and in the page (`WORLD=n node tools/shoot.mjs w1all`).
+
+| World | New pieces | Speeds | Finish times | Levels needing beam 256 |
+| --- | --- | --- | --- | --- |
+| 2 | conveyors, slow goo; hexagon currents | 9.5–10.5 | 49.3–60.7 s | 2 of 8 |
+| 3 | ice; round ice tubes; pad chains | 10–11 | 46.3–53.8 s | 2 of 8 |
+| 4 | speed at 11 u/s, octagon and 16-lane tube, shuttles, beats at speed | 11–11.5 | 47.0–54.7 s | 4 of 8 |
+| 5 | drums everywhere, pentagon, crumble at speed, everything at 12 u/s | 11–12 | 50.1–59.6 s | 2 of 8 |
+
+Lessons the bot taught while building them (each fixed in the level): a pad's arc is longer at 10.5–11 u/s, so golden drops placed for 9.5 u/s arcs were overshot (moved to the rising side of the arc); a chain of single-tile pads can't be landed reliably (chain pads are two rows long); a connected crumble patch longer than about 11 rows always falls before you leave it (bridges are split by a plain row); "xN" on a row with a golden drop repeats the drop.
+
+### 7.5 Endless mode (milestone 5)
+
+`src/game/endless.js` strings chunks from `levels/endless/chunks.txt` (24 chunks in 3 tiers) into one long tunnel for each run, from a seed. Every chunk starts and ends on 3 fully solid rows, so any lane leads into the next. Tier 2 joins after 120 rows and tier 3 after 420; the newest tier is picked 1.6× as often. The speed starts at 10 u/s and gains 0.0025 u/s per row to 13.5 u/s (after 1400 rows, about 2 minutes). The sky moves on to the next world every 500 rows, blending over 3 s. There are no checkpoints: the first fall ends the run. The best distance and the best run's drops are saved (drops count once, like a level's). Endless opens when World 1 is finished; the home screen shows it with a lock until then.
+
+Proof: `tools/test.mjs` checks every chunk's solid ends and has the bot clear each chunk alone at 10 and at 13.5 u/s (48 runs); `tools/levels.mjs` proves two whole runs (seeds 1 and 2, 1500 rows, 204.8 s each) and the tests replay them; `node tools/shoot.mjs endless` plays seed 1 in the page through three worlds and ends a run with a fall.
+
 ## 8. Screens
 
 Text kept short (user preference and brief rule 4): numbers, icons and blob names only. All screens are a DOM layer over the canvas (src/game/ui.js), sized from one unit `--s` = clamp(14 px, min(width/34, height/17), 30 px), so 640×360 and 1100×720 share one layout. Every screen works with the mouse, touch, and the keyboard (arrows move focus to the nearest button in that direction, Enter presses, Esc goes back).
@@ -373,9 +403,9 @@ Evidence goes in brackets after each item when ticked.
 - [x] Home, world map, blob closet, results, settings, pause screens at both sizes (`shots/screens/`, 2 review passes in §8.1; `node tools/shoot.mjs flow` drives them with keys and taps at both sizes)
 
 ### M5 — Worlds 2–5 and endless
-- [ ] Four more skies and tile palettes, with screenshot sets
-- [ ] 32 more levels, all bot-proven
-- [ ] Endless mode from tested chunks, speeds up, best distance saved
+- [x] Four more skies and tile palettes, with screenshot sets (`shots/skies/`: tunnel, bridge and thumbnail view per world, a lightning flash; level shots per world in `shots/w1all/w2_*…w5_*`; review log §7.4)
+- [x] 32 more levels, all bot-proven (finish times 46.3–60.7 s, 3/3 golden drops each, replayed in Node and in the page with 0 falls: §7.4)
+- [x] Endless mode from tested chunks, speeds up, best distance saved (§7.5: 24 chunks each cleared alone at both speeds, two 1500-row runs proven, 4 endless tests, page run through 3 worlds ending in a fall and the results screen)
 
 ### M6 — Finish
 - [ ] Sound effects and a music loop per world, toggles, audio starts after first input, muted during ads

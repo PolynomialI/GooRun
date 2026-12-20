@@ -19,7 +19,7 @@ function newSave() {
   return {
     v: 1, levels: {}, blob: 'goob', colours: {}, seen: { goob: 1 },
     settings: { music: 0.6, sfx: 0.8, mute: false, quality: 'auto', motion: 1 },
-    endless: { best: 0 }, falls: {}, n: 0,
+    endless: { best: 0, drops: 0 }, falls: {}, n: 0,
   };
 }
 
@@ -45,7 +45,7 @@ function sanitizeSave(raw) {
   s.settings.mute = !!st.mute;
   s.settings.quality = ['auto', 'low', 'high'].includes(st.quality) ? st.quality : 'auto';
   s.settings.motion = num(st.motion, 0, 1, 1);
-  if (raw.endless) s.endless.best = num(raw.endless.best, 0, 1e7, 0);
+  if (raw.endless) { s.endless.best = num(raw.endless.best, 0, 1e7, 0); s.endless.drops = num(raw.endless.drops, 0, 9999, 0) | 0; }
   if (raw.falls && typeof raw.falls === 'object') for (const name of LEVEL_ORDER) if (raw.falls[name] != null) s.falls[name] = num(raw.falls[name], 0, 1e6, 0) | 0;
   s.n = num(raw.n, 0, 1e9, 0) | 0;
   // a blob that is somehow selected but locked goes back to Goob
@@ -54,7 +54,18 @@ function sanitizeSave(raw) {
 }
 
 // Drops count as the best haul per level, so replaying a level never farms drops.
-function totalDrops(s) { let t = 0; for (const k in s.levels) t += s.levels[k].drops; return t; }
+// Endless adds its best run's drops the same way (one best, not a sum of runs).
+function totalDrops(s) { let t = s.endless ? s.endless.drops | 0 : 0; for (const k in s.levels) t += s.levels[k].drops; return t; }
+// Endless opens once World 1 is finished (brief).
+function endlessUnlocked(s) { return worldFinished(s, 1); }
+// Record an endless run: distance in units, drops picked up. Returns what changed.
+function recordEndless(s, dist, drops) {
+  const before = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b));
+  const out = { newBest: dist > s.endless.best, best: Math.max(s.endless.best, dist), dropsGained: Math.max(0, drops - s.endless.drops) };
+  s.endless.best = out.best; s.endless.drops = Math.max(s.endless.drops, drops | 0); s.n++;
+  out.newBlobs = Object.keys(BLOB_UNLOCK).filter((b) => blobUnlocked(s, b) && !before.includes(b));
+  return out;
+}
 function goldCount(s) { let t = 0; for (const k in s.levels) for (const g of s.levels[k].golds) t += g ? 1 : 0; return t; }
 // Stars per level (brief: finishing, all 3 golden drops, finishing without falling). A skipped level has none.
 function levelStars(s, name) {

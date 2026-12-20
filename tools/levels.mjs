@@ -76,6 +76,28 @@ for (const row of rows) {
   }
 }
 
+// endless: two fixed seeds, 1500 rows each (past the top speed and into the hardest tier)
+if (!args.length || args.includes('endless')) {
+  const chunksText = readLevel('levels/endless/chunks.txt');
+  for (const seed of [1, 2]) {
+    const name = `endless/s${seed}`, gen = S.endlessText(chunksText, seed, 1500);
+    const level = S.parseLevel(gen.text, name);
+    const file = pathFile(name, 'goob');
+    const row = { name, title: `Endless seed ${seed}`, est: level.rows * S.ROW_LEN / 12, errors: [], warnings: 0 };
+    rows.push(row);
+    if (!force && fs.existsSync(file)) {
+      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const sim = replay(S, level, 'goob', decodeActs(j.actions));
+      if (sim.finished && !sim.falls) { Object.assign(row, { time: sim.finishTime, beam: j.beam, golds: 0, cached: true }); continue; }
+    }
+    let r;
+    for (const w of [64, 256, 1024]) { r = solve(S, level, 'goob', { width: w, maxIter: 40000 }); r.width = w; if (r.ok) break; }
+    if (!r.ok) { row.fail = `${r.reason} at row ${Math.floor((r.z || 0) / S.ROW_LEN)}`; bad++; continue; }
+    fs.writeFileSync(file, JSON.stringify({ level: name, endless: true, seed, rows: 1500, char: 'goob', interval: INTERVAL, time: +r.time.toFixed(2), beam: r.width, actions: encode(r.actions) }) + '\n');
+    Object.assign(row, { time: r.time, beam: r.width, golds: 0 });
+  }
+}
+
 function decodeActs(s) { const C = 'abcdefg', out = []; for (const m of s.matchAll(/([a-g])(\d*)/g)) { const n = m[2] ? +m[2] : 1; for (let k = 0; k < n; k++) out.push(C.indexOf(m[1])); } return out; }
 
 console.log('\n| Level | Title | Run-speed estimate | Bot finish time | Beam needed | Golds the bot reached | Notes |');

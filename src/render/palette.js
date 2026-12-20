@@ -100,6 +100,20 @@ function worldLook(n, sky) {
   return out;
 }
 
+// Blend two looks (endless mode moving between worlds): numbers and colours mix, the rest switches halfway.
+function lerpWorld(a, b, t) {
+  const out = {};
+  for (const k in b) {
+    const x = a[k], y = b[k];
+    if (typeof y === 'number' && typeof x === 'number') out[k] = x + (y - x) * t;
+    else if (Array.isArray(y) && Array.isArray(x) && typeof y[0] === 'number') out[k] = y.map((v, i) => x[i] + (v - x[i]) * t);
+    else out[k] = t < 0.5 ? x : y;
+  }
+  // the moon kind is a switch, not a number to blend
+  out.moon = t < 0.5 ? a.moon : b.moon;
+  return out;
+}
+
 // Sun direction from elevation and azimuth (azimuth 0 = straight ahead along +z, positive = to the right (-x)).
 function sunDirection(el, az, out) {
   const ce = Math.cos(el);

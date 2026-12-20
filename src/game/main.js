@@ -64,8 +64,15 @@ function tick(dt, inputOverride) {
   if (!P) return;
   if (GAME.mode === 'play') {
     playFrame(P, dt, inputOverride || GAME.input.read());
-    GAME.ui.hud(P.sim);
-    if (P.sim.finished && GAME.resultsAt && performance.now() >= GAME.resultsAt) showResults();
+    const E = GAME.endless;
+    if (E) {
+      endlessSky(E, P, dt);
+      GAME.ui.hud(P.sim, E.ended ? E.dist : Math.floor(P.sim.p.z));
+      if (E.ended && GAME.resultsAt && performance.now() >= GAME.resultsAt) showEndlessResults();
+    } else {
+      GAME.ui.hud(P.sim);
+      if (P.sim.finished && GAME.resultsAt && performance.now() >= GAME.resultsAt) showResults();
+    }
   } else if (GAME.mode === 'closet') {
     GAME.closetT += dt;
     closetCam(P);
@@ -103,7 +110,7 @@ async function makeLevelPlay(name, blob) {
 async function startLevel(name, charName) {
   const blob = charName || (GAME.save ? GAME.save.blob : 'goob');
   const P = await makeLevelPlay(name, blob);
-  GAME.play = P; GAME.level = P.level; GAME.mode = 'play'; GAME.resultsAt = 0;
+  GAME.play = P; GAME.level = P.level; GAME.mode = 'play'; GAME.resultsAt = 0; GAME.endless = null;
   P.sim.runOut = true;
   P.onEvent = (e) => {
     if (e.type === EV.FALL && GAME.save) recordFall(GAME.save, name);
@@ -111,6 +118,42 @@ async function startLevel(name, charName) {
   };
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
   return P;
+}
+
+// ---- endless mode: a fresh tunnel each run (src/game/endless.js); one fall ends the run
+async function startEndless(seed) {
+  const blob = GAME.save ? GAME.save.blob : 'goob';
+  const chunks = await levelText('endless/chunks');
+  const gen = endlessText(chunks, seed != null ? seed : (Date.now() % 1000000007));
+  const level = parseLevel(gen.text, 'endless');
+  const P = makePlay(GAME.R, level, blob);
+  P.look = blobLook(blob, GAME.save ? GAME.save.colours[blob] || 0 : 0);
+  GAME.play = P; GAME.level = level; GAME.mode = 'play'; GAME.resultsAt = 0;
+  P.sim.runOut = true;
+  const E = GAME.endless = { world: 1, from: null, to: null, t: 1, ended: false, dist: 0 };
+  P.onEvent = (e) => {
+    if ((e.type === EV.FALL || e.type === EV.FINISH) && !E.ended) {
+      E.ended = true; E.dist = Math.floor(P.sim.p.z); E.drops = P.sim.drops;
+      GAME.resultsAt = performance.now() + (e.type === EV.FALL ? 900 : 1200);
+    }
+  };
+  if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
+  return P;
+}
+// The sky moves on to the next world every ENDLESS.worldEvery rows, blending over 3 s.
+function endlessSky(E, P, dt) {
+  const R = P.R, w = endlessWorld(Math.floor(P.sim.p.z / ROW_LEN));
+  if (w !== E.world) { E.world = w; E.from = R.world; E.to = worldLook(w, { time: 0.5 }); E.t = 0; }
+  if (E.t < 1 && E.to) { E.t = Math.min(1, E.t + dt / 3); R.world = lerpWorld(E.from, E.to, E.t * E.t * (3 - 2 * E.t)); }
+}
+function showEndlessResults() {
+  const P = GAME.play, E = GAME.endless;
+  GAME.resultsAt = 0;
+  const rec = recordEndless(GAME.save, E.dist, E.drops | 0);
+  persist();
+  GAME.mode = 'results';
+  P.paused = true; P.idle = true;
+  GAME.ui.endlessResults(E.dist, rec);
 }
 
 function goldsOf(sim) {
@@ -131,6 +174,7 @@ function showResults() {
 function persist() { if (GAME.store && GAME.save) GAME.store.save(GAME.save); }
 
 async function goMenu(mode) {
+  GAME.endless = null;
   if (!GAME.play || GAME.play.level.name !== MENU_LEVEL || GAME.play.charName !== GAME.save.blob) {
     GAME.play = await makeLevelPlay(MENU_LEVEL, GAME.save.blob);
   }
@@ -159,7 +203,9 @@ const GAMEAPI = {
     GAME.play = P;
   },
   startLevel: (name) => startLevel(name),
-  restart: () => startLevel(GAME.level.name),
+  restart: () => (GAME.endless || GAME.level.name === 'endless' ? startEndless() : startLevel(GAME.level.name)),
+  startEndless: () => startEndless(),
+  endlessOpen: () => endlessUnlocked(GAME.save),
   nextLevel: () => { const i = LEVEL_ORDER.indexOf(GAME.level.name); if (i >= 0 && i + 1 < LEVEL_ORDER.length) startLevel(LEVEL_ORDER[i + 1]); },
   pause(on) {
     if (GAME.mode !== 'play' && GAME.mode !== 'pause') return;
