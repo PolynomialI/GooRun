@@ -1,0 +1,280 @@
+# Goo Run — PLAN
+
+Goo Run is a 3D tunnel runner in the Blob Anthology. A living goo blob races through floating tunnels in a candy-coloured sky; every wall is a floor, and the world turns with you.
+
+This plan is the contract for the build. Every milestone at the end has a "done" checklist; an item is only ticked when it has evidence next to it (a screenshot file, a test output or a measured number).
+
+---
+
+## 0. Flags: weak, unclear or conflicting points in the brief, and what I'm doing instead
+
+Each point says what the brief says, the problem, and the option I took. Nothing here blocks milestone 1, so I'm going ahead with these options; the owner can overrule any of them.
+
+| # | Brief says | Problem | What I'm doing |
+| --- | --- | --- | --- |
+| F1 | "Set your effort to the highest level." | The model cannot change its own effort setting. | Met through process instead: every rigor rule in the brief (re-read per milestone, screenshots at both sizes, 3+ tuning tries, 2+ polish passes, evidence per checklist item). |
+| F2 | Snail: "can cling to a ceiling or wall for a moment without the world turning." | In this game walls are already floors: steering onto a wall turns the world and you run on it. Clinging to a wall gives nothing a normal blob doesn't already have. | **Snail clings to the ceiling.** In the air, press jump again: a goo string zips it straight up to the opposite face, it hangs upside down and keeps running along the ceiling tiles for up to 1.3 s **without the world turning**, then drops back to the floor (release jump to drop early). This crosses long floor gaps under a tiled ceiling, which nobody else can do. Needs an opposite face, so it works in 4, 6 and 8-sided tunnels and round tubes, not pentagons. |
+| F3 | "Low bars" is listed under pickups and goals; "Penguin ducks under low bars by holding down." | It doesn't say what a bar does to other blobs. | A low bar is an obstacle: a rounded bar across one face at hip height. Others jump over it. Hitting it bumps you back (small knock-back and 0.35 s stun), it never kills. A **low gate** (bar with a solid panel above it) can only be passed by a ducking Penguin, which makes Penguin side routes. |
+| F4 | "Poki and CrazyGames" + "No downloads from outside servers when the game runs (no CDNs)." | Both portals deliver their SDK as a script from their own CDN. | The game's own code makes zero outside requests. The portal adapter detects a portal SDK only if the page provides it. The build makes a plain build (stub adapter) plus Poki and CrazyGames variants whose only difference is one `<script>` tag for that portal's SDK, which those portals require. |
+| F5 | "Hold 60 fps on a modest laptop" / "starts in a few seconds on a school Chromebook." | My test browser renders WebGL on the CPU (SwiftShader); it has no GPU. Its frame times are far slower than real hardware and say little about a Chromebook GPU. | I measure what I can honestly: JS time per frame (sim + draw-call building), draw calls, instance counts, triangles, build size, load-to-first-frame time, and SwiftShader frame time as an upper bound. Real-device fps is listed under "not verified" until the owner checks it. A dynamic-resolution scaler protects slow GPUs. |
+| F6 | "Gate: it feels great to play for 2 minutes." | Feel can't be measured directly by me. | I tune against measurable targets (jump air time vs gap sizes, squash visible for ≥ 6 frames at 60 Hz, camera roll settling in 0.25 s with no overshoot > 3°, etc.), record 3+ tries per value with reasons, and ship a dev-only tuning panel so the owner can judge and adjust live. The owner's 2-minute playtest is the real gate. |
+| F7 | Jumps and bounce pads near the ceiling. | If the blob rises past the tunnel's centre line, "which face is the floor" becomes ambiguous (it would flip gravity onto the ceiling and roll the camera 180°, which is sickening and confusing). | Every upward launch is capped so its peak stays below the centre (cap = apothem − 0.35). No invisible ceiling: launches simply never go higher. Tunnels are sized so the cap leaves room (smallest apothem 2.4). The only thing that crosses the centre is the Snail's ceiling cling (F2), which is a scripted move with the camera held. |
+| F8 | "Tunnels that change shape partway through." | Faces of a square and a hexagon don't line up, and you can't map a blob running on a corner face from one shape to the other without it jumping. | Shapes are built from tile columns. A smooth morph (over 4–8 rows) is allowed between shapes with the same column count: square (4 faces × 3) ↔ hexagon (6 × 2) ↔ 12-round, and octagon (8 × 2) ↔ 16-round. Changes between other shapes happen across a gap row the player jumps over (a "goo ring" frames the seam). The level validator enforces this. |
+| F9 | "Sections that rotate on their own." | A section that spins continuously while you stand on it rolls the camera non-stop (sickening), and a turned section doesn't line up with the static tunnel at its ends. | Rotating sections are **drums**: free-floating tunnel pieces that turn one face at a time (eased 0.5 s turn, then a pause), with a jump gap at both ends. You time your jump in; once inside you ride with it. The camera turns with the drum like a normal wall change. |
+| F10 | "Forks where the route splits and joins again." | One tunnel can't branch into two tubes without a lot of extra geometry and camera rules. | Forks are built inside the tunnel: a long hole splits the tiles into two routes (e.g., floor-left via a wall vs. ceiling route), which join again. Character side routes use the same idea. |
+| F11 | 8 levels × 5 worlds, each 45–120 s, all handmade. | That's ~40 × 400–700 tile rows. Writing every row by hand risks copy-paste levels; generating them breaks "handmade". | A compact text format with named, hand-written patterns and repeats (§6). Each level is composed by hand from its own patterns. A bot proves every level can be finished. World 1 is built and polished first; the remaining worlds follow the same process. |
+| F12 | "Fog fades the tunnel into the horizon colour." | With a camera that rolls 180°, a single "horizon colour" is wrong when you look up/down. | Fog colour is the sky colour **in the view direction** (the same sky function is evaluated in the tile shader), so tiles always melt into whatever sky is behind them. |
+| F13 | "Rewarded ad, e.g. 'skip this level' after several fails." | Skipping levels conflicts with "next world opens on finishing the last one". | A skipped level counts as passed for unlocking the next level/world, but gives no stars and no golden drops, and is shown as skipped on the map. |
+| F14 | Touch: "duck appears only for Penguin." Keyboard: "Hold S or down arrow to duck (Penguin)." | Down does nothing for other blobs. | Down/duck is Penguin-only, as written. For other blobs the key does nothing (no fast-fall), to keep controls the same for everyone. |
+| F15 | "A single HTML file, or a small folder." | — | A single `dist/index.html` (all JS, GLSL, CSS and the synthesized audio inside it). No image or audio files at all: sky, tiles, blobs, UI and sound are all procedural. |
+| F16 | Fixed physics timestep. | 60 Hz steps cause visible stutter on 144/165 Hz screens unless rendering interpolates. | Fixed 120 Hz simulation + interpolated rendering. 120 Hz also makes jump timing (0.1 s coyote, 0.12 s buffer) fine-grained. |
+
+---
+
+## 1. Assumptions
+
+- The game is for desktop browsers first (1100×720 checked first), then phones/tablets held sideways (640×360 and up).
+- Target devices include school Chromebooks (e.g., Celeron N4500 with UHD graphics): WebGL2 is available; GPU fill-rate is the main limit, so the device pixel ratio is capped (1.5 desktop, 1.0 low-end) and resolution scales down if frames run long.
+- No runtime libraries. Raw WebGL2 + Web Audio + DOM/CSS for menus. (Alternative considered: bundling three.js, ~650 kB. Rejected: every material here is a custom shader anyway — the sky, gummy tiles with per-type patterns, the vertex-deformed blob — so three.js would add size and per-frame object churn without saving work.)
+- No build dependencies: `tools/build.mjs` (plain Node) concatenates `src/` files listed in order into one HTML file. Dev mode loads the same files as separate `<script>` tags with live reload of levels.
+- The simulation (`src/sim/`) has no DOM or GL references, so Node runs it for tests and for the completion bot.
+- Units: 1 unit ≈ a little more than one blob width (blob radius 0.42). Tiles are 1.6 × 1.6 units.
+- Original work only: names, characters, art, levels, UI and sounds are all designed here. Genre conventions (auto-run, walls-as-floors) are not copied assets.
+
+## 2. Core loop
+
+1. The blob runs forward on its own along a polygon tunnel made of tiles.
+2. Steer left/right; jump (variable height). Steering past the edge of a face rolls you onto the next face; that face becomes the floor and the camera eases round (0.25 s).
+3. Gaps drop you into the sky → back to the last checkpoint (whoosh, quick re-spawn, < 1 s).
+4. Collect goo drops (currency) and 3 golden drops; splat through 2–5 checkpoint flags; dive into the goo portal.
+5. Results: up to 3 stars (finished / all 3 golden / no falls), drops banked → unlock blobs and colours → next level.
+
+### 2.1 Physics model (the heart, decided before code)
+
+- **Cross-section:** a convex polygon of `C` column vertices (a square is 4 faces × 3 lanes = 12 columns; corners between lanes on the same face are flat). A tile occupies one column for one row (row length 1.6 along z).
+- **Player coordinates:** column `c`, distance `d` along that column from its start vertex, height `h` along that column's inward normal, and `z` along the tunnel. 3D position = vertex(c) + d·edgeDir(c) + h·normal(c).
+- **Gravity** always points from the player to its current column's face (−normal).
+- **Changing walls:** the player belongs to a column while it is between the two corner bisectors. At height `h` the start/end limits are `h / tan(φ/2)` from each corner (φ = interior angle; flat lane joints have φ = 180° so the limit is 0). Crossing a limit moves the player to the neighbour column with `d' = h / tan(φ/2)`, the same `h`, and the same lateral and vertical velocity. Points on a bisector are the same distance from both faces, so the 3D position is continuous, mid-air too.
+- **Ground:** supported when `h ≤ 0`, falling, and a solid tile is under the centre point (with a 0.08 edge grace). Leaving the tile surface with `h < −0.25` commits to a fall; `−0.25 < h < 0` over a tile pops back up (small edge save).
+- **Fall reset** when `h < −3.5`, or 1.2 s after committing to a fall.
+- **Upward launches** are capped so the peak stays below the tunnel centre (F7).
+
+## 3. Movement tuning table
+
+Values are the starting point; milestone 1 records every value tried, the result, and why the final one was kept (§3.1). Rates are per second; heights in units.
+
+| Parameter | Start value | Why this start |
+| --- | --- | --- |
+| Simulation step | 1/120 s | F16 |
+| Run speed (World 1) | 10.5 u/s (levels 9.5–11.5) | ~6.5 tiles per second: fast enough to need planning, slow enough to read pieces |
+| Gravity rising | 26 u/s² | |
+| Gravity falling | 36 u/s² | fall faster than rise: snappy landings, floaty top |
+| Jump height | 1.30 u | clears a low bar (top at 0.85) with margin |
+| Jump take-off speed | √(2·26·1.3) = 8.22 u/s | derived |
+| Jump air time (flat) | 0.316 s up + 0.269 s down = 0.585 s | crosses 6.1 u ≈ 3.8 tiles at 10.5 u/s |
+| Short hop (release early) | vertical speed × 0.45 when released while rising | minimum hop ≈ 0.45 u |
+| Coyote time | 0.10 s | brief |
+| Jump buffer | 0.12 s | brief |
+| Steer max speed | 6.5 u/s | crosses a 4.8 u face in 0.74 s |
+| Steer acceleration (ground) | 60 u/s² | full speed in 0.11 s: responsive, not twitchy |
+| Steer deceleration (ground) | 75 u/s² | stops in 0.09 s |
+| Steer acceleration (air) | 38 u/s² | air steering yes, but committed |
+| Steer acceleration on ice | 7 u/s² | slides |
+| Speed strip | +45% speed, decays back over 1.2 s | |
+| Slow goo | −40% speed while on it, recovers over 0.5 s | |
+| Conveyor push | 4.0 u/s sideways while grounded | |
+| Bounce pad | launch to 2.0 u (capped by tunnel) | big moment, still under the centre in the smallest tunnel |
+| Low-bar bump | back-speed 4 u/s, stun 0.35 s | costs ~1 s, never kills |
+| Edge grace (support) | 0.08 u past a tile edge | |
+| Edge save | pop up if −0.25 < h < 0 | |
+| Camera distance / height | 4.2 behind / 1.55 above floor | blob ~1/9 of screen height |
+| Camera look-ahead | 3.5 u ahead, 0.55 u up | |
+| Camera roll | critically damped spring, ω = 19 (95% in 0.25 s) | brief: ~0.25 s, never sickening |
+| Camera lateral follow | spring ω = 12 | |
+| Camera vertical follow | follows 55% of jump height, ω = 9 | less bob |
+| FOV | 64° → 72° at +45% speed | |
+| Landing squash | amount = clamp(impact/15, 0.12, 0.5) | |
+| Squash spring | stiffness 260, damping ratio 0.32 | 2–3 visible wobbles |
+| Velocity stretch | 1 + 0.018 · speed, max 1.35, volume kept | |
+| Lean | 0.055 rad per u/s of steer speed, max 0.38 rad | |
+| Jiggle springs | stiffness 170, damping ratio 0.22 | |
+
+### 3.1 Tuning log (filled during milestone 1)
+
+_To be filled with: value, tries (3+), what was observed (measured or seen in screenshots), the one kept and why._
+
+## 4. Characters (all share the same physics; abilities as numbers)
+
+| Blob | Look | Ability | Numbers | Unlock |
+| --- | --- | --- | --- | --- |
+| Goob | Lime-green jelly, big round eyes | Balanced | baseline | start |
+| Frog | Leaf-green with a pale belly, eyes on top bumps, wide mouth line | Much higher jumps, slightly slower | jump ×1.45 (1.89 u, capped by tunnel), run ×0.93 | 60 drops, or free on finishing World 1 |
+| Fox | Orange with cream cheeks, two pointed ears, tail-tip blob | Faster, tighter steering, lower jumps | run ×1.12, steer speed ×1.2, steer accel ×1.5, jump ×0.80 | 150 drops, or World 2 |
+| Puffer | Pale yellow, round spikes that pop out when puffed | Hold jump in the air (after the peak) to puff up and float down | fall speed capped at 2.0 u/s, up to 1.1 s per jump | 260 drops, or World 3 |
+| Octopus | Violet with small arms around the bottom | Once per jump, catches a tile edge it would have just missed and pulls itself up | catch if within 0.9 u of a tile edge and −1.1 < h < 0.3 while falling; pull-up 0.22 s | 380 drops, or World 4 |
+| Penguin | Navy back, white belly, little beak | Full grip on ice; hold down to belly-slide under low bars/gates | ice uses normal steering; slide height ×0.5, +5% speed while sliding | 500 drops, or World 5 |
+| Bat | Plum with wing flaps | Weak second jump in the air | second jump = 0.6 × take-off speed (≈0.47 u extra) | 650 drops |
+| Snail | Peach body with a swirled shell | Ceiling cling (F2) | goo string zip 0.22 s, cling up to 1.3 s, steer ×0.9 on the ceiling | 800 drops |
+
+Every world-finish unlock is free in that order; drops can unlock any blob early. Cosmetic colours: 3 per blob, 40–120 drops each.
+
+## 5. Level pieces
+
+Each piece has its own **shape** (not just colour) so it reads at speed and for colourblind players.
+
+| Piece | Code | Shape language | Behaviour |
+| --- | --- | --- | --- |
+| Plain tile | `#` | soft pillow, darker seam outline | solid |
+| Gap | `.` | (nothing; sky shows through) | fall |
+| Bounce pad | `^` | raised round spring pad with a coiled rim; squashes when used | launch (§3) |
+| Speed strip | `>` | three glowing chevrons pointing forward, flowing | speed boost |
+| Slow goo | `~` | dark, lumpy, bubbling surface, lower than other tiles | slows |
+| Ice | `*` | glassy, faceted diamond pattern with glints | slippery steering |
+| Conveyor | `[` `]` | moving rib stripes with side arrows (left / right) | pushes sideways |
+| Crumbling | `%` | cracked plate pattern; shakes 0.35 s after you touch it, then drops | breaks, respawns on checkpoint reset |
+| Beat tile | `A` `B` | ring (A) or diamond (B) inset; shrinks and fades 0.25 s before switching off | A and B alternate every beat |
+| Moving tile | `m` (track) | rails pattern on its track, tile slides along it | slides sideways along its track and carries you |
+| Low bar | `b` | rounded striped bar across the face at hip height | bump unless jumped (or Penguin slide) |
+| Low gate | `L` | bar + glassy panel above it | only a sliding Penguin passes |
+| Goo drop | `o` on tile, `:` floating | small glossy droplet, bobbing | +1 drop |
+| Golden drop | `g` on tile, `G` floating | large golden droplet with sparkle ring | 3 per level |
+| Jump ring | `r` | goo ring standing over the tile at jump height | +3 drops, shows a good jump arc |
+| Checkpoint | `!check` line | goo flag on poles across the tunnel; splat-through membrane | respawn point |
+| Finish portal | `!finish` line | glowing swirling goo disc filling the tunnel | ends the level |
+| Rotating drum | `!drum` block | a floating tunnel piece with gear-tooth rims | turns one face per beat (F9) |
+| Shape morph | `!morph` | the walls visibly bend from one shape to the next | F8 |
+| Bridge | rows with only some faces | open sky all round | — |
+| Fork | layout | two routes split by a long hole | — |
+
+**How pieces are used:** every new piece first appears alone on a safe stretch (no gap under the mistake), then with one other piece, then in combinations. Every gap and pad is there for a decision (which wall? jump now or go round?) or a moment (a launch over a view). No random clutter: the validator flags pickups not on a reachable route.
+
+## 6. Level data format
+
+Plain text, one file per level in `levels/w<world>/<n>.txt`, bundled at build time. Dev mode reloads levels live (watch + fetch) without restarting the game.
+
+```
+title  Pink Hello                # short name, shown on the map only
+speed  10                        # run speed (u/s)
+sky    time=0.55 clouds=0.4      # per-level sky variation
+shape  square                    # square | pent | hex | oct | round12 | round16
+start  col=1                     # start column (0 = floor-left lane)
+
+# A pattern is rows of tiles; faces are separated by spaces (square = 4 faces of 3 lanes).
+# Row order = the order you run them (top of the block first). "x6" repeats the row.
+pattern open
+### ### ### ###  x6
+
+pattern floorhole
+### ### ### ###
+### ### ... ###  x3
+### ### ### ###
+
+run open
+run floorhole
+!check col=1                     # checkpoint flag across this row
+!morph hex 6                     # bend into a hexagon over 6 rows (column counts must match)
+!drum faces=1 beat=1.6           # following rows form a rotating drum until !enddrum
+!speed 11                        # change run speed from here
+!finish                          # portal
+```
+
+- Pattern rows list the faces starting with the floor face, going round to the right (floor, right wall, ceiling, left wall for a square), each face's lanes left-to-right as seen from inside standing on that face.
+- `run name rotN` rotates a pattern by N faces; `run name mirror` mirrors it; `run name xN` repeats it.
+- The parser reports line numbers for errors; the validator checks column counts, legal shape changes (F8), gap rows around drums (F9), 2–5 checkpoints, 3 golden drops, one finish, and estimated length 45–120 s at the level's speed.
+- Completion is proven by a bot (§9) that searches inputs with the real simulation and saves the winning input path to `levels/paths/`; a test replays every path.
+
+## 7. Art brief per world
+
+All worlds share the gummy material set: wrapped diffuse light, a sky-coloured fill from below, a rim light, and an inner glow for the blob and special tiles. Tiles are rounded pillows with darker seams. Fog = sky colour in the view direction. Lighting direction and colour come from the sky's sun/moon.
+
+| World | Sky layers | Light | Tiles | Silhouettes | Mood |
+| --- | --- | --- | --- | --- | --- |
+| 1. Sunset Candy | deep rose top → peach → warm gold horizon; big soft sun sitting on the horizon with a wide glow; lilac cloud banks drifting; cloud sea below catching the sun | low warm sun, pink fill | cream base, strawberry accents and seams | floating islands with soft round tops, a few far rock spires | sweet, calm, golden hour |
+| 2. Lagoon Dusk | teal at the horizon into violet overhead; small glowing specks rising slowly; low moon | cool teal key, violet fill | mint base, coral accents | island arches, tall thin spires | dreamy, quiet |
+| 3. Aurora Night | deep blue to near-black; two slow aurora ribbons (green-cyan to pink); dense stars; crescent moon | cold moonlight, aurora tint | icy blue-white base, silver accents | snowy island peaks | still, magical |
+| 4. Citrus Noon | bright gold low sky into clear blue; high sun with a small sharp glow; puffy white clouds | strong bright sun, warm bounce | lemon base, lime accents | green-topped floating islands, close and big | bright, fast, cheerful |
+| 5. Neon Storm | magenta and cyan banding, dark storm clouds with soft far lightning flashes | magenta/cyan two-tone | dark glass tiles with glowing edges | jagged spires lit by flashes | tense, electric, still soft |
+
+Each level shifts time of day and cloud cover within its world, and ends on a view (the tunnel opens to a bridge facing the sun/moon before the portal).
+
+**Thumbnail test:** each world gets at least one screenshot good enough for a portal thumbnail (blob in the foreground, the world's sky, a clear piece of the tunnel).
+
+## 8. Screens
+
+Text kept short (user preference and brief rule 4).
+
+1. Loading (logo blob, progress bar) — under 1 s on desktop.
+2. Turn-your-phone-sideways (upright phones only).
+3. Home: Play, Blobs, Settings, Endless (locked until World 1 is done). Big blob preview idling.
+4. World map: 5 world tabs, level nodes on a dripping path, stars per node.
+5. Blob closet: the 8 blobs (locked ones as silhouettes with price), colours.
+6. In-game HUD: drops count, 3 golden-drop slots, pause button. Touch buttons on touch devices.
+7. Pause: Resume, Restart, Map, music/sound toggles.
+8. Results: stars, drops gained, Next / Retry / Map. Rewarded ad offer "double drops" (adapter).
+9. Settings: music, sound, quality (auto/low/high).
+10. Endless results: distance, best.
+
+## 9. Verification tools
+
+- `npm`-free test runner: `node tools/test.mjs` runs unit checks on the sim (crossing continuity, coyote/buffer timing, fixed-step determinism at 60/144/165 Hz render rates), the level parser/validator, saves (including corrupt data), unlocks, checkpoints and the portal adapter.
+- `node tools/shoot.mjs` drives the built game in headless Chromium at 1100×720 and 640×360, with scripted inputs, saves screenshots to `shots/` and fails on console errors.
+- `node tools/bot.mjs` finds an input path that finishes each level (beam search over steer/jump decisions using the real sim) and saves it; `tools/test.mjs` replays all paths.
+- Frame-time: in-game probe records JS ms per frame and GPU-bound frame time; reported with the caveat in F5.
+
+## 10. Milestones and "done" checklists
+
+Evidence goes in brackets after each item when ticked.
+
+### M1 — Feel prototype
+- [ ] Square tunnel of plain tiles with gaps, streamed in chunks
+- [ ] Auto-run, steering, jumping with coyote 0.1 s and buffer 0.12 s (unit test)
+- [ ] Variable jump height (unit test: short hop vs full)
+- [ ] Air steering
+- [ ] Wall changes on the ground and in the air, position continuous (unit test: max 3D jump < 0.001 u)
+- [ ] Camera follows; roll eased ~0.25 s, no overshoot > 3° (measured)
+- [ ] FOV widens with speed
+- [ ] Blob mesh deformed in the vertex shader by springs: squash on landing, volume-kept stretch along velocity, lean into turns, jiggle
+- [ ] Landing splat droplets
+- [ ] Fall → reset to checkpoint
+- [ ] Fixed 120 Hz step, same result at 60/144/165 Hz render rates (unit test)
+- [ ] Screenshot sequence: landing, jump at speed, wall change
+- [ ] Tuning log: 3+ tries for jump, landing, squash/stretch, camera, wall change, with the kept value and reason
+
+### M2 — Art system (World 1)
+- [ ] Sky shader: gradient, sun + glow, moving cloud banks, cloud sea, distant floating islands/spires, sparkles
+- [ ] Fog = sky colour in view direction; lighting matches sun direction/colour
+- [ ] Pillow tile mesh with bevel and seam outline; gummy material (wrap diffuse, rim, inner glow)
+- [ ] Blob material (gummy, inner glow) and eyes riding the deformation
+- [ ] Effects: splat droplets, landing puff, checkpoint sparkles, speed stretch trail, goo trail on tiles
+- [ ] 6 screenshots at 1100×720 + 3 at 640×360, each judged against §7 with weak points fixed (2+ passes)
+- [ ] One thumbnail-worthy shot
+
+### M3 — Levels (World 1)
+- [ ] Level text format, parser with line-numbered errors, validator
+- [ ] Live reload in dev mode
+- [ ] Every level piece implemented with its shape language
+- [ ] Checkpoints and finish portal
+- [ ] World 1's 8 levels, each 45–120 s (measured from bot runs)
+- [ ] Bot finishes every level; replay test passes
+- [ ] Level 1 teaches steering, jumping and wall changes with ghost arrows, no text (screenshots)
+
+### M4 — Characters and progression
+- [ ] All 8 blobs with looks and abilities (unit test per ability)
+- [ ] Each ability has a level spot where it shines (bot path with that blob)
+- [ ] Unlocks by world finish and drops; save/load
+- [ ] Home, world map, blob closet, results, settings, pause screens at both sizes
+
+### M5 — Worlds 2–5 and endless
+- [ ] Four more skies and tile palettes, with screenshot sets
+- [ ] 32 more levels, all bot-proven
+- [ ] Endless mode from tested chunks, speeds up, best distance saved
+
+### M6 — Finish
+- [ ] Sound effects and a music loop per world, toggles, audio starts after first input, muted during ads
+- [ ] Portal adapter: stub + Poki + CrazyGames, tested with and without an SDK
+- [ ] Touch controls, rotate-device screen
+- [ ] Performance numbers (F5), DPR cap, no per-frame garbage in hot loops (heap check)
+- [ ] Saves survive corrupt data (test)
+- [ ] Build under 3 MB; loads in a few seconds
+- [ ] Portal listing note
+- [ ] Every checklist above ticked with evidence
