@@ -1,0 +1,22 @@
+wall f1: roll=76.2 deg c=3
+wall f4: roll=45.7 deg c=3
+wall f8: roll=19.4 deg c=3
+wall f15: roll=3.7 deg c=4
+wall change: started c=1, crossed after 25 frames
+takeoff: h=0.37 vh=6.85
+apex: h=1.30 vh=0.85
+landing squash per frame after impact: 0:-0.079 1:-0.211 2:-0.304 3:-0.358 4:-0.375 5:-0.359 6:-0.317 7:-0.257 8:-0.187 9:-0.113 10:-0.043 11:0.019 12:0.070 13:0.106 14:0.128 15:0.136 16:0.132 17:0.118 18:0.097 19:0.072 20:0.046 21:0.020 22:-0.004 23:-0.023 24:-0.037 25:-0.046
+falls during the sequence: 0
+fov at run speed 64.0 deg, 0.5 s into a full boost 68.7 deg, speed 13.3 u/s
+stats {"drawCalls":5,"instances":489,"tris":111616,"jsMs":0}
+wall f1: roll=76.2 deg c=3
+wall f4: roll=45.7 deg c=3
+wall f8: roll=19.4 deg c=3
+wall f15: roll=3.7 deg c=4
+wall change: started c=1, crossed after 25 frames
+takeoff: h=0.37 vh=6.85
+apex: h=1.30 vh=0.85
+landing squash per frame after impact: 0:-0.079 1:-0.211 2:-0.304 3:-0.358 4:-0.375 5:-0.359 6:-0.317 7:-0.257 8:-0.187 9:-0.113 10:-0.043 11:0.019 12:0.070 13:0.106 14:0.128 15:0.136 16:0.132 17:0.118 18:0.097 19:0.072 20:0.046 21:0.020 22:-0.004 23:-0.023 24:-0.037 25:-0.046
+falls during the sequence: 0
+fov at run speed 64.0 deg, 0.5 s into a full boost 68.7 deg, speed 13.3 u/s
+stats {"drawCalls":5,"instances":489,"tris":111616,"jsMs":0}

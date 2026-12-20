@@ -1,5 +1,8 @@
 // Automated checks. Run: node tools/test.mjs [filter]
-import { loadSim, readLevel } from './simload.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadSim, readLevel, ROOT } from './simload.mjs';
+import { decode, replay } from './bot.mjs';
 
 const S = loadSim();
 const filter = process.argv[2] || '';
@@ -177,16 +180,16 @@ test('wall change in the air: no jump in 3D position at the crossing', () => {
     const c0 = sim.p.c;
     S.simStep(sim, { steer: 1, jump: true });
     if (prev) worst = Math.max(worst, Math.hypot(sim.p.x - prev.x, sim.p.y - prev.y));
-    if (sim.p.c !== c0 && crossH < 0) crossH = sim.p.h;
+    if (sim.p.c !== c0 && crossH < 0) crossH = sim.p.d; // height up the wall where it touched
     prev = { x: sim.p.x, y: sim.p.y };
   }
-  assert(crossH > 0.3, 'crossed while airborne, h=' + crossH.toFixed(2));
+  assert(crossH > 0.3, 'touched the wall while airborne, at height ' + crossH.toFixed(2));
   const flips = sim.events.filter((e) => e.type === S.EV.CROSS);
   assert(flips.length === 1, 'world turned exactly once, got ' + flips.length);
   // allowed per-step motion: lateral 6.5 + vertical up to take-off speed
   const lim = Math.hypot(6.5, 9.7) * S.STEP * 1.01; // fastest sideways + fastest fall
   assert(worst <= lim, `worst step ${worst} > ${lim}`);
-  return `crossed at h=${crossH.toFixed(2)}, worst step ${worst.toFixed(4)} u`;
+  return `touched the wall ${crossH.toFixed(2)} u up, worst step ${worst.toFixed(4)} u`;
 });
 
 test('falling through a gap resets to the last checkpoint', () => {
@@ -224,6 +227,32 @@ test('fixed step: identical results at 60, 144 and 165 Hz rendering', () => {
   return finals[0];
 });
 
+test('jumping straight up in an edge lane never turns the world', () => {
+  for (const startD of [0.2, 0.5, 0.8]) {
+    const sim = S.createSim(level(OPEN), 'goob');
+    run(sim, 10, IDLE);
+    sim.p.c = 0; sim.p.d = startD;
+    for (let i = 0; i < steps(0.8); i++) S.simStep(sim, { steer: 0, jump: true });
+    assert(!sim.events.some((e) => e.type === S.EV.CROSS), 'turned at d=' + startD);
+    assert(sim.p.c === 0, 'still on the floor lane');
+  }
+});
+
+test('falling onto a wall: steering into the wall mid-air lands on it', () => {
+  const sim = S.createSim(level(OPEN), 'goob');
+  run(sim, 10, IDLE);
+  sim.p.c = 2; sim.p.d = 0.8;
+  S.simStep(sim, { steer: 0, jump: true });
+  // rise, then steer right while falling
+  let landedOnWall = false;
+  for (let i = 0; i < steps(1.0); i++) {
+    S.simStep(sim, { steer: sim.p.vh < 0 ? 1 : 0, jump: true });
+    if (sim.p.grounded && sim.p.c >= 3) { landedOnWall = true; break; }
+    if (sim.p.grounded && sim.p.c < 3 && i > 10) break;
+  }
+  assert(landedOnWall, 'ended on the wall, c=' + sim.p.c + ' grounded=' + sim.p.grounded);
+});
+
 test('steep corner jump with steering released: world never flips back and forth', () => {
   let worstFlips = 0;
   for (const startD of [0.9, 1.1, 1.3, 1.45]) for (const releaseAfter of [2, 6, 12, 20, 30]) {
@@ -239,6 +268,19 @@ test('steep corner jump with steering released: world never flips back and forth
   assert(worstFlips <= 1, 'max turns in one jump ' + worstFlips);
   return 'max world turns per jump: ' + worstFlips;
 });
+
+// ---------------------------------------------------------------- recorded bot paths
+const pathDir = path.join(ROOT, 'levels', 'paths');
+for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
+  const j = JSON.parse(fs.readFileSync(path.join(pathDir, f), 'utf8'));
+  test(`bot path replays to the finish: ${j.level} (${j.char})`, () => {
+    const lv = S.parseLevel(readLevel(`levels/${j.level}.txt`), j.level);
+    const sim = replay(S, lv, j.char, decode(j.actions));
+    assert(sim.finished, 'did not finish');
+    assert(sim.falls === 0, 'falls ' + sim.falls);
+    return `finished in ${sim.finishTime.toFixed(1)} s, golds ${sim.golds}`;
+  });
+}
 
 // ----------------------------------------------------------------
 console.log(results.join('\n'));

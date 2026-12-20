@@ -94,6 +94,7 @@ function polyFinish(P) {
 
 // Fill P with the polygon of a shape mix and rotation.
 function polyFromShapes(P, A, B, mix, rot) {
+  if (P.C && P.shapeA === A && P.shapeB === B && P.mix === mix && P.rot === rot) return P; // unchanged
   const sa = SHAPE_LIST[A], sb = SHAPE_LIST[B];
   const C = sa.cols;
   P.C = C; P.shapeA = A; P.shapeB = B; P.mix = mix; P.rot = rot;
@@ -125,7 +126,7 @@ function polyAt(P, level, z, t) {
   const m0 = level.rowMix0[row], m1 = level.rowMix1[row];
   const di = level.rowDrum[row];
   const rot = di >= 0 ? drumAngle(level.drums[di], t) : 0;
-  return polyFromShapes(P, level.rowShapeA[row], level.rowShapeB[row], m0 + (m1 - m0) * f, rot);
+  return polyFromShapes(P, level.rowShapeA[row], level.rowShapeB[row], m0 === m1 ? m0 : m0 + (m1 - m0) * f, rot);
 }
 
 // Which "frame" a row belongs to: rows in the same frame share a continuous surface,

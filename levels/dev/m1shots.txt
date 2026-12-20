@@ -1,0 +1,12 @@
+// Fixed layout for milestone 1 evidence screenshots.
+title  M1 Shots
+speed  10.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+run open x30
+... ### ### ###  x3
+run open x40

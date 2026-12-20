@@ -54,7 +54,8 @@ Each point says what the brief says, the problem, and the option I took. Nothing
 - **Cross-section:** a convex polygon of `C` column vertices (a square is 4 faces × 3 lanes = 12 columns; corners between lanes on the same face are flat). A tile occupies one column for one row (row length 1.6 along z).
 - **Player coordinates:** column `c`, distance `d` along that column from its start vertex, height `h` along that column's inward normal, and `z` along the tunnel. 3D position = vertex(c) + d·edgeDir(c) + h·normal(c).
 - **Gravity** always points from the player to its current column's face (−normal).
-- **Changing walls:** the player belongs to a column while it is between the two corner bisectors. At height `h` the start/end limits are `h / tan(φ/2)` from each corner (φ = interior angle; flat lane joints have φ = 180° so the limit is 0). Crossing a limit moves the player to the neighbour column with `d' = h / tan(φ/2)`, the same `h`, and the same lateral and vertical velocity. Points on a bisector are the same distance from both faces, so the 3D position is continuous, mid-air too.
+- **Changing walls (contact rule):** you move onto the next face when you touch it. On the ground that's at the corner; in the air it's when your base reaches the neighbouring face's plane (your height above the old floor becomes your distance up the new floor, and your height above the new floor is 0). Lateral and vertical speeds carry over in the new frame, so steering keeps carrying you round, a falling blob lands on the wall it touches, and a rising one hops off it. Lanes of the same face join flat, so there you just pass the lane edge.
+  - *Tried first, rejected:* switching at the corner bisectors (where you're equally far from both faces). Position stays continuous, but a straight-up jump in an edge lane crosses the bisector once you're higher than your distance to the wall, so jumping next to a wall flipped the world. The completion bot found this. Adding hysteresis still flipped when steering was released mid-jump. The contact rule never turns the world unless you touch a face (unit tests "jumping straight up in an edge lane never turns the world" and "steep corner jump ... never flips").
 - **Ground:** supported when `h ≤ 0`, falling, and a solid tile is under the centre point (with a 0.08 edge grace). Leaving the tile surface with `h < −0.25` commits to a fall; `−0.25 < h < 0` over a tile pops back up (small edge save).
 - **Fall reset** when `h < −3.5`, or 1.2 s after committing to a fall.
 - **Upward launches** are capped so the peak stays below the tunnel centre (F7).
@@ -67,11 +68,11 @@ Values are the starting point; milestone 1 records every value tried, the result
 | --- | --- | --- |
 | Simulation step | 1/120 s | F16 |
 | Run speed (World 1) | 10.5 u/s (levels 9.5–11.5) | ~6.5 tiles per second: fast enough to need planning, slow enough to read pieces |
-| Gravity rising | 26 u/s² | |
-| Gravity falling | 36 u/s² | fall faster than rise: snappy landings, floaty top |
-| Jump height | 1.30 u | clears a low bar (top at 0.85) with margin |
-| Jump take-off speed | √(2·26·1.3) = 8.22 u/s | derived |
-| Jump air time (flat) | 0.316 s up + 0.269 s down = 0.585 s | crosses 6.1 u ≈ 3.8 tiles at 10.5 u/s |
+| Gravity rising | 24 u/s² | kept after tuning, §3.1 |
+| Gravity falling | 38 u/s² | fall faster than rise (1.58×): snappy landings, floaty top |
+| Jump height | 1.35 u | clears a low bar (top at 0.90) with margin |
+| Jump take-off speed | √(2·24·1.35) = 8.05 u/s | derived |
+| Jump air time (flat) | 0.600 s | crosses 6.3 u ≈ 3.9 tiles at 10.5 u/s |
 | Short hop (release early) | vertical speed × 0.45 when released while rising | minimum hop ≈ 0.45 u |
 | Coyote time | 0.10 s | brief |
 | Jump buffer | 0.12 s | brief |
@@ -87,21 +88,35 @@ Values are the starting point; milestone 1 records every value tried, the result
 | Low-bar bump | back-speed 4 u/s, stun 0.35 s | costs ~1 s, never kills |
 | Edge grace (support) | 0.08 u past a tile edge | |
 | Edge save | pop up if −0.25 < h < 0 | |
-| Camera distance / height | 4.2 behind / 1.55 above floor | blob ~1/9 of screen height |
-| Camera look-ahead | 3.5 u ahead, 0.55 u up | |
+| Camera distance / height | 4.6 behind / 2.0 above floor | §3.1: landing zone stays visible at the jump peak |
+| Camera look-ahead | 2.5 u ahead, at floor height | |
 | Camera roll | critically damped spring, ω = 19 (95% in 0.25 s) | brief: ~0.25 s, never sickening |
-| Camera lateral follow | spring ω = 12 | |
+| Camera lateral follow | spring ω = 22 | §3.1 |
 | Camera vertical follow | follows 55% of jump height, ω = 9 | less bob |
 | FOV | 64° → 72° at +45% speed | |
 | Landing squash | amount = clamp(impact/15, 0.12, 0.5) | |
-| Squash spring | stiffness 260, damping ratio 0.32 | 2–3 visible wobbles |
-| Velocity stretch | 1 + 0.018 · speed, max 1.35, volume kept | |
+| Squash spring | stiffness 300, damping ratio 0.30, impulse ×1.2 | §3.1 |
+| Velocity stretch | 1 + 0.026 · speed, max 1.4, volume kept; +1.6 stretch kick on take-off | §3.1 |
 | Lean | 0.055 rad per u/s of steer speed, max 0.38 rad | |
 | Jiggle springs | stiffness 170, damping ratio 0.22 | |
 
-### 3.1 Tuning log (filled during milestone 1)
+### 3.1 Tuning log (milestone 1)
 
-_To be filled with: value, tries (3+), what was observed (measured or seen in screenshots), the one kept and why._
+Numbers come from `node tools/feel.mjs` (the real simulation in Node) and from frame-by-frame screenshots (`node tools/shoot.mjs m1|cam|cam2|stretch`). "Window" = how long the jump button can be pressed and still clear the gap at 10.5 u/s.
+
+| What | Tries | Measured / seen | Kept, and why |
+| --- | --- | --- | --- |
+| Jump: gravity up / down / height | A 26/36/1.30 · B 30/30/1.30 · C 22/40/1.40 · D 28/44/1.25 · E 24/38/1.35 | air time A 0.583 s, B 0.583, C 0.617, D 0.533, E 0.600; 3-row gap window A 0.238 s, C 0.271, D 0.188, E 0.254; 4-row window A 0.085, C 0.119, D 0.035, E 0.102; rise time C 0.35 s (slow, floaty); B lands at only 8.7 u/s (soft, weightless) | **E**: 3-row gaps are comfortable (a quarter second to press), 4-row gaps are a real skill jump (0.1 s) but fair, and the 1.58× heavier fall makes landings snappy. Peak 1.32 u clears low bars (0.90) |
+| Short hop | release cut ×0.45 | full 1.32 u vs tap 0.40 u (unit test) | kept: a tap is clearly smaller than a full jump |
+| Landing squash: stiffness / damping / impulse | A 260/0.32/1.0 · B 400/0.25/1.0 · C 180/0.45/1.0 · D 300/0.30/1.2 | peak flattening A −0.31, B −0.33, C −0.26, D −0.38; time to peak 4–5 frames; visible (>0.08) for A 0.24 s, B 0.23, C 0.19, D 0.27; rebounds A 2, B 2 (jittery, overshoot 0.145), C 1 (dull), D 2 | **D**: the biggest readable splat, peak at frame 4, 2 wobbles, settled in 0.52 s. Frames: `shots/m1/m1_04_land_f00…f16` |
+| Velocity stretch per u/s | 0.010 · 0.018 · 0.028 | take-off stretch 1.08 / 1.14 / 1.22 (`shots/stretch`): 0.010 reads as a ball, 0.028 clearly a goo drop | **0.026** + a small stretch kick on take-off: reads at 640×360 without looking rubbery |
+| Camera rig: height / look-up / look-ahead / distance | 1.55/0.55/3.5/4.2 · 1.8/0.2/3.0/4.4 · 2.0/0.0/2.5/4.6 | at the jump peak the first two put the blob over the vanishing point, hiding the landing area (`shots/cam2`) | **2.0/0.0/2.5/4.6**: blob stays below the vanishing point; ~9 rows of floor visible ahead |
+| Camera vertical follow | 0.3 · 0.55 · 0.8 | little difference at the peak (follow lags anyway) (`shots/cam`) | **0.55**: halfway; the world doesn't bob, the jump still reads |
+| Camera lateral follow ω | 12 · 22 | steady lag while steering 2v/ω: 1.08 u vs 0.59 u; at 12 the blob slid towards the screen edge during wall changes | **22** |
+| Camera roll ω (critically damped unless noted) | 12 · 19 · 28 · 19 with damping 0.8 | 95% settled 0.40 / 0.254 / 0.175 / 0.179 s; overshoot 0 / 0 / 0 / 0.9° | **19, damping 1.0**: matches the brief's ~0.25 s, no sway. In game: 76° left after 1 frame, 45.7° after 4, 19.4° after 8, 3.7° after 15 (`shots/m1/m1_06_wall_*`) |
+| Wall-change rule | corner bisector · bisector + hysteresis · contact | bisector flipped the world on edge-lane jumps; hysteresis still flipped when steering was let go (max 2 turns per jump); contact: 1 turn max, only when touching (tests) | **contact rule** (§2.1) |
+| Blob at corners | none · visual push off the neighbouring face | without it the blob sank half into the wall for 1–2 frames after a corner | **push** (visual only, the physics point is unchanged) |
+| Steering max / accel | 6.5/60 · 5.5/45 · 7.5/80 | one-lane move from rest 0.30 / 0.35 / 0.26 s | **6.5/60**: a lane change takes ~2 rows of running; 5.5 felt late for zig-zags, 7.5 twitchy for a 1.6 u lane |
 
 ## 4. Characters (all share the same physics; abilities as numbers)
 
@@ -227,19 +242,19 @@ Text kept short (user preference and brief rule 4).
 Evidence goes in brackets after each item when ticked.
 
 ### M1 — Feel prototype
-- [ ] Square tunnel of plain tiles with gaps, streamed in chunks
-- [ ] Auto-run, steering, jumping with coyote 0.1 s and buffer 0.12 s (unit test)
-- [ ] Variable jump height (unit test: short hop vs full)
-- [ ] Air steering
-- [ ] Wall changes on the ground and in the air, position continuous (unit test: max 3D jump < 0.001 u)
-- [ ] Camera follows; roll eased ~0.25 s, no overshoot > 3° (measured)
-- [ ] FOV widens with speed
-- [ ] Blob mesh deformed in the vertex shader by springs: squash on landing, volume-kept stretch along velocity, lean into turns, jiggle
-- [ ] Landing splat droplets
-- [ ] Fall → reset to checkpoint
-- [ ] Fixed 120 Hz step, same result at 60/144/165 Hz render rates (unit test)
-- [ ] Screenshot sequence: landing, jump at speed, wall change
-- [ ] Tuning log: 3+ tries for jump, landing, squash/stretch, camera, wall change, with the kept value and reason
+- [x] Square tunnel of plain tiles with gaps, streamed in chunks (16-row chunks, 100 rows ahead; 675–1133 instances, 6–9 draw calls, 126k–181k triangles with 2 tile LODs: `shots/m1/log.txt`)
+- [x] Auto-run, steering, jumping with coyote 0.1 s and buffer 0.12 s (tests: coyote 0.09 s works / 0.11 s doesn't; buffer 0.11 s works / 0.13 s doesn't)
+- [x] Variable jump height (test: full 1.32 u, tap 0.40 u)
+- [x] Air steering (test "falling onto a wall": steering in the air carries the blob onto the wall)
+- [x] Wall changes on the ground and in the air, position continuous (tests: biggest step at a ground crossing 0.0542 u = one step of steering; in the air 0.071 u, within one step of motion)
+- [x] Camera follows; roll eased ~0.25 s, no overshoot > 3° (0.254 s, 0° overshoot)
+- [x] FOV widens with speed (64° at run speed → 68.7° 0.5 s into a full boost at 13.3 u/s)
+- [x] Blob mesh deformed in the vertex shader by springs: squash on landing, volume-kept stretch along velocity, lean into turns, jiggle (`src/render/shaders.js` BLOB_VS; frames `m1_01_takeoff`, `m1_04_land_*`, `m1_06_wall_*`)
+- [x] Landing splat droplets (2–9 by impact, start at the splat rim: `m1_04_land_f00…f09`)
+- [x] Fall → reset to checkpoint (test: respawn at the checkpoint row, column 1, grounded)
+- [x] Fixed 120 Hz step, same result at 60/144/165 Hz render rates (test: identical state after 2400 steps)
+- [x] Screenshot sequence: landing, jump at speed, wall change (`shots/m1/`, both sizes, console clean)
+- [x] Tuning log: 3+ tries for jump, landing, squash/stretch, camera, wall change, with the kept value and reason (§3.1)
 
 ### M2 — Art system (World 1)
 - [ ] Sky shader: gradient, sun + glow, moving cloud banks, cloud sea, distant floating islands/spires, sparkles

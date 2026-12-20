@@ -5,8 +5,8 @@ const STEP = 1 / 120;
 
 // Movement tuning. Mutable at runtime by the dev tuning panel; see PLAN.md section 3 for the log.
 const TUNE = {
-  gravUp: 26, gravDown: 36,
-  jumpH: 1.3, shortHopCut: 0.45,
+  gravUp: 24, gravDown: 38,
+  jumpH: 1.35, shortHopCut: 0.45,
   coyote: 0.10, buffer: 0.12,
   steerMax: 6.5, steerAccel: 60, steerDecel: 75, airAccel: 38, iceAccel: 7,
   fwdAccel: 30, fwdDecel: 40,
@@ -14,12 +14,13 @@ const TUNE = {
   conveyor: 4.0, moverSpeed: 1.25,
   padH: 2.0, capMargin: 0.35,
   bumpBack: 4, bumpStun: 0.35,
-  crossHyst: 0.9, edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
+  edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
   fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
   crumbleDelay: 0.35, beat: 1.0, beatWarn: 0.25,
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
-  squashK: 260, squashZ: 0.32, squashImpulse: 1.0, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
+  squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
+  stretchPer: 0.026, stretchMax: 1.4, jumpKick: 1.6,
   jigK: 170, jigZ: 0.22, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
 };
 
@@ -74,9 +75,9 @@ function newPlayerState() {
     airJumps: 0, puffTime: 0, puffing: false, grabUsed: false, grabT: 0, grabFrom: 0,
     sliding: false, cling: 0, clingT: 0, clingZip: 0, clingBase: 0,
     stun: 0, boost: 0, slowF: 1, falling: false, fallT: 0,
-    frame: 0, surface: 0, onMover: -1, hystV: -1,
+    frame: 0, surface: 0, onMover: -1,
     // world-space snapshot (cross-section + z), and floor normal
-    x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, // cx/cy: camera "up" column normal (held while clinging)
+    x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, ox: 0, oy: 0, // cx/cy: camera up (held while clinging); ox/oy visual corner offset
   };
 }
 
@@ -108,6 +109,21 @@ function updateWorldPos(sim) {
   p.x = sim.tmp.x; p.y = sim.tmp.y;
   p.nx = P.nx[p.c]; p.ny = P.ny[p.c];
   if (!p.cling) { p.cx = p.nx; p.cy = p.ny; }
+  // visual only: push (ox, oy) that keeps the body centre at least one radius from the neighbouring
+  // faces, so the blob rolls round corners instead of sinking into a wall (no allocation: hot path)
+  const r = TUNE.radius, C = P.C;
+  const bx0 = p.x + p.nx * r, by0 = p.y + p.ny * r;
+  let bx = bx0, by = by0;
+  if (!p.cling && p.h > -r) {
+    for (let side = 0; side < 2; side++) {
+      const nc = side === 0 ? (p.c + 1) % C : (p.c + C - 1) % C;
+      const vi = side === 0 ? nc : p.c;
+      if (P.k[vi] === 0) continue;
+      const dist = (bx - P.vx[nc]) * P.nx[nc] + (by - P.vy[nc]) * P.ny[nc];
+      if (dist < r && dist > -r) { bx += P.nx[nc] * (r - dist); by += P.ny[nc] * (r - dist); }
+    }
+  }
+  p.ox = bx - bx0; p.oy = by - by0;
 }
 
 // --- dynamic tile state -------------------------------------------------------------
@@ -263,6 +279,7 @@ function simStep(sim, input) {
         p.grounded = false; p.coyote = 0; p.buffer = 0; p.jumpRising = true;
         p.airJumps = ch.airJump ? 1 : 0; p.grabUsed = false;
         p.puffTime = ch.puff ? ch.puff.time : 0;
+        sim.anim.squash.v += TUNE.jumpKick; // a little stretch kick on take-off: it wobbles in the air
         emit(sim, EV.JUMP, p.vh);
       }
     } else if (ch.airJump && p.airJumps > 0 && !p.falling) {
@@ -322,34 +339,33 @@ function simStep(sim, input) {
     polyAt(P, lv, p.z, sim.t);
   }
 
-  // wall changes (corner bisector rule). In the air, crossing back over the corner you just came
-  // across needs an extra margin, so a steep jump next to a corner can't flip the world back and forth.
-  if (!p.cling && p.h >= 0 && p.h < P.apothem * 0.97) {
+  // wall changes (contact rule, PLAN 2.1): you move onto the next face when you touch it.
+  // Lanes of the same face join flat, so there you simply pass the lane edge.
+  if (!p.cling && p.h < P.apothem * 0.97) {
     const C = P.C;
-    if (p.grounded) p.hystV = -1;
     let guard = 0;
     while (guard++ < 4) {
-      const c1 = (p.c + 1) % C;
-      const mHi = p.hystV === c1 ? TUNE.crossHyst * p.h * P.k[c1] : 0;
-      const hiLim = P.L[p.c] - p.h * P.k[c1] + mHi;
-      if (p.d > hiLim) {
-        const over = p.d - hiLim;
-        const turned = P.k[c1] > 0;
-        if (turned && !p.grounded) reframe(P, p, c1);       // exact: same 3D point in the new column
-        else { p.c = c1; p.d = p.h * P.k[c1] - mHi + over; } // along the surface
-        if (turned) { emit(sim, EV.CROSS, 1); p.hystV = p.grounded ? -1 : c1; }
+      const c = p.c, c1 = (c + 1) % C, cp = (c + C - 1) % C;
+      const x = P.vx[c] + p.d * P.ex[c] + p.h * P.nx[c], y = P.vy[c] + p.d * P.ey[c] + p.h * P.ny[c];
+      if (P.k[c1] === 0) {
+        if (p.d > P.L[c]) { p.d -= P.L[c]; p.c = c1; continue; }
+      } else if (p.d > P.L[c] * 0.5 && (x - P.vx[c1]) * P.nx[c1] + (y - P.vy[c1]) * P.ny[c1] < 0) {
+        if (p.h < 0) { if (p.d > P.L[c]) p.d = P.L[c]; break; } // below the surface: no wall to touch
+        reframe(P, p, c1); if (p.h < 0) p.h = 0;
+        emit(sim, EV.CROSS, 1);
         continue;
       }
-      const mLo = p.hystV === p.c ? TUNE.crossHyst * p.h * P.k[p.c] : 0;
-      const loLim = p.h * P.k[p.c] - mLo;
-      if (p.d < loLim) {
-        const over = loLim - p.d;
-        const turned = P.k[p.c] > 0;
-        const v = p.c, cp = (p.c + C - 1) % C;
-        if (turned && !p.grounded) reframe(P, p, cp);
-        else { p.d = P.L[cp] - p.h * P.k[v] + mLo - over; p.c = cp; }
-        if (turned) { emit(sim, EV.CROSS, -1); p.hystV = p.grounded ? -1 : v; }
-        continue;
+      if (P.k[c] === 0) {
+        if (p.d < 0) { p.c = cp; p.d += P.L[cp]; continue; }
+      } else if (p.d < P.L[c] * 0.5) {
+        // distance to the previous face's line
+        const vx0 = P.vx[cp], vy0 = P.vy[cp];
+        if ((x - vx0) * P.nx[cp] + (y - vy0) * P.ny[cp] < 0) {
+          if (p.h < 0) { if (p.d < 0) p.d = 0; break; }
+          reframe(P, p, cp); if (p.h < 0) p.h = 0;
+          emit(sim, EV.CROSS, -1);
+          continue;
+        }
       }
       break;
     }
@@ -531,14 +547,17 @@ function endCling(sim) {
 
 // --- items and obstacles -------------------------------------------------------------
 
-const _ip = { x: 0, y: 0 };
+const _ip = { x: 0, y: 0, z: 0 };
+// Items sit on their tile centre at their height. Positions in static rows are cached on the item.
 function itemWorld(sim, it, out) {
-  // items sit on their tile centre (static rows) at their height
-  const P = sim.P2, lv = sim.level;
+  const lv = sim.level;
   const z = (it.row + 0.5) * ROW_LEN;
+  if (it.wx !== undefined && lv.rowDrum[it.row] < 0) { out.x = it.wx; out.y = it.wy; out.z = z; return out; }
+  const P = sim.P2;
   polyAt(P, lv, z, sim.t);
-  polyPoint(P, it.col, P.L[it.col] / 2, it.h + (it.kind === ITEM.BAR || it.kind === ITEM.GATE ? 0 : 0), out);
+  polyPoint(P, it.col, P.L[it.col] / 2, it.h, out);
   out.z = z;
+  if (lv.rowDrum[it.row] < 0) { it.wx = out.x; it.wy = out.y; }
   return out;
 }
 
@@ -616,19 +635,28 @@ function animStep(sim, dt, accL, accZ) {
 
 // --- bot/test helpers ------------------------------------------------------------------
 
+let PKEYS = null;
 function simSave(sim) {
+  const p = sim.p;
+  if (!PKEYS) PKEYS = Object.keys(newPlayerState()).concat(['_oc', '_od', '_clingTop']);
+  const pv = new Array(PKEYS.length);
+  for (let i = 0; i < PKEYS.length; i++) pv[i] = p[PKEYS[i]];
   return {
-    t: sim.t, steps: sim.steps, p: Object.assign({}, sim.p), checkpoint: sim.checkpoint, falls: sim.falls,
+    t: sim.t, steps: sim.steps, pv, checkpoint: sim.checkpoint, falls: sim.falls,
     drops: sim.drops, golds: sim.golds, rings: sim.rings, finished: sim.finished, finishTime: sim.finishTime,
-    collected: sim.collected.slice(), crumbles: sim.crumbles.map((c) => Object.assign({}, c)),
+    collected: sim.collected.length ? sim.collected.slice() : null,
+    crumbles: sim.crumbles.length ? sim.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : null,
     respawnTimer: sim.respawnTimer,
   };
 }
 
 function simLoad(sim, s) {
-  sim.t = s.t; sim.steps = s.steps; Object.assign(sim.p, s.p); sim.checkpoint = s.checkpoint; sim.falls = s.falls;
+  const p = sim.p;
+  for (let i = 0; i < PKEYS.length; i++) p[PKEYS[i]] = s.pv[i];
+  sim.t = s.t; sim.steps = s.steps; sim.checkpoint = s.checkpoint; sim.falls = s.falls;
   sim.drops = s.drops; sim.golds = s.golds; sim.rings = s.rings; sim.finished = s.finished; sim.finishTime = s.finishTime;
-  sim.collected.set(s.collected); sim.crumbles = s.crumbles.map((c) => Object.assign({}, c));
+  if (s.collected) sim.collected.set(s.collected);
+  sim.crumbles = s.crumbles ? s.crumbles.map((c) => ({ row: c.row, col: c.col, t0: c.t0 })) : [];
   sim.respawnTimer = s.respawnTimer;
   polyAt(sim.P, sim.level, sim.p.z, sim.t);
 }

@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Goo Run</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a33; touch-action: none; user-select: none; -webkit-user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+const LEVEL_TEXT = {"dev/feel":"// Feel playground for milestone 1: plain tiles and gaps only, about two minutes long.\n// Faces: floor  right-wall  ceiling  left-wall (3 lanes each).\ntitle  Feel Playground\nspeed  10.5\nshape  square\nstart  col=1\n\npattern open\n### ### ### ###\n\npattern gap2\n... ... ... ...  x2\n\npattern floorgap3\n### ### ### ###\n... ### ### ###  x3\n### ### ### ###\n\npattern floorhole8\n### ### ### ###\n... ### ### ###  x8\n\npattern wallonly\n... ### ... ###  x6\n\npattern rightturn\n### ### ### ###\n..# ### ### #..  x2\n... ### ### ...  x6\n... ### ### ...  x2\n\npattern ceilingrun\n... ... ### ...  x10\n\npattern stairsR\n##. ... ... ...  x2\n.## ... ... ...  x2\n..# #.. ... ...  x2\n... ##. ... ...  x2\n... .## ... ...  x2\n... ..# #.. ...  x2\n... ... ##. ...  x2\n\npattern zig\n#.. ... ... ...  x3\n... ... ... ...  x2\n..# ... ... ...  x3\n... ... ... ...  x2\n.#. ... ... ...  x3\n\npattern bridge\n.#. ... ... ...  x8\n\nrun open x12\nrun floorgap3\nrun open x6\nrun floorgap3 x2\nrun open x6\nrun gap2\nrun open x8\nrun floorhole8\nrun open x4\nrun floorhole8 rot1\nrun open x8\n!check col=1\nrun open x4\nrun rightturn\nrun open x4\nrun rightturn mirror\nrun open x6\nrun wallonly\nrun open x4\nrun ceilingrun\nrun open x6\nrun stairsR\nrun open x6\n!check col=1\nrun open x2\nrun zig x2\nrun open x6\nrun bridge\nrun gap2\nrun bridge\nrun open x6\nrun floorgap3 x3\nrun floorhole8 rot2\nrun open x6\nrun wallonly rot1\nrun open x6\n!check col=1\nrun open x4\nrun stairsR mirror\nrun open x6\nrun gap2\nrun open x2\nrun gap2\nrun open x8\nrun zig x3\nrun open x6\nrun ceilingrun rot2\nrun open x6\nrun floorhole8 rot3\nrun open x6\nrun bridge\nrun gap2\nrun bridge x2\nrun open x10\n!check col=1\nrun open x2\nrun rightturn\nrun wallonly\nrun open x4\nrun floorgap3 x4\nrun open x6\nrun stairsR\nrun stairsR rot3\nrun open x8\nrun zig x2\nrun gap2\nrun open x8\n!finish\nrun open x10\n"};
+// ---- src/core/math.js
+// Small allocation-free math helpers. Matrices are column-major Float32Array(16), as WebGL expects.
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+// Wrap an angle to (-PI, PI].
+const wrapAngle = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+
+// Deterministic hash-based random in [0,1) from an integer seed.
+function hash01(n) {
+  n = (n | 0) * 374761393 + 668265263;
+  n = (n ^ (n >>> 13)) * 1274126177;
+  n = n ^ (n >>> 16);
+  return (n >>> 0) / 4294967296;
+}
+
+// Small seeded PRNG (mulberry32) for anything that must repeat run to run.
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// A critically/under-damped spring stepped with semi-implicit Euler.
+// k = stiffness, z = damping ratio. Mutates and returns the state object {x, v}.
+function springStep(s, target, k, z, dt) {
+  const c = 2 * Math.sqrt(k) * z;
+  s.v += (k * (target - s.x) - c * s.v) * dt;
+  s.x += s.v * dt;
+  return s;
+}
+
+const M4 = {
+  create() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
+  identity(o) { o.fill(0); o[0] = o[5] = o[10] = o[15] = 1; return o; },
+  perspective(o, fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    o.fill(0);
+    o[0] = f / aspect; o[5] = f; o[10] = (far + near) * nf; o[11] = -1; o[14] = 2 * far * near * nf;
+    return o;
+  },
+  // View matrix from eye, target and up (all plain numbers to avoid allocation).
+  lookAt(o, ex, ey, ez, tx, ty, tz, ux, uy, uz) {
+    let zx = ex - tx, zy = ey - ty, zz = ez - tz;
+    let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+    l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0;
+    o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0;
+    o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
+    o[12] = -(xx * ex + xy * ey + xz * ez);
+    o[13] = -(yx * ex + yy * ey + yz * ez);
+    o[14] = -(zx * ex + zy * ey + zz * ez);
+    o[15] = 1;
+    return o;
+  },
+  mul(o, a, b) {
+    for (let i = 0; i < 4; i++) {
+      const b0 = b[i * 4], b1 = b[i * 4 + 1], b2 = b[i * 4 + 2], b3 = b[i * 4 + 3];
+      o[i * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+      o[i * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+      o[i * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+      o[i * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+    }
+    return o;
+  },
+  invert(o, m) {
+    const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7];
+    const a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10;
+    const b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+    const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30;
+    const b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (!det) return o;
+    det = 1 / det;
+    o[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det; o[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+    o[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det; o[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+    o[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det; o[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+    o[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det; o[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+    o[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det; o[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+    o[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det; o[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+    o[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det; o[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+    o[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det; o[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    return o;
+  },
+};
+
+// ---- src/sim/tunnel.js
+// Tunnel geometry: cross-section shapes, the per-z polygon, tile types.
+// World axes: the tunnel runs along +z. The cross-section is in x/y; face 0 is the floor (y < 0).
+// Columns run "to the right" as seen standing on the floor looking along +z, which is -x,
+// then up the right wall, across the ceiling and down the left wall.
+
+const ROW_LEN = 1.6;            // tile length along z
+const MAX_COLS = 16;
+
+const TILE = {
+  GAP: 0, PLAIN: 1, PAD: 2, SPEED: 3, SLOW: 4, ICE: 5, CONV_L: 6, CONV_R: 7,
+  CRUMBLE: 8, BEAT_A: 9, BEAT_B: 10, TRACK: 11,
+};
+// Which tile types hold you up (TRACK is the rail a moving tile slides on; the rail itself is empty).
+const TILE_SOLID = new Uint8Array([0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]);
+
+// faces x lanes = columns. Shapes that may bend into each other share a column count and perimeter.
+const SHAPES = {
+  square:  { id: 0, faces: 4,  lanes: 3, tileW: 1.6 },   // 12 cols, perimeter 19.2
+  hex:     { id: 1, faces: 6,  lanes: 2, tileW: 1.6 },   // 12 cols, perimeter 19.2
+  round12: { id: 2, faces: 12, lanes: 1, tileW: 1.6 },   // 12 cols, perimeter 19.2
+  oct:     { id: 3, faces: 8,  lanes: 2, tileW: 1.3 },   // 16 cols, perimeter 20.8
+  round16: { id: 4, faces: 16, lanes: 1, tileW: 1.3 },   // 16 cols, perimeter 20.8
+  pent:    { id: 5, faces: 5,  lanes: 2, tileW: 1.75 },  // 10 cols, perimeter 17.5
+};
+const SHAPE_LIST = [];
+for (const name in SHAPES) {
+  const s = SHAPES[name];
+  s.name = name;
+  s.cols = s.faces * s.lanes;
+  s.halfFace = s.lanes * s.tileW / 2;
+  s.apothem = s.halfFace / Math.tan(Math.PI / s.faces);
+  s.round = s.faces >= 12;
+  s.opposite = s.faces % 2 === 0; // has a face straight across (needed for the Snail's ceiling cling)
+  // Column boundary vertices.
+  const vx = new Float64Array(s.cols), vy = new Float64Array(s.cols);
+  const R = s.apothem / Math.cos(Math.PI / s.faces);
+  for (let f = 0; f < s.faces; f++) {
+    // Face centre angle in a (p = screen-right, q = up) frame; floor at -90 deg; counter-clockwise.
+    const th = -Math.PI / 2 + f * (2 * Math.PI / s.faces);
+    const a0 = th - Math.PI / s.faces, a1 = th + Math.PI / s.faces;
+    const p0 = R * Math.cos(a0), q0 = R * Math.sin(a0), p1 = R * Math.cos(a1), q1 = R * Math.sin(a1);
+    for (let j = 0; j < s.lanes; j++) {
+      const t = j / s.lanes, c = f * s.lanes + j;
+      vx[c] = -(p0 + (p1 - p0) * t); // world x = -p
+      vy[c] = q0 + (q1 - q0) * t;
+    }
+  }
+  s.vx = vx; s.vy = vy;
+  SHAPE_LIST[s.id] = s;
+}
+
+// A reusable polygon: column vertices plus per-column edge direction, inward normal, length,
+// and per-vertex corner factor k = tan(turn/2), where turn is the bend between the two columns.
+// A point at height h above column c stays on c while  d >= h*k[c]  and  d <= L[c] - h*k[c+1].
+function makePoly() {
+  return {
+    C: 0, rot: 0,
+    vx: new Float64Array(MAX_COLS), vy: new Float64Array(MAX_COLS),
+    ex: new Float64Array(MAX_COLS), ey: new Float64Array(MAX_COLS),
+    nx: new Float64Array(MAX_COLS), ny: new Float64Array(MAX_COLS),
+    L: new Float64Array(MAX_COLS), k: new Float64Array(MAX_COLS),
+    apothem: 0, shapeA: 0, shapeB: 0, mix: 0,
+  };
+}
+
+function polyFinish(P) {
+  const C = P.C;
+  for (let c = 0; c < C; c++) {
+    const c1 = (c + 1) % C;
+    let ex = P.vx[c1] - P.vx[c], ey = P.vy[c1] - P.vy[c];
+    const L = Math.hypot(ex, ey);
+    ex /= L; ey /= L;
+    P.ex[c] = ex; P.ey[c] = ey; P.L[c] = L;
+    P.nx[c] = ey; P.ny[c] = -ex;   // inward normal
+  }
+  for (let c = 0; c < C; c++) {
+    const cp = (c + C - 1) % C;
+    // turn angle between column cp and c
+    const cr = P.ex[cp] * P.ey[c] - P.ey[cp] * P.ex[c];
+    const dt = P.ex[cp] * P.ex[c] + P.ey[cp] * P.ey[c];
+    const turn = Math.atan2(Math.abs(cr), dt);
+    P.k[c] = turn < 1e-6 ? 0 : Math.tan(turn / 2);
+  }
+  // apothem-ish: distance from the axis to column 0's line (used for launch caps)
+  let a = Infinity;
+  for (let c = 0; c < C; c++) {
+    const d = -(P.vx[c] * P.nx[c] + P.vy[c] * P.ny[c]);
+    if (d < a) a = d;
+  }
+  P.apothem = a;
+  return P;
+}
+
+// Fill P with the polygon of a shape mix and rotation.
+function polyFromShapes(P, A, B, mix, rot) {
+  const sa = SHAPE_LIST[A], sb = SHAPE_LIST[B];
+  const C = sa.cols;
+  P.C = C; P.shapeA = A; P.shapeB = B; P.mix = mix; P.rot = rot;
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  for (let c = 0; c < C; c++) {
+    let x = sa.vx[c], y = sa.vy[c];
+    if (mix > 0) { x += (sb.vx[c] - x) * mix; y += (sb.vy[c] - y) * mix; }
+    P.vx[c] = x * cr - y * sr;
+    P.vy[c] = x * sr + y * cr;
+  }
+  return polyFinish(P);
+}
+
+// Rotation of a drum at time t: turns `step` faces every `beat` seconds, each turn eased over `turn` s.
+function drumAngle(drum, t) {
+  const s = SHAPE_LIST[drum.shape];
+  const faceAng = (2 * Math.PI / s.faces) * drum.step * drum.dir;
+  const n = Math.floor(t / drum.beat);
+  const p = (t - n * drum.beat) / drum.turn;
+  return (n + easeInOut(p)) * faceAng + drum.phase;
+}
+
+// Polygon at distance z and time t for a level.
+function polyAt(P, level, z, t) {
+  let row = Math.floor(z / ROW_LEN);
+  if (row < 0) row = 0;
+  if (row >= level.rows) row = level.rows - 1;
+  const f = clamp(z / ROW_LEN - row, 0, 1);
+  const m0 = level.rowMix0[row], m1 = level.rowMix1[row];
+  const di = level.rowDrum[row];
+  const rot = di >= 0 ? drumAngle(level.drums[di], t) : 0;
+  return polyFromShapes(P, level.rowShapeA[row], level.rowShapeB[row], m0 + (m1 - m0) * f, rot);
+}
+
+// Which "frame" a row belongs to: rows in the same frame share a continuous surface,
+// so player coordinates carry over without conversion. Changes at shape seams and drum ends.
+function rowFrame(level, row) {
+  if (row < 0) row = 0;
+  if (row >= level.rows) row = level.rows - 1;
+  return level.rowFrame[row];
+}
+
+// Convert a world-space cross-section point (x, y) to column coordinates on polygon P.
+// Writes into out {c, d, h}. Picks the column whose bisector region contains the point;
+// for points outside the polygon, picks the nearest face.
+function polyLocate(P, x, y, out) {
+  let best = -1, bestScore = -Infinity;
+  for (let c = 0; c < P.C; c++) {
+    const rx = x - P.vx[c], ry = y - P.vy[c];
+    const d = rx * P.ex[c] + ry * P.ey[c];
+    const h = rx * P.nx[c] + ry * P.ny[c];
+    const c1 = (c + 1) % P.C;
+    const hh = h > 0 ? h : 0;
+    const lo = hh * P.k[c], hi = P.L[c] - hh * P.k[c1];
+    // score: how far inside this column's region the point is (negative = outside)
+    const score = Math.min(d - lo, hi - d, h < 0 ? h * 4 : Infinity);
+    if (score > bestScore) { bestScore = score; best = c; out.c = c; out.d = d; out.h = h; }
+  }
+  return out;
+}
+
+// World position of column coordinates on polygon P (cross-section only).
+function polyPoint(P, c, d, h, out) {
+  out.x = P.vx[c] + d * P.ex[c] + h * P.nx[c];
+  out.y = P.vy[c] + d * P.ey[c] + h * P.ny[c];
+  return out;
+}
+
+// ---- src/sim/level.js
+// Level text format -> level object. See PLAN.md section 6.
+
+const ITEM = { DROP: 1, GOLD: 2, RING: 3, BAR: 4, GATE: 5 };
+const ITEM_NAMES = ['', 'drop', 'gold', 'ring', 'bar', 'gate'];
+
+// char -> [tile, item, itemHeight]
+const CHAR_MAP = {
+  '#': [TILE.PLAIN, 0, 0], '.': [TILE.GAP, 0, 0], '^': [TILE.PAD, 0, 0], '>': [TILE.SPEED, 0, 0],
+  '~': [TILE.SLOW, 0, 0], '*': [TILE.ICE, 0, 0], '[': [TILE.CONV_L, 0, 0], ']': [TILE.CONV_R, 0, 0],
+  '%': [TILE.CRUMBLE, 0, 0], 'A': [TILE.BEAT_A, 0, 0], 'B': [TILE.BEAT_B, 0, 0], 'm': [TILE.TRACK, 0, 0],
+  'o': [TILE.PLAIN, ITEM.DROP, 0.35], ':': [TILE.GAP, ITEM.DROP, 1.0], "'": [TILE.GAP, ITEM.DROP, 1.9],
+  'g': [TILE.PLAIN, ITEM.GOLD, 0.45], 'G': [TILE.GAP, ITEM.GOLD, 1.3],
+  'r': [TILE.PLAIN, ITEM.RING, 1.0], 'b': [TILE.PLAIN, ITEM.BAR, 0], 'L': [TILE.PLAIN, ITEM.GATE, 0],
+};
+
+const HINTS = { left: 1, right: 2, jump: 3, wallL: 4, wallR: 5, hold: 6 };
+
+class LevelError extends Error {
+  constructor(msg, line) { super(line ? `line ${line}: ${msg}` : msg); this.line = line; }
+}
+
+function parseKV(parts, from) {
+  const o = {};
+  for (let i = from; i < parts.length; i++) {
+    const m = /^([a-zA-Z]+)=(.+)$/.exec(parts[i]);
+    if (m) o[m[1]] = isNaN(+m[2]) ? m[2] : +m[2];
+  }
+  return o;
+}
+
+function parseLevel(text, name) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const L = {
+    name: name || 'level', title: '', speed: 10, sky: { time: 0.5, clouds: 0.5, world: 1 },
+    startCol: 1, shape: 'square',
+  };
+  const patterns = Object.create(null);
+  const seq = []; // sequence of {type:'row', chars, line} | {type:'dir', ...}
+  let curPattern = null;
+
+  const rowLineRe = /^[#.\^>~*\[\]%ABmo:'gGrbL ]+?(?:\s+x(\d+))?$/;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = i + 1;
+    let raw = lines[i];
+    const ci = raw.indexOf('//');
+    if (ci >= 0) raw = raw.slice(0, ci);
+    const line = raw.trim();
+    if (!line) { curPattern = null; continue; }
+    const parts = line.split(/\s+/);
+    const key = parts[0];
+    if (!curPattern || key === 'pattern' || key === 'run' || key.startsWith('!')) {
+      if (key === 'title') { L.title = line.slice(5).trim(); continue; }
+      if (key === 'speed') { L.speed = +parts[1]; continue; }
+      if (key === 'shape' && !seq.length) { L.shape = parts[1]; continue; }
+      if (key === 'start') { const kv = parseKV(parts, 1); if (kv.col != null) L.startCol = kv.col; continue; }
+      if (key === 'sky') { Object.assign(L.sky, parseKV(parts, 1)); continue; }
+      if (key === 'pattern') {
+        if (!parts[1]) throw new LevelError('pattern needs a name', ln);
+        curPattern = patterns[parts[1]] = { rows: [], line: ln };
+        continue;
+      }
+      if (key === 'run') {
+        const p = patterns[parts[1]];
+        if (!p) throw new LevelError(`unknown pattern "${parts[1]}"`, ln);
+        let rot = 0, mirror = false, times = 1;
+        for (let j = 2; j < parts.length; j++) {
+          const m = /^rot(-?\d+)$/.exec(parts[j]);
+          if (m) rot = +m[1];
+          else if (parts[j] === 'mirror') mirror = true;
+          else if (/^x\d+$/.test(parts[j])) times = +parts[j].slice(1);
+          else throw new LevelError(`bad run option "${parts[j]}"`, ln);
+        }
+        for (let t = 0; t < times; t++) for (const r of p.rows) seq.push({ type: 'row', chars: r.chars, rot, mirror, line: ln });
+        continue;
+      }
+      if (key.startsWith('!')) {
+        seq.push({ type: 'dir', name: key.slice(1), args: parts.slice(1), kv: parseKV(parts, 1), line: ln });
+        continue;
+      }
+    }
+    // a row line (in a pattern or directly in the sequence)
+    const m = rowLineRe.exec(line);
+    if (!m) throw new LevelError(`can't read "${line}"`, ln);
+    const times = m[1] ? +m[1] : 1;
+    const chars = line.replace(/\s+x\d+$/, '').replace(/\s+/g, '');
+    for (let t = 0; t < times; t++) {
+      const r = { chars, line: ln };
+      if (curPattern) curPattern.rows.push(r);
+      else seq.push({ type: 'row', chars, rot: 0, mirror: false, line: ln });
+    }
+  }
+  return buildLevel(L, seq);
+}
+
+function buildLevel(L, seq) {
+  const shape0 = SHAPES[L.shape];
+  if (!shape0) throw new LevelError(`unknown shape "${L.shape}"`);
+  const rowsT = [];   // per row: Uint8Array tiles
+  const rowShapeA = [], rowShapeB = [], rowMix0 = [], rowMix1 = [], rowDrum = [], rowFrameA = [], rowSpeed = [];
+  const rowHint = [];
+  const items = [], checkpoints = [], drums = [], movers = [], seams = [];
+  let shape = shape0, morph = null, drum = null, frame = 0, speed = L.speed, finishRow = -1;
+  let pendingCheck = null, pendingFinish = false, pendingHint = 0;
+
+  for (const e of seq) {
+    if (e.type === 'dir') {
+      switch (e.name) {
+        case 'check': pendingCheck = { col: e.kv.col != null ? e.kv.col : null, line: e.line }; break;
+        case 'finish': pendingFinish = true; break;
+        case 'speed': speed = +e.args[0]; break;
+        case 'hint':
+          if (!HINTS[e.args[0]]) throw new LevelError(`unknown hint "${e.args[0]}"`, e.line);
+          pendingHint = HINTS[e.args[0]]; break;
+        case 'shape': {
+          const s = SHAPES[e.args[0]];
+          if (!s) throw new LevelError(`unknown shape "${e.args[0]}"`, e.line);
+          if (drum) throw new LevelError('can\'t change shape inside a drum', e.line);
+          seams.push({ row: rowsT.length, line: e.line, kind: 'shape' });
+          shape = s; frame++; break;
+        }
+        case 'morph': {
+          const s = SHAPES[e.args[0]], n = +e.args[1];
+          if (!s) throw new LevelError(`unknown shape "${e.args[0]}"`, e.line);
+          if (s.cols !== shape.cols) throw new LevelError(`can't bend ${shape.name} (${shape.cols} columns) into ${s.name} (${s.cols} columns); use !shape across a gap row`, e.line);
+          if (!(n >= 2 && n <= 16)) throw new LevelError('morph length must be 2..16 rows', e.line);
+          if (drum) throw new LevelError('can\'t morph inside a drum', e.line);
+          morph = { from: shape, to: s, n, done: 0 };
+          break;
+        }
+        case 'drum': {
+          if (drum) throw new LevelError('drum already open', e.line);
+          drum = {
+            shape: shape.id, beat: e.kv.beat || 1.6, turn: e.kv.turn || 0.5, step: e.kv.step || 1,
+            dir: e.kv.dir || 1, phase: (e.kv.phase || 0) * (2 * Math.PI / shape.faces),
+            startRow: rowsT.length, endRow: -1, line: e.line,
+          };
+          drums.push(drum); frame++;
+          seams.push({ row: rowsT.length, line: e.line, kind: 'drum' });
+          break;
+        }
+        case 'enddrum':
+          if (!drum) throw new LevelError('no drum to end', e.line);
+          drum.endRow = rowsT.length; drum = null; frame++;
+          seams.push({ row: rowsT.length, line: e.line, kind: 'drum' });
+          break;
+        default: throw new LevelError(`unknown directive "!${e.name}"`, e.line);
+      }
+      continue;
+    }
+    // row
+    const C = shape.cols;
+    if (e.chars.length !== C) throw new LevelError(`row has ${e.chars.length} columns, ${shape.name} needs ${C}`, e.line);
+    const row = rowsT.length;
+    const tiles = new Uint8Array(C);
+    const shift = (e.rot || 0) * shape.lanes;
+    for (let i = 0; i < C; i++) {
+      const ch = e.chars[i];
+      const map = CHAR_MAP[ch];
+      if (!map) throw new LevelError(`unknown tile "${ch}"`, e.line);
+      let col = i;
+      if (e.mirror) col = (((shape.lanes - 1 - col) % C) + C) % C;
+      col = (((col + shift) % C) + C) % C;
+      tiles[col] = map[0];
+      if (map[1]) items.push({ kind: map[1], row, col, h: map[2], line: e.line });
+    }
+    // moving-tile tracks: contiguous TRACK runs (no wrap)
+    for (let c = 0; c < C; c++) {
+      if (tiles[c] === TILE.TRACK && (c === 0 || tiles[c - 1] !== TILE.TRACK)) {
+        let n = 0; while (c + n < C && tiles[c + n] === TILE.TRACK) n++;
+        movers.push({ row, c0: c, len: n, line: e.line });
+      }
+    }
+    rowsT.push(tiles);
+    if (morph) {
+      rowShapeA.push(morph.from.id); rowShapeB.push(morph.to.id);
+      rowMix0.push(easeInOut(morph.done / morph.n)); rowMix1.push(easeInOut((morph.done + 1) / morph.n));
+      morph.done++;
+      if (morph.done >= morph.n) { shape = morph.to; morph = null; }
+    } else {
+      rowShapeA.push(shape.id); rowShapeB.push(shape.id); rowMix0.push(0); rowMix1.push(0);
+    }
+    rowDrum.push(drum ? drums.length - 1 : -1);
+    rowFrameA.push(frame);
+    rowSpeed.push(speed);
+    rowHint.push(pendingHint); pendingHint = 0;
+    if (pendingCheck) {
+      const col = pendingCheck.col != null ? pendingCheck.col : L.startCol;
+      checkpoints.push({ row, col, line: pendingCheck.line });
+      pendingCheck = null;
+    }
+    if (pendingFinish) { finishRow = row; pendingFinish = false; }
+  }
+  if (drum) throw new LevelError('drum not closed', drum.line);
+  if (morph) throw new LevelError('morph runs past the end of the level');
+
+  const rows = rowsT.length;
+  if (!rows) throw new LevelError('level has no rows');
+  const level = {
+    name: L.name, title: L.title, speed: L.speed, sky: L.sky, startCol: L.startCol, shape: shape0.name,
+    rows, rowShapeA: Int8Array.from(rowShapeA), rowShapeB: Int8Array.from(rowShapeB),
+    rowMix0: Float32Array.from(rowMix0), rowMix1: Float32Array.from(rowMix1),
+    rowDrum: Int16Array.from(rowDrum), rowFrame: Int16Array.from(rowFrameA), rowSpeed: Float32Array.from(rowSpeed),
+    rowHint: Uint8Array.from(rowHint), rowTiles: rowsT, items, checkpoints, drums, movers, seams, finishRow,
+  };
+  items.forEach((it, i) => { it.id = i; });
+  return level;
+}
+
+function rowCols(level, row) {
+  return SHAPE_LIST[level.rowShapeA[clamp(row, 0, level.rows - 1)]].cols;
+}
+
+// Static tile type at row/col (no dynamic state). Out-of-range rows are gaps.
+function tileAt(level, row, col) {
+  if (row < 0 || row >= level.rows) return TILE.GAP;
+  const t = level.rowTiles[row];
+  const C = t.length;
+  return t[((col % C) + C) % C];
+}
+
+// ---- src/sim/sim.js
+// The game simulation. Fixed step, deterministic, no DOM/GL. Runs in the browser and in Node.
+
+const STEP = 1 / 120;
+
+// Movement tuning. Mutable at runtime by the dev tuning panel; see PLAN.md section 3 for the log.
+const TUNE = {
+  gravUp: 26, gravDown: 36,
+  jumpH: 1.3, shortHopCut: 0.45,
+  coyote: 0.10, buffer: 0.12,
+  steerMax: 6.5, steerAccel: 60, steerDecel: 75, airAccel: 38, iceAccel: 7,
+  fwdAccel: 30, fwdDecel: 40,
+  speedBoost: 0.45, speedDecay: 1.2, slowMul: 0.6, slowRecover: 0.5,
+  conveyor: 4.0, moverSpeed: 1.25,
+  padH: 2.0, capMargin: 0.35,
+  bumpBack: 4, bumpStun: 0.35,
+  crossHyst: 0.9, edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
+  fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
+  crumbleDelay: 0.35, beat: 1.0, beatWarn: 0.25,
+  bodyH: 0.84, slideH: 0.40, radius: 0.42,
+  // visual springs (deterministic, but they never affect gameplay)
+  squashK: 260, squashZ: 0.32, squashImpulse: 1.0, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
+  stretchPer: 0.018, stretchMax: 1.35,
+  jigK: 170, jigZ: 0.22, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
+};
+
+// Blob characters (PLAN.md section 4).
+const CHARS = {
+  goob:    { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00 },
+  frog:    { run: 0.93, steer: 1.0, steerAccel: 1.0, jump: 1.45 },
+  fox:     { run: 1.12, steer: 1.2, steerAccel: 1.5, jump: 0.80 },
+  puffer:  { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, puff: { fall: 2.0, time: 1.1 } },
+  octopus: { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, grab: { reach: 0.9, low: -1.1, high: 0.3, time: 0.22 } },
+  penguin: { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, iceGrip: true, slide: { speed: 1.05 } },
+  bat:     { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, airJump: 0.6 },
+  snail:   { run: 0.97, steer: 1.0, steerAccel: 1.0, jump: 1.00, cling: { zip: 0.22, time: 1.3, steer: 0.9 } },
+};
+const CHAR_ORDER = ['goob', 'frog', 'fox', 'puffer', 'octopus', 'penguin', 'bat', 'snail'];
+
+const EV = {
+  LAND: 1, JUMP: 2, CROSS: 3, FALL: 4, RESPAWN: 5, CHECK: 6, PICK: 7, BUMP: 8, BOUNCE: 9, FINISH: 10,
+  CRUMBLE: 11, AIRJUMP: 12, PUFF: 13, GRAB: 14, CLING: 15, UNCLING: 16, EDGESAVE: 17,
+};
+
+function createSim(level, charName, opts) {
+  opts = opts || {};
+  const sim = {
+    level, char: CHARS[charName] || CHARS.goob, charName: CHARS[charName] ? charName : 'goob',
+    t: 0, steps: 0,
+    P: makePoly(), P2: makePoly(), tmp: { x: 0, y: 0, c: 0, d: 0, h: 0 },
+    p: null, anim: null,
+    // progress
+    checkpoint: 0, falls: 0, drops: 0, golds: 0, rings: 0, finished: false, finishTime: 0,
+    collected: new Uint8Array(level.items.length),
+    crumbles: [], // {row, col, t0}
+    respawnTimer: 0,
+    events: [], recordEvents: opts.events !== false,
+    itemsByRow: null,
+  };
+  // index items by row
+  const ibr = new Array(level.rows);
+  for (let i = 0; i < level.rows; i++) ibr[i] = null;
+  for (const it of level.items) { (ibr[it.row] || (ibr[it.row] = [])).push(it); }
+  sim.itemsByRow = ibr;
+  sim.p = newPlayerState();
+  sim.anim = { squash: { x: 0, v: 0 }, jigX: { x: 0, v: 0 }, jigZ: { x: 0, v: 0 }, lean: { x: 0, v: 0 }, landT: 9, airT: 0 };
+  spawnAt(sim, 0);
+  return sim;
+}
+
+function newPlayerState() {
+  return {
+    c: 0, d: 0, h: 0, z: 0, vl: 0, vh: 0, vz: 0,
+    grounded: true, coyote: 0, buffer: 0, jumpRising: false, jumpHeld: false,
+    airJumps: 0, puffTime: 0, puffing: false, grabUsed: false, grabT: 0, grabFrom: 0,
+    sliding: false, cling: 0, clingT: 0, clingZip: 0, clingBase: 0,
+    stun: 0, boost: 0, slowF: 1, falling: false, fallT: 0,
+    frame: 0, surface: 0, onMover: -1, hystV: -1,
+    // world-space snapshot (cross-section + z), and floor normal
+    x: 0, y: 0, nx: 0, ny: 1, cx: 0, cy: 0, // cx/cy: camera "up" column normal (held while clinging)
+  };
+}
+
+function spawnAt(sim, cpIndex) {
+  const lv = sim.level, p = sim.p;
+  let row, col;
+  if (cpIndex <= 0 || !lv.checkpoints.length) { row = 0; col = lv.startCol; }
+  else { const cp = lv.checkpoints[cpIndex - 1]; row = cp.row; col = cp.col; }
+  const z = (row + 0.5) * ROW_LEN;
+  polyAt(sim.P, lv, z, sim.t);
+  const held = p.jumpHeld;
+  Object.assign(p, newPlayerState());
+  p.jumpHeld = held;
+  p.z = z; p.c = col; p.d = sim.P.L[col] / 2; p.h = 0;
+  p.vz = lv.rowSpeed[row] * sim.char.run;
+  p.frame = rowFrame(lv, row);
+  p.grounded = true;
+  sim.crumbles.length = 0;
+  updateWorldPos(sim);
+}
+
+function emit(sim, type, a, b) {
+  if (sim.recordEvents) sim.events.push({ type, a: a || 0, b: b || 0, t: sim.t });
+}
+
+function updateWorldPos(sim) {
+  const p = sim.p, P = sim.P;
+  polyPoint(P, p.c, p.d, p.h, sim.tmp);
+  p.x = sim.tmp.x; p.y = sim.tmp.y;
+  p.nx = P.nx[p.c]; p.ny = P.ny[p.c];
+  if (!p.cling) { p.cx = p.nx; p.cy = p.ny; }
+}
+
+// --- dynamic tile state -------------------------------------------------------------
+
+function beatOn(sim, type) {
+  const n = Math.floor(sim.t / TUNE.beat);
+  return type === TILE.BEAT_A ? (n & 1) === 0 : (n & 1) === 1;
+}
+
+function crumbleState(sim, row, col) {
+  for (let i = 0; i < sim.crumbles.length; i++) {
+    const cr = sim.crumbles[i];
+    if (cr.row === row && cr.col === col) return cr;
+  }
+  return null;
+}
+
+function tileSolidNow(sim, row, col) {
+  const type = tileAt(sim.level, row, col);
+  if (!TILE_SOLID[type]) return false;
+  if (type === TILE.CRUMBLE) {
+    const cr = crumbleState(sim, row, col);
+    if (cr && sim.t - cr.t0 >= TUNE.crumbleDelay) return false;
+  } else if (type === TILE.BEAT_A || type === TILE.BEAT_B) {
+    return beatOn(sim, type);
+  }
+  return true;
+}
+
+// Moving tile position along its track, in columns from c0 (0 .. len-1), and velocity in columns/s.
+function moverPos(sim, m, out) {
+  const span = m.len - 1;
+  if (span <= 0) { out.pos = 0; out.vel = 0; return out; }
+  const period = 2 * span / TUNE.moverSpeed;
+  let ph = (sim.t / period + (m.row * 0.137)) % 1;
+  // eased ping-pong so it pauses a moment at each end
+  const tri = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+  const e = easeInOut(tri);
+  out.pos = e * span;
+  const de = 6 * tri * (1 - tri); // derivative of smoothstep-ish ease approx
+  out.vel = (ph < 0.5 ? 1 : -1) * de * 2 * span / period;
+  return out;
+}
+
+const _mv = { pos: 0, vel: 0 };
+// Is there something to stand on at column c, distance d, distance z? Returns tile type + 1 (0 = nothing).
+function supportAt(sim, c, d, z) {
+  const P = sim.P, lv = sim.level;
+  const rows0 = Math.floor(z / ROW_LEN), rows1 = Math.floor((z - TUNE.zGrace) / ROW_LEN);
+  for (let pass = 0; pass < 2; pass++) {
+    const row = pass === 0 ? rows0 : rows1;
+    if (pass === 1 && row === rows0) break;
+    if (tileSolidNow(sim, row, c)) return tileAt(lv, row, c) + 1;
+    const C = P.C, g = TUNE.edgeGrace;
+    if (d < g && P.k[c] === 0 && tileSolidNow(sim, row, (c + C - 1) % C)) return tileAt(lv, row, c - 1) + 1;
+    if (d > P.L[c] - g && P.k[(c + 1) % C] === 0 && tileSolidNow(sim, row, (c + 1) % C)) return tileAt(lv, row, c + 1) + 1;
+  }
+  return 0;
+}
+
+// Moving tile under the player, or -1. Sets sim._moverVel (u/s along the column direction).
+function moverUnder(sim, c, d, z) {
+  const lv = sim.level;
+  if (!lv.movers.length) return -1;
+  const row = Math.floor(z / ROW_LEN);
+  const colPos = c + d / sim.P.L[c];
+  for (let i = 0; i < lv.movers.length; i++) {
+    const m = lv.movers[i];
+    if (m.row !== row) continue;
+    moverPos(sim, m, _mv);
+    const a = m.c0 + _mv.pos, g = TUNE.edgeGrace / sim.P.L[c];
+    if (colPos >= a - g && colPos <= a + 1 + g) { sim._moverVel = _mv.vel * sim.P.L[c]; return i; }
+  }
+  return -1;
+}
+
+// Highest a launch may take you (keeps every peak below the tunnel's centre, PLAN F7).
+function launchSpeed(sim, wantH) {
+  const p = sim.p;
+  const cap = sim.P.apothem - TUNE.capMargin;
+  const hTop = Math.min(p.h + wantH, cap);
+  const rise = Math.max(0, hTop - p.h);
+  return Math.sqrt(2 * TUNE.gravUp * rise);
+}
+
+// --- the step ------------------------------------------------------------------------
+
+const _loc = { c: 0, d: 0, h: 0 };
+const _pt = { x: 0, y: 0 };
+
+// input: { steer: -1..1, jump: bool (held), duck: bool }
+function simStep(sim, input) {
+  const dt = STEP, lv = sim.level, p = sim.p, ch = sim.char, P = sim.P;
+  sim.t += dt; sim.steps++;
+  if (sim.finished) return;
+
+  // respawn countdown after a fall
+  if (sim.respawnTimer > 0) {
+    sim.respawnTimer -= dt;
+    // keep falling visually
+    p.vh -= TUNE.gravDown * dt; p.h += p.vh * dt; p.z += p.vz * 0.6 * dt;
+    polyAt(P, lv, p.z, sim.t); updateWorldPos(sim);
+    if (sim.respawnTimer <= 0) { spawnAt(sim, sim.checkpoint); emit(sim, EV.RESPAWN); }
+    animStep(sim, dt, 0, 0);
+    return;
+  }
+
+  const jumpPressed = input.jump && !p.jumpHeld;
+  const jumpReleased = !input.jump && p.jumpHeld;
+  p.jumpHeld = !!input.jump;
+  if (jumpPressed) p.buffer = TUNE.buffer;
+  else p.buffer = Math.max(0, p.buffer - dt);
+  p.coyote = Math.max(0, p.coyote - dt);
+
+  const row0 = clamp(Math.floor(p.z / ROW_LEN), 0, lv.rows - 1);
+  const prevVl = p.vl, prevVz = p.vz;
+
+  // --- forward speed
+  if (p.boost > 0) p.boost = Math.max(0, p.boost - dt / TUNE.speedDecay);
+  if (p.slowF < 1 && !(p.grounded && p.surface === TILE.SLOW)) p.slowF = Math.min(1, p.slowF + dt * (1 - TUNE.slowMul) / TUNE.slowRecover);
+  let target = lv.rowSpeed[row0] * ch.run * (1 + TUNE.speedBoost * p.boost) * p.slowF;
+  if (p.sliding) target *= ch.slide.speed;
+  if (p.stun > 0) {
+    p.stun -= dt;
+    p.vz = Math.min(p.vz + TUNE.fwdAccel * 0.8 * dt, 0.5 * target);
+  } else if (p.vz < target) p.vz = Math.min(target, p.vz + TUNE.fwdAccel * dt);
+  else p.vz = Math.max(target, p.vz - TUNE.fwdDecel * dt);
+
+  // --- steering
+  const onIce = p.grounded && p.surface === TILE.ICE && !ch.iceGrip;
+  let steerMax = TUNE.steerMax * ch.steer;
+  if (p.cling) steerMax *= ch.cling.steer;
+  const want = clamp(input.steer || 0, -1, 1) * steerMax;
+  let acc;
+  if (!p.grounded && !p.cling) acc = TUNE.airAccel * ch.steerAccel;
+  else if (onIce) acc = TUNE.iceAccel;
+  else acc = (Math.abs(want) > Math.abs(p.vl) && want * p.vl >= 0 ? TUNE.steerAccel : TUNE.steerDecel) * ch.steerAccel;
+  if (p.grabT > 0) acc = 0;
+  if (p.vl < want) p.vl = Math.min(want, p.vl + acc * dt);
+  else if (p.vl > want) p.vl = Math.max(want, p.vl - acc * dt);
+
+  // --- penguin slide
+  p.sliding = !!(ch.slide && input.duck && p.grounded);
+
+  // --- jumping
+  const v0 = Math.sqrt(2 * TUNE.gravUp * TUNE.jumpH * ch.jump);
+  if (p.buffer > 0 && p.stun <= 0 && p.grabT <= 0) {
+    if (p.grounded || p.coyote > 0 || p.cling === 2) {
+      const wasCling = p.cling === 2;
+      if (wasCling) endCling(sim);
+      else {
+        p.vh = Math.min(v0, launchSpeed(sim, TUNE.jumpH * ch.jump));
+        p.grounded = false; p.coyote = 0; p.buffer = 0; p.jumpRising = true;
+        p.airJumps = ch.airJump ? 1 : 0; p.grabUsed = false;
+        p.puffTime = ch.puff ? ch.puff.time : 0;
+        emit(sim, EV.JUMP, p.vh);
+      }
+    } else if (ch.airJump && p.airJumps > 0 && !p.falling) {
+      p.airJumps--; p.buffer = 0; p.jumpRising = true;
+      p.vh = Math.max(p.vh, launchSpeed(sim, v0 * ch.airJump * v0 * ch.airJump / (2 * TUNE.gravUp)));
+      emit(sim, EV.AIRJUMP);
+    } else if (ch.cling && !p.cling && !p.falling && P.C && SHAPE_LIST[lv.rowShapeA[row0]].opposite && lv.rowDrum[row0] < 0) {
+      if (tryStartCling(sim)) p.buffer = 0;
+    }
+  }
+  if (p.jumpRising && (jumpReleased || !input.jump) && p.vh > 0) { p.vh *= TUNE.shortHopCut; p.jumpRising = false; }
+  if (p.vh <= 0) p.jumpRising = false;
+
+  // --- vertical motion
+  const prevH = p.h;
+  if (p.cling) clingStep(sim, input, dt);
+  else if (p.grabT > 0) {
+    p.grabT -= dt;
+    const k = 1 - Math.max(0, p.grabT) / ch.grab.time;
+    p.h = p.grabFrom * (1 - easeInOut(k));
+    p.vh = 0;
+    if (p.grabT <= 0) { p.h = 0; landOn(sim, 0); }
+  } else if (!p.grounded) {
+    let g = p.vh > 0 ? TUNE.gravUp : TUNE.gravDown;
+    p.vh -= g * dt;
+    p.puffing = false;
+    if (ch.puff && input.jump && p.vh < 0 && p.puffTime > 0 && !p.falling) {
+      if (p.vh < -ch.puff.fall) p.vh = -ch.puff.fall;
+      p.puffTime -= dt; p.puffing = true;
+    }
+    p.h += p.vh * dt;
+  }
+
+  // --- move along and around
+  const oldZ = p.z;
+  p.z += p.vz * dt;
+  let lateral = p.vl;
+  if (p.grounded && !p.cling) {
+    if (p.surface === TILE.CONV_L) lateral -= TUNE.conveyor;
+    else if (p.surface === TILE.CONV_R) lateral += TUNE.conveyor;
+    if (p.onMover >= 0) lateral += sim._moverVel || 0;
+  }
+  if (p.grabT <= 0) p.d += lateral * dt;
+
+  // frame change (shape seam or drum end): convert through world space
+  const newRow = Math.floor(p.z / ROW_LEN);
+  const newFrame = rowFrame(lv, newRow);
+  if (newFrame !== p.frame) {
+    polyAt(sim.P2, lv, oldZ, sim.t - dt);
+    polyPoint(sim.P2, p.c, p.d, p.h, _pt);
+    polyAt(P, lv, p.z, sim.t);
+    polyLocate(P, _pt.x, _pt.y, _loc);
+    p.c = _loc.c; p.d = _loc.d; p.h = _loc.h;
+    p.frame = newFrame;
+    if (p.grounded) { p.grounded = false; p.coyote = TUNE.coyote; }
+  } else {
+    polyAt(P, lv, p.z, sim.t);
+  }
+
+  // wall changes (corner bisector rule). In the air, crossing back over the corner you just came
+  // across needs an extra margin, so a steep jump next to a corner can't flip the world back and forth.
+  if (!p.cling && p.h >= 0 && p.h < P.apothem * 0.97) {
+    const C = P.C;
+    if (p.grounded) p.hystV = -1;
+    let guard = 0;
+    while (guard++ < 4) {
+      const c1 = (p.c + 1) % C;
+      const mHi = p.hystV === c1 ? TUNE.crossHyst * p.h * P.k[c1] : 0;
+      const hiLim = P.L[p.c] - p.h * P.k[c1] + mHi;
+      if (p.d > hiLim) {
+        const over = p.d - hiLim;
+        const turned = P.k[c1] > 0;
+        if (turned && !p.grounded) reframe(P, p, c1);       // exact: same 3D point in the new column
+        else { p.c = c1; p.d = p.h * P.k[c1] - mHi + over; } // along the surface
+        if (turned) { emit(sim, EV.CROSS, 1); p.hystV = p.grounded ? -1 : c1; }
+        continue;
+      }
+      const mLo = p.hystV === p.c ? TUNE.crossHyst * p.h * P.k[p.c] : 0;
+      const loLim = p.h * P.k[p.c] - mLo;
+      if (p.d < loLim) {
+        const over = loLim - p.d;
+        const turned = P.k[p.c] > 0;
+        const v = p.c, cp = (p.c + C - 1) % C;
+        if (turned && !p.grounded) reframe(P, p, cp);
+        else { p.d = P.L[cp] - p.h * P.k[v] + mLo - over; p.c = cp; }
+        if (turned) { emit(sim, EV.CROSS, -1); p.hystV = p.grounded ? -1 : v; }
+        continue;
+      }
+      break;
+    }
+  }
+
+  // --- ground
+  if (!p.cling && p.grabT <= 0) {
+    if (p.grounded) {
+      const s = supportAt(sim, p.c, p.d, p.z);
+      const mv = moverUnder(sim, p.c, p.d, p.z);
+      if (!s && mv < 0) {
+        p.grounded = false; p.coyote = TUNE.coyote; p.vh = 0; p.surface = 0; p.onMover = -1;
+        p.airJumps = ch.airJump ? 1 : 0; p.grabUsed = false; p.puffTime = ch.puff ? ch.puff.time : 0;
+      } else {
+        p.surface = s ? s - 1 : TILE.PLAIN; p.onMover = mv;
+        p.h = 0; p.vh = 0;
+        groundEffects(sim);
+      }
+    } else if (p.vh <= 0 && p.h <= 0 && !p.falling) {
+      const s = supportAt(sim, p.c, p.d, p.z);
+      const mv = s ? -1 : moverUnder(sim, p.c, p.d, p.z);
+      if ((s || mv >= 0) && (prevH >= 0 || p.h > -TUNE.edgeSave)) {
+        if (prevH < 0) emit(sim, EV.EDGESAVE);
+        p.onMover = mv;
+        landOn(sim, s ? s - 1 : TILE.PLAIN);
+      } else if (p.h < -TUNE.edgeSave) {
+        if (ch.grab && !p.grabUsed && tryGrab(sim)) { /* pulled up */ }
+        else if (p.h < -TUNE.edgeSave) p.falling = true;
+      }
+    }
+  }
+
+  // --- falling out
+  if (p.falling) {
+    p.fallT += dt;
+    if (p.h < -TUNE.fallDepth || p.fallT > TUNE.fallTime) {
+      sim.falls++; sim.respawnTimer = TUNE.respawnDelay;
+      emit(sim, EV.FALL);
+    }
+  }
+
+  updateWorldPos(sim);
+  checkItems(sim);
+  checkProgress(sim);
+  animStep(sim, dt, (p.vl - prevVl) / dt, (p.vz - prevVz) / dt);
+}
+
+// Re-express the player's point in column nc of the same polygon (keeps the exact 3D position).
+function reframe(P, p, nc) {
+  const x = P.vx[p.c] + p.d * P.ex[p.c] + p.h * P.nx[p.c];
+  const y = P.vy[p.c] + p.d * P.ey[p.c] + p.h * P.ny[p.c];
+  const rx = x - P.vx[nc], ry = y - P.vy[nc];
+  p.c = nc;
+  p.d = rx * P.ex[nc] + ry * P.ey[nc];
+  p.h = rx * P.nx[nc] + ry * P.ny[nc];
+}
+
+function landOn(sim, surface) {
+  const p = sim.p;
+  const impact = -Math.min(p.vh, 0);
+  p.grounded = true; p.h = 0; p.vh = 0; p.surface = surface; p.falling = false; p.fallT = 0;
+  p.jumpRising = false; p.puffing = false;
+  emit(sim, EV.LAND, impact);
+  // landing squash
+  const a = sim.anim;
+  const amt = clamp(impact / TUNE.squashDiv, TUNE.squashMin, TUNE.squashMax);
+  if (impact > 1.5) { a.squash.v -= amt * Math.sqrt(TUNE.squashK) * TUNE.squashImpulse; a.landT = 0; }
+  groundEffects(sim);
+}
+
+function groundEffects(sim) {
+  const p = sim.p, lv = sim.level;
+  const row = Math.floor(p.z / ROW_LEN);
+  switch (p.surface) {
+    case TILE.PAD: {
+      p.vh = launchSpeed(sim, TUNE.padH);
+      p.grounded = false; p.jumpRising = false; p.coyote = 0;
+      p.airJumps = sim.char.airJump ? 1 : 0; p.grabUsed = false; p.puffTime = sim.char.puff ? sim.char.puff.time : 0;
+      emit(sim, EV.BOUNCE, p.vh);
+      const a = sim.anim; a.squash.v -= 0.55 * Math.sqrt(TUNE.squashK); a.landT = 0;
+      break;
+    }
+    case TILE.SPEED: p.boost = 1; break;
+    case TILE.SLOW: p.slowF = Math.max(TUNE.slowMul, p.slowF - (1 - TUNE.slowMul) * STEP / 0.15); break;
+    case TILE.CRUMBLE: {
+      // find which crumble tile we're on (the centre column, or a neighbour within grace)
+      for (const col of [p.c, p.c - 1, p.c + 1]) {
+        const C = sim.P.C, cc = ((col % C) + C) % C;
+        if (tileAt(lv, row, cc) === TILE.CRUMBLE && !crumbleState(sim, row, cc)) {
+          sim.crumbles.push({ row, col: cc, t0: sim.t });
+          emit(sim, EV.CRUMBLE, row, cc);
+          break;
+        }
+      }
+      break;
+    }
+  }
+}
+
+function tryGrab(sim) {
+  const p = sim.p, g = sim.char.grab, P = sim.P;
+  if (p.h < g.low || p.h > g.high) return false;
+  // look for a tile edge within reach: ahead in z, or sideways on this face
+  const L = P.L[p.c];
+  const probes = [[0, g.reach], [g.reach, 0], [-g.reach, 0], [g.reach * 0.7, g.reach * 0.7], [-g.reach * 0.7, g.reach * 0.7]];
+  for (const [dl, dz] of probes) {
+    let d = p.d + dl, c = p.c;
+    if (d < 0 || d > L) {
+      const C = P.C, nc = d < 0 ? (c + C - 1) % C : (c + 1) % C;
+      const shared = d < 0 ? c : nc;
+      if (P.k[shared] !== 0) continue; // only along the same face
+      d = d < 0 ? d + P.L[nc] : d - L; c = nc;
+    }
+    if (supportAt(sim, c, d, p.z + dz)) {
+      p.grabUsed = true; p.grabT = sim.char.grab.time; p.grabFrom = p.h;
+      p.c = c; p.d = d; p.z += dz * 0.6; p.vh = 0; p.falling = false;
+      emit(sim, EV.GRAB);
+      return true;
+    }
+  }
+  return false;
+}
+
+// Snail ceiling cling (PLAN F2). cling: 1 = zipping up, 2 = hanging.
+function tryStartCling(sim) {
+  const p = sim.p, P = sim.P, lv = sim.level;
+  const s = SHAPE_LIST[lv.rowShapeA[Math.floor(p.z / ROW_LEN)]];
+  const oc = oppositeCol(s, p.c);
+  // mirrored distance along the opposite column
+  const od = P.L[oc] - p.d;
+  const zAhead = p.z + p.vz * sim.char.cling.zip;
+  const row = Math.floor(zAhead / ROW_LEN);
+  if (!tileSolidNow(sim, row, oc)) return false;
+  p.cling = 1; p.clingT = 0; p.clingZip = 0; p.clingBase = p.h; p.vh = 0; p.jumpRising = false;
+  p._clingTop = 2 * P.apothem; p._oc = oc; p._od = od;
+  emit(sim, EV.CLING);
+  return true;
+}
+
+function clingStep(sim, input, dt) {
+  const p = sim.p, P = sim.P, ch = sim.char.cling;
+  if (p.cling === 1) {
+    p.clingZip += dt / ch.zip;
+    const k = easeInOut(Math.min(1, p.clingZip));
+    p.h = p.clingBase + (p._clingTop - p.clingBase) * k;
+    if (p.clingZip >= 1) { p.cling = 2; p.clingT = 0; }
+  } else {
+    p.clingT += dt;
+    // keep the lateral position mapped onto the opposite column; the ceiling must stay under it
+    // move across lanes of the same face; stop at corners (no world turn while clinging)
+    const C = P.C;
+    if (p.d > P.L[p.c]) {
+      const c1 = (p.c + 1) % C;
+      if (P.k[c1] === 0) { p.d -= P.L[p.c]; p.c = c1; } else { p.d = P.L[p.c] - 0.01; p.vl = 0; }
+    } else if (p.d < 0) {
+      const cp = (p.c + C - 1) % C;
+      if (P.k[p.c] === 0) { p.c = cp; p.d += P.L[cp]; } else { p.d = 0.01; p.vl = 0; }
+    }
+    const oc = oppositeCol(SHAPE_LIST[sim.level.rowShapeA[Math.floor(p.z / ROW_LEN)]], p.c);
+    const supported = tileSolidNow(sim, Math.floor(p.z / ROW_LEN), oc);
+    p._oc = oc; p._od = P.L[oc] - p.d;
+    p.h = 2 * P.apothem;
+    if (!input.jump || p.clingT >= ch.time || !supported) { endCling(sim); return; }
+  }
+}
+
+// Column straight across from column c (same lateral position, upside down). Even-sided shapes only.
+function oppositeCol(s, c) {
+  const f = Math.floor(c / s.lanes), j = c % s.lanes;
+  return ((f + s.faces / 2) * s.lanes + (s.lanes - 1 - j)) % s.cols;
+}
+
+function endCling(sim) {
+  const p = sim.p;
+  p.cling = 0; p.vh = 0; p.grounded = false; p.coyote = 0;
+  p.h = Math.min(p.h, 2 * sim.P.apothem - TUNE.bodyH);
+  emit(sim, EV.UNCLING);
+}
+
+// --- items and obstacles -------------------------------------------------------------
+
+const _ip = { x: 0, y: 0 };
+function itemWorld(sim, it, out) {
+  // items sit on their tile centre (static rows) at their height
+  const P = sim.P2, lv = sim.level;
+  const z = (it.row + 0.5) * ROW_LEN;
+  polyAt(P, lv, z, sim.t);
+  polyPoint(P, it.col, P.L[it.col] / 2, it.h + (it.kind === ITEM.BAR || it.kind === ITEM.GATE ? 0 : 0), out);
+  out.z = z;
+  return out;
+}
+
+function checkItems(sim) {
+  const p = sim.p, lv = sim.level, P = sim.P;
+  const row = Math.floor(p.z / ROW_LEN);
+  const r = TUNE.radius;
+  const bodyH = p.sliding ? TUNE.slideH : TUNE.bodyH;
+  // blob centre
+  const cx = p.x + p.nx * (r * (bodyH / TUNE.bodyH)), cy = p.y + p.ny * (r * (bodyH / TUNE.bodyH)), cz = p.z;
+  for (let rr = row - 1; rr <= row + 1; rr++) {
+    if (rr < 0 || rr >= lv.rows) continue;
+    const list = sim.itemsByRow[rr];
+    if (!list) continue;
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (sim.collected[it.id]) continue;
+      if (it.kind === ITEM.BAR || it.kind === ITEM.GATE) {
+        if (p.stun > 0 || p.cling) continue;
+        // only bars on the face we're standing on (same column frame orientation)
+        const zc = (it.row + 0.5) * ROW_LEN;
+        if (Math.abs(p.z - zc) > 0.22 + r * 0.5) continue;
+        const sameFace = it.col === p.c || (P.k[Math.max(it.col, p.c) % P.C] === 0 && Math.abs(it.col - p.c) === 1 &&
+          (it.col > p.c ? p.d > P.L[p.c] - r * 0.6 : p.d < r * 0.6));
+        if (!sameFace) continue;
+        const top = it.kind === ITEM.GATE ? 99 : 0.90;
+        if (p.h < top && p.h + bodyH > 0.48) {
+          p.stun = TUNE.bumpStun; p.vz = -TUNE.bumpBack; p.z = zc - 0.22 - r * 0.5 - 0.01;
+          emit(sim, EV.BUMP, it.id);
+          sim.anim.jigZ.v += 6;
+        }
+        continue;
+      }
+      itemWorld(sim, it, _ip);
+      const dx = _ip.x - cx, dy = _ip.y - cy, dz = _ip.z - cz;
+      const rad = it.kind === ITEM.RING ? 0.85 : it.kind === ITEM.GOLD ? 0.85 : 0.72;
+      if (dx * dx + dy * dy + dz * dz < rad * rad) {
+        sim.collected[it.id] = 1;
+        if (it.kind === ITEM.DROP) sim.drops++;
+        else if (it.kind === ITEM.GOLD) sim.golds++;
+        else if (it.kind === ITEM.RING) { sim.rings++; sim.drops += 3; }
+        emit(sim, EV.PICK, it.id, it.kind);
+      }
+    }
+  }
+}
+
+function checkProgress(sim) {
+  const p = sim.p, lv = sim.level;
+  const row = Math.floor(p.z / ROW_LEN);
+  while (sim.checkpoint < lv.checkpoints.length && row >= lv.checkpoints[sim.checkpoint].row && !p.falling) {
+    sim.checkpoint++;
+    emit(sim, EV.CHECK, sim.checkpoint);
+  }
+  if (lv.finishRow >= 0 && row >= lv.finishRow && !p.falling) {
+    sim.finished = true; sim.finishTime = sim.t;
+    emit(sim, EV.FINISH);
+  } else if (lv.finishRow < 0 && row >= lv.rows) {
+    sim.finished = true; sim.finishTime = sim.t;
+    emit(sim, EV.FINISH);
+  }
+}
+
+// --- visual springs --------------------------------------------------------------------
+
+function animStep(sim, dt, accL, accZ) {
+  const a = sim.anim, p = sim.p;
+  springStep(a.squash, p.sliding ? -0.35 : 0, TUNE.squashK, TUNE.squashZ, dt);
+  springStep(a.jigX, clamp(-accL * 0.0035, -0.25, 0.25), TUNE.jigK, TUNE.jigZ, dt);
+  springStep(a.jigZ, clamp(-accZ * 0.004, -0.25, 0.25), TUNE.jigK, TUNE.jigZ, dt);
+  springStep(a.lean, clamp(p.vl * TUNE.leanPer, -TUNE.leanMax, TUNE.leanMax), TUNE.leanK, TUNE.leanZ, dt);
+  a.landT += dt;
+  a.airT = p.grounded ? 0 : a.airT + dt;
+}
+
+// --- bot/test helpers ------------------------------------------------------------------
+
+function simSave(sim) {
+  return {
+    t: sim.t, steps: sim.steps, p: Object.assign({}, sim.p), checkpoint: sim.checkpoint, falls: sim.falls,
+    drops: sim.drops, golds: sim.golds, rings: sim.rings, finished: sim.finished, finishTime: sim.finishTime,
+    collected: sim.collected.slice(), crumbles: sim.crumbles.map((c) => Object.assign({}, c)),
+    respawnTimer: sim.respawnTimer,
+  };
+}
+
+function simLoad(sim, s) {
+  sim.t = s.t; sim.steps = s.steps; Object.assign(sim.p, s.p); sim.checkpoint = s.checkpoint; sim.falls = s.falls;
+  sim.drops = s.drops; sim.golds = s.golds; sim.rings = s.rings; sim.finished = s.finished; sim.finishTime = s.finishTime;
+  sim.collected.set(s.collected); sim.crumbles = s.crumbles.map((c) => Object.assign({}, c));
+  sim.respawnTimer = s.respawnTimer;
+  polyAt(sim.P, sim.level, sim.p.z, sim.t);
+}
+
+// ---- src/sim/loop.js
+// Fixed-step driver. The browser calls this once per animation frame with the frame's dt;
+// tests call it with simulated frame rates. Returns the interpolation fraction for rendering.
+const MAX_STEPS_PER_FRAME = 12;
+
+function runFixed(state, frameDt, stepFn) {
+  state.acc = (state.acc || 0) + Math.min(frameDt, 0.25);
+  let n = 0;
+  while (state.acc >= STEP && n < MAX_STEPS_PER_FRAME) {
+    stepFn();
+    state.acc -= STEP;
+    n++;
+  }
+  if (n === MAX_STEPS_PER_FRAME) state.acc = 0; // fell behind badly: drop the backlog, don't spiral
+  return state.acc / STEP;
+}
+
+// ---- src/render/gl.js
+// Thin WebGL2 helpers.
+
+function glCreate(canvas) {
+  const gl = canvas.getContext('webgl2', {
+    antialias: true, alpha: false, depth: true, stencil: false, premultipliedAlpha: false,
+    preserveDrawingBuffer: false, powerPreference: 'high-performance',
+  });
+  return gl;
+}
+
+function glShader(gl, type, src, name) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(s);
+    const lines = src.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
+    throw new Error(`shader ${name} failed:\n${log}\n${lines}`);
+  }
+  return s;
+}
+
+// Compile a program; returns {prog, u: {uniformName: location}, a: {attribName: location}}.
+function glProgram(gl, vsSrc, fsSrc, name) {
+  const p = gl.createProgram();
+  gl.attachShader(p, glShader(gl, gl.VERTEX_SHADER, vsSrc, name + '.vs'));
+  gl.attachShader(p, glShader(gl, gl.FRAGMENT_SHADER, fsSrc, name + '.fs'));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`program ${name}: ${gl.getProgramInfoLog(p)}`);
+  const u = {}, a = {};
+  const nu = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < nu; i++) {
+    const info = gl.getActiveUniform(p, i);
+    const nm = info.name.replace(/\[0\]$/, '');
+    u[nm] = gl.getUniformLocation(p, info.name);
+  }
+  const na = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES);
+  for (let i = 0; i < na; i++) { const info = gl.getActiveAttrib(p, i); a[info.name] = gl.getAttribLocation(p, info.name); }
+  return { prog: p, u, a, name };
+}
+
+function glBuffer(gl, data, usage, target) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(target || gl.ARRAY_BUFFER, b);
+  gl.bufferData(target || gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW);
+  return b;
+}
+
+// Bind interleaved float attributes. layout: [[location, size], ...] in order; divisor for instancing.
+function glAttribs(gl, buf, layout, divisor) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  let stride = 0;
+  for (const [, n] of layout) stride += n * 4;
+  let off = 0;
+  for (const [loc, n] of layout) {
+    if (loc != null && loc >= 0) {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, n, gl.FLOAT, false, stride, off);
+      gl.vertexAttribDivisor(loc, divisor || 0);
+    }
+    off += n * 4;
+  }
+  return stride;
+}
+
+// ---- src/render/shaders.js
+// GLSL sources. The sky function is shared by the sky pass and by fog in every other shader,
+// so the tunnel always fades into exactly the sky behind it (PLAN F12).
+
+const GLSL_COMMON = `#version 300 es
+precision highp float;
+precision highp int;
+`;
+
+// World look uniforms shared by all shaders (set from the world palette each frame).
+const GLSL_SKY = `
+uniform vec3 u_sunDir;      // towards the sun
+uniform vec3 u_sunCol;
+uniform vec3 u_zenith, u_upper, u_horizon, u_below, u_deep;
+uniform vec3 u_cloudCol, u_cloudShade;
+uniform vec4 u_skyParams;   // x: time, y: cloud cover, z: sun size, w: glow strength
+uniform vec4 u_skyParams2;  // x: stars, y: aurora, z: specks, w: lightning flash
+uniform vec3 u_eye;
+uniform vec2 u_fog;         // start, end
+
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return s;
+}
+
+// Base sky gradient (no sun), used for fog and as the sky's lowest layer.
+vec3 skyGradient(vec3 d) {
+  float y = d.y;
+  vec3 c;
+  if (y > 0.0) {
+    float t1 = smoothstep(0.0, 0.22, y), t2 = smoothstep(0.18, 0.85, y);
+    c = mix(u_horizon, u_upper, t1);
+    c = mix(c, u_zenith, t2);
+  } else {
+    float t = smoothstep(0.0, -0.35, y), t2 = smoothstep(-0.25, -1.0, y);
+    c = mix(u_horizon, u_below, t);
+    c = mix(c, u_deep, t2);
+  }
+  // warm the side of the sky facing the sun
+  float sd = max(dot(d, u_sunDir), 0.0);
+  c += u_sunCol * pow(sd, 6.0) * 0.22 * u_skyParams.w;
+  return c;
+}
+
+vec3 fogColor(vec3 d) {
+  vec3 c = skyGradient(d);
+  float sd = max(dot(d, u_sunDir), 0.0);
+  c += u_sunCol * pow(sd, 24.0) * 0.35 * u_skyParams.w;
+  return c;
+}
+
+vec3 applyFog(vec3 col, vec3 worldPos) {
+  vec3 v = worldPos - u_eye;
+  float dist = length(v);
+  float f = smoothstep(u_fog.x, u_fog.y, dist);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(col, fogColor(v / dist), f);
+}
+`;
+
+const SKY_VS = GLSL_COMMON + `
+layout(location=0) in vec2 a_pos;
+uniform mat4 u_invViewProj;
+uniform vec3 u_eye;
+out vec3 v_dir;
+void main() {
+  vec4 p = u_invViewProj * vec4(a_pos, 1.0, 1.0);
+  v_dir = p.xyz / p.w - u_eye;
+  gl_Position = vec4(a_pos, 0.9999, 1.0);
+}
+`;
+
+const SKY_FS = GLSL_COMMON + GLSL_SKY + `
+in vec3 v_dir;
+out vec4 o_col;
+void main() {
+  vec3 d = normalize(v_dir);
+  vec3 c = skyGradient(d);
+  float sd = max(dot(d, u_sunDir), 0.0);
+  // sun disc with a soft edge and a wide glow
+  float size = u_skyParams.z;
+  float disc = smoothstep(1.0 - size * 1.15, 1.0 - size * 0.85, sd);
+  c = mix(c, u_sunCol * 1.08, disc);
+  c += u_sunCol * (pow(sd, 18.0) * 0.45 + pow(sd, 120.0) * 0.5) * u_skyParams.w;
+  o_col = vec4(c, 1.0);
+}
+`;
+
+// Tiles: an instanced pillow mesh fitted to 4 corners (so trapezoids in shape morphs work too).
+const TILE_VS = GLSL_COMMON + `
+layout(location=0) in vec3 a_uvw;      // u, v in [0,1]; w = height along the tile normal (units)
+layout(location=1) in vec3 a_nrm;      // normal in tile space (u, v, w axes)
+layout(location=2) in float a_edge;    // 0 centre -> 1 rim
+layout(location=3) in vec3 a_c0;
+layout(location=4) in vec3 a_c1;
+layout(location=5) in vec3 a_c2;
+layout(location=6) in vec3 a_c3;
+layout(location=7) in vec3 a_n0;
+layout(location=8) in vec3 a_n1;
+layout(location=9) in vec4 a_info;     // type, variant, row, state
+uniform mat4 u_viewProj;
+uniform mat4 u_model;
+out vec3 v_pos;
+out vec3 v_nrm;
+out vec2 v_uv;
+out float v_edge;
+out vec4 v_info;
+out vec3 v_tN;
+void main() {
+  float u = a_uvw.x, v = a_uvw.y;
+  vec3 p0 = mix(a_c0, a_c1, u), p1 = mix(a_c2, a_c3, u);
+  vec3 base = mix(p0, p1, v);
+  vec3 N = normalize(mix(a_n0, a_n1, u));
+  vec3 T = normalize(mix(a_c1 - a_c0, a_c3 - a_c2, v));
+  vec3 B = normalize(mix(a_c2 - a_c0, a_c3 - a_c1, u));
+  vec3 pos = base + N * a_uvw.z;
+  vec3 n = normalize(T * a_nrm.x + B * a_nrm.y + N * a_nrm.z);
+  vec4 wp = u_model * vec4(pos, 1.0);
+  v_pos = wp.xyz;
+  v_nrm = mat3(u_model) * n;
+  v_tN = mat3(u_model) * N;
+  v_uv = vec2(u, v);
+  v_edge = a_edge;
+  v_info = a_info;
+  gl_Position = u_viewProj * wp;
+}
+`;
+
+const TILE_FS = GLSL_COMMON + GLSL_SKY + `
+in vec3 v_pos;
+in vec3 v_nrm;
+in vec2 v_uv;
+in float v_edge;
+in vec4 v_info;
+in vec3 v_tN;
+out vec4 o_col;
+uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
+void main() {
+  vec3 n = normalize(v_nrm);
+  vec3 v = normalize(u_eye - v_pos);
+  vec3 l = u_sunDir;
+  float variant = v_info.y;
+  vec3 base = mix(u_tileBase, u_tileBase * vec3(1.02, 0.97, 0.98), step(0.5, fract(variant * 7.13)));
+  // gummy light: wrapped diffuse, sky fill, rim
+  float wrap = 0.45;
+  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
+  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
+  vec3 col = base * (u_sunCol * dif * 0.75 + skyUp * 0.55);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  col += u_sunCol * fres * 0.18;
+  // seam / soft cartoon edge
+  col = mix(col, u_tileSeam * (0.6 + 0.4 * dif), smoothstep(0.55, 1.0, v_edge) * 0.85);
+  o_col = vec4(applyFog(col, v_pos), 1.0);
+}
+`;
+
+// The blob: a sphere (plus eyes and features) deformed by spring values in the vertex shader.
+const BLOB_VS = GLSL_COMMON + `
+layout(location=0) in vec3 a_pos;     // unit-radius local space: x right, y up, z forward
+layout(location=1) in vec3 a_nrm;
+layout(location=2) in float a_part;   // 0 body, 1 eye white, 2 pupil, 3 feature A, 4 feature B
+uniform mat4 u_viewProj;
+uniform vec3 u_origin;                // ground contact point (world)
+uniform vec3 u_right, u_up, u_fwd;    // blob frame (world)
+uniform float u_radius;
+uniform vec4 u_squash;                // x: vertical scale, y: lean (shear x by y), z: jiggle x, w: jiggle z
+uniform vec4 u_stretch;               // xyz: local stretch dir, w: stretch factor (>=1)
+uniform vec4 u_wobble;                // x: time, y: amplitude, z: landing splat (0..1), w: blink
+uniform vec2 u_look;
+out vec3 v_pos;
+out vec3 v_nrm;
+out float v_part;
+out vec3 v_local;
+
+vec3 deform(vec3 p) {
+  // goo wobble: low-frequency surface waves
+  float w = sin(u_wobble.x * 9.0 + p.y * 3.1 + p.x * 2.3) * 0.5 + sin(u_wobble.x * 13.0 - p.z * 3.7) * 0.5;
+  p += normalize(p + 1e-4) * w * u_wobble.y;
+  // stretch along velocity, volume kept
+  float s = u_stretch.w;
+  vec3 dir = u_stretch.xyz;
+  float along = dot(p, dir);
+  vec3 perp = p - dir * along;
+  p = dir * along * s + perp / sqrt(s);
+  // squash: vertical scale with horizontal compensation (volume kept)
+  float sy = u_squash.x;
+  float sxz = 1.0 / sqrt(sy);
+  p = vec3(p.x * sxz, p.y * sy, p.z * sxz);
+  // lean and jiggle: shear by height
+  float hgt = p.y + sy; // 0 at the bottom
+  p.x += (u_squash.y + u_squash.z) * hgt;
+  p.z += u_squash.w * hgt;
+  // landing splat: flatten the bottom and spread it
+  float splat = u_wobble.z;
+  float bottom = smoothstep(-0.2, -1.0, p.y / sy);
+  p.xz *= 1.0 + bottom * splat * 0.35;
+  return p;
+}
+
+void main() {
+  vec3 p = a_pos;
+  if (a_part == 2.0) p.xy += u_look * 0.06;
+  if (a_part == 1.0 || a_part == 2.0) {
+    // blink: squash eyes vertically around their own centre height
+    p.y = mix(p.y, 0.55, u_wobble.w * 0.85);
+  }
+  vec3 q = deform(p);
+  // normal by finite differences of the deformation (cheap enough for ~800 verts)
+  vec3 t1 = normalize(cross(a_nrm, abs(a_nrm.y) < 0.9 ? vec3(0, 1, 0) : vec3(1, 0, 0)));
+  vec3 t2 = cross(a_nrm, t1);
+  vec3 q1 = deform(p + t1 * 0.02), q2 = deform(p + t2 * 0.02);
+  vec3 n = normalize(cross(q1 - q, q2 - q));
+  if (dot(n, a_nrm) < 0.0) n = -n;
+  float bottomY = -u_squash.x;
+  vec3 lp = vec3(q.x, q.y - bottomY, q.z) * u_radius;
+  vec3 wp = u_origin + u_right * lp.x + u_up * lp.y + u_fwd * lp.z;
+  v_pos = wp;
+  v_nrm = u_right * n.x + u_up * n.y + u_fwd * n.z;
+  v_part = a_part;
+  v_local = a_pos;
+  gl_Position = u_viewProj * vec4(wp, 1.0);
+}
+`;
+
+const BLOB_FS = GLSL_COMMON + GLSL_SKY + `
+in vec3 v_pos;
+in vec3 v_nrm;
+in float v_part;
+in vec3 v_local;
+out vec4 o_col;
+uniform vec3 u_body, u_belly, u_featA, u_featB, u_glow;
+void main() {
+  vec3 n = normalize(v_nrm);
+  vec3 v = normalize(u_eye - v_pos);
+  vec3 l = u_sunDir;
+  vec3 base = u_body;
+  if (v_part == 1.0) base = vec3(0.98, 0.97, 0.96);
+  else if (v_part == 2.0) base = vec3(0.08, 0.06, 0.12);
+  else if (v_part == 3.0) base = u_featA;
+  else if (v_part == 4.0) base = u_featB;
+  else base = mix(u_body, u_belly, smoothstep(0.1, 0.9, v_local.z * 0.7 - v_local.y * 0.6));
+  float wrap = 0.6;
+  float dif = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0);
+  vec3 skyUp = mix(u_below, u_upper, n.y * 0.5 + 0.5);
+  float ndv = max(dot(n, v), 0.0);
+  vec3 col = base * (u_sunCol * dif * 0.7 + skyUp * 0.5);
+  // fake subsurface: light leaking through the thin edges, and an inner glow
+  float fres = pow(1.0 - ndv, 2.5);
+  if (v_part == 0.0 || v_part >= 3.0) {
+    col += u_glow * (0.25 + 0.35 * fres);
+    col += u_sunCol * base * pow(max(dot(-v, l), 0.0), 3.0) * fres * 1.2;
+  }
+  // glossy highlight
+  vec3 h = normalize(l + v);
+  float spec = pow(max(dot(n, h), 0.0), 80.0);
+  col += u_sunCol * spec * (v_part == 2.0 ? 0.9 : 0.6);
+  col += vec3(1.0) * pow(max(dot(n, normalize(v + vec3(0.0, 0.6, 0.0))), 0.0), 40.0) * 0.18;
+  o_col = vec4(applyFog(col, v_pos), 1.0);
+}
+`;
+
+// Soft particles: camera-facing quads drawn as glossy droplets or soft puffs.
+const FX_VS = GLSL_COMMON + `
+layout(location=0) in vec2 a_corner;
+layout(location=1) in vec4 a_posSize;   // xyz, size
+layout(location=2) in vec4 a_col;       // rgb, alpha
+layout(location=3) in vec2 a_kind;      // x: 0 droplet, 1 puff, 2 sparkle; y: stretch
+layout(location=4) in vec3 a_vel;
+uniform mat4 u_viewProj;
+uniform vec3 u_camRight, u_camUp;
+out vec2 v_uv;
+out vec4 v_col;
+out float v_kind;
+out vec3 v_pos;
+void main() {
+  vec3 right = u_camRight, up = u_camUp;
+  // stretch droplets along their velocity on screen
+  float st = a_kind.y;
+  vec3 vdir = a_vel;
+  float vl = length(vdir);
+  vec3 off = right * a_corner.x + up * a_corner.y;
+  if (st > 0.0 && vl > 0.01) {
+    vec3 vd = vdir / vl;
+    off += vd * dot(off, vd) * st;
+  }
+  vec3 wp = a_posSize.xyz + off * a_posSize.w;
+  v_uv = a_corner;
+  v_col = a_col;
+  v_kind = a_kind.x;
+  v_pos = wp;
+  gl_Position = u_viewProj * vec4(wp, 1.0);
+}
+`;
+
+const FX_FS = GLSL_COMMON + GLSL_SKY + `
+in vec2 v_uv;
+in vec4 v_col;
+in float v_kind;
+in vec3 v_pos;
+out vec4 o_col;
+void main() {
+  float r2 = dot(v_uv, v_uv);
+  if (r2 > 1.0) discard;
+  vec3 col = v_col.rgb;
+  float a = v_col.a;
+  if (v_kind < 0.5) {
+    // droplet: shaded sphere with a highlight
+    vec3 n = vec3(v_uv, sqrt(1.0 - r2));
+    float lit = 0.65 + 0.35 * dot(n, normalize(vec3(-0.4, 0.6, 0.7)));
+    col *= lit;
+    col += vec3(1.0) * pow(max(dot(n, normalize(vec3(-0.35, 0.5, 0.8))), 0.0), 30.0) * 0.8;
+    a *= smoothstep(1.0, 0.85, r2);
+  } else if (v_kind < 1.5) {
+    a *= (1.0 - r2) * (1.0 - r2);
+  } else {
+    float s = max(1.0 - abs(v_uv.x) * 6.0, 0.0) * (1.0 - abs(v_uv.y)) + max(1.0 - abs(v_uv.y) * 6.0, 0.0) * (1.0 - abs(v_uv.x));
+    a *= clamp(s + (1.0 - r2) * 0.4 * (1.0 - r2), 0.0, 1.0);
+  }
+  vec3 fc = applyFog(col, v_pos);
+  o_col = vec4(fc, a);
+}
+`;
+
+// ---- src/render/meshes.js
+// Procedural meshes: the pillow tile, spheres, and blob bodies with their features.
+
+const TILE_NOMINAL = 1.6;
+
+// Pillow tile in tile space. Returns {data: Float32Array [u,v,w, nu,nv,nw, edge], index: Uint16Array}.
+// Rounded-rectangle rings stepping inward and up, so the top is a soft dome and the rim rolls down.
+function buildPillowMesh(opts) {
+  opts = opts || {};
+  const S = TILE_NOMINAL;
+  const gap = opts.gap != null ? opts.gap : 0.05;
+  const rc = opts.corner != null ? opts.corner : 0.30;
+  const K = 5; // segments per corner arc
+  // [inset from outline, height]
+  const rings = opts.rings || [
+    [0.0, -0.34], [0.0, -0.11], [0.03, -0.04], [0.075, -0.005], [0.14, 0.022], [0.26, 0.040], [0.45, 0.050], [0.62, 0.054],
+  ];
+  const ringPts = 4 * (K + 1);
+  const pos = [], ringIdx = [];
+  const half = S / 2 - gap;
+  for (let ri = 0; ri < rings.length; ri++) {
+    const [o, w] = rings[ri];
+    const hx = half - o, r = Math.max(rc - o, 0.03);
+    const idx = [];
+    const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; // counter-clockwise in (x, y)
+    for (let ci = 0; ci < 4; ci++) {
+      const [sx, sy] = corners[ci];
+      const cx = sx * (hx - r), cy = sy * (hx - r);
+      const a0 = ci * Math.PI / 2;
+      for (let k = 0; k <= K; k++) {
+        const a = a0 + (k / K) * (Math.PI / 2);
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        idx.push(pos.length / 4);
+        const edge = ri <= 1 ? 1 : clamp(1 - o / 0.26, 0, 1);
+        pos.push(x, y, w, edge);
+      }
+    }
+    ringIdx.push(idx);
+  }
+  const centre = pos.length / 4;
+  pos.push(0, 0, rings[rings.length - 1][1] + 0.004, 0);
+  const tris = [];
+  for (let ri = 0; ri < rings.length - 1; ri++) {
+    const a = ringIdx[ri], b = ringIdx[ri + 1];
+    for (let i = 0; i < ringPts; i++) {
+      const i1 = (i + 1) % ringPts;
+      tris.push(a[i], a[i1], b[i1], a[i], b[i1], b[i]);
+    }
+  }
+  const last = ringIdx[rings.length - 1];
+  for (let i = 0; i < ringPts; i++) tris.push(last[i], last[(i + 1) % ringPts], centre);
+  // smooth normals
+  const n = pos.length / 4, nrm = new Float64Array(n * 3);
+  for (let t = 0; t < tris.length; t += 3) {
+    const i0 = tris[t], i1 = tris[t + 1], i2 = tris[t + 2];
+    const ax = pos[i1 * 4] - pos[i0 * 4], ay = pos[i1 * 4 + 1] - pos[i0 * 4 + 1], az = pos[i1 * 4 + 2] - pos[i0 * 4 + 2];
+    const bx = pos[i2 * 4] - pos[i0 * 4], by = pos[i2 * 4 + 1] - pos[i0 * 4 + 1], bz = pos[i2 * 4 + 2] - pos[i0 * 4 + 2];
+    const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+    for (const i of [i0, i1, i2]) { nrm[i * 3] += cx; nrm[i * 3 + 1] += cy; nrm[i * 3 + 2] += cz; }
+  }
+  const data = new Float32Array(n * 7);
+  for (let i = 0; i < n; i++) {
+    let nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    if (nz < 0 && pos[i * 4 + 2] > -0.05) { nx = -nx; ny = -ny; nz = -nz; }
+    data[i * 7] = pos[i * 4] / S + 0.5;
+    data[i * 7 + 1] = pos[i * 4 + 1] / S + 0.5;
+    data[i * 7 + 2] = pos[i * 4 + 2];
+    data[i * 7 + 3] = nx; data[i * 7 + 4] = ny; data[i * 7 + 5] = nz;
+    data[i * 7 + 6] = pos[i * 4 + 3];
+  }
+  return { data, index: Uint16Array.from(tris) };
+}
+
+// Icosphere with `sub` subdivisions. Returns {pos: number[], tris: number[]} on the unit sphere.
+function icosphere(sub) {
+  const t = (1 + Math.sqrt(5)) / 2;
+  let v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+  v = v.map(([x, y, z]) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; });
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+    [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < sub; s++) {
+    const cache = new Map(), nf = [];
+    const mid = (a, b) => {
+      const key = a < b ? a * 65536 + b : b * 65536 + a;
+      let i = cache.get(key);
+      if (i == null) {
+        const [x, y, z] = [(v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2];
+        const l = Math.hypot(x, y, z); i = v.length; v.push([x / l, y / l, z / l]); cache.set(key, i);
+      }
+      return i;
+    };
+    for (const [a, b, c] of f) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+    f = nf;
+  }
+  return { pos: v, tris: f };
+}
+
+// Mesh builder that merges parts into one interleaved buffer [x,y,z, nx,ny,nz, part].
+function makeMeshBuilder() {
+  const data = [], index = [];
+  return {
+    // sphere/ellipsoid part: centre c, radii r (vec3), optional orientation basis (3 unit vectors)
+    ellipsoid(c, r, part, sub, basis) {
+      const ico = icosphere(sub == null ? 2 : sub);
+      const base = data.length / 7;
+      const B = basis || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      for (const [x, y, z] of ico.pos) {
+        const lx = x * r[0], ly = y * r[1], lz = z * r[2];
+        const px = c[0] + B[0][0] * lx + B[1][0] * ly + B[2][0] * lz;
+        const py = c[1] + B[0][1] * lx + B[1][1] * ly + B[2][1] * lz;
+        const pz = c[2] + B[0][2] * lx + B[1][2] * ly + B[2][2] * lz;
+        // ellipsoid normal
+        let nx = x / r[0], ny = y / r[1], nz = z / r[2];
+        const wx = B[0][0] * nx + B[1][0] * ny + B[2][0] * nz, wy = B[0][1] * nx + B[1][1] * ny + B[2][1] * nz, wz = B[0][2] * nx + B[1][2] * ny + B[2][2] * nz;
+        const l = Math.hypot(wx, wy, wz) || 1;
+        data.push(px, py, pz, wx / l, wy / l, wz / l, part);
+      }
+      for (const [a, b, cc] of ico.tris) index.push(base + a, base + b, base + cc);
+      return this;
+    },
+    // a soft cone (ear, beak, spike) from base centre along dir
+    cone(c, dir, len, rad, part, seg) {
+      seg = seg || 10;
+      const base = data.length / 7;
+      const d = norm3(dir);
+      const t1 = norm3(cross3(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), t2 = cross3(d, t1);
+      const rings = 5;
+      for (let i = 0; i <= rings; i++) {
+        const k = i / rings;
+        const rr = rad * Math.pow(1 - k, 0.8) * (0.85 + 0.15 * Math.sin(k * Math.PI));
+        for (let s = 0; s < seg; s++) {
+          const a = (s / seg) * Math.PI * 2;
+          const ox = Math.cos(a), oy = Math.sin(a);
+          const px = c[0] + d[0] * len * k + (t1[0] * ox + t2[0] * oy) * rr;
+          const py = c[1] + d[1] * len * k + (t1[1] * ox + t2[1] * oy) * rr;
+          const pz = c[2] + d[2] * len * k + (t1[2] * ox + t2[2] * oy) * rr;
+          const nn = norm3([t1[0] * ox + t2[0] * oy + d[0] * 0.4, t1[1] * ox + t2[1] * oy + d[1] * 0.4, t1[2] * ox + t2[2] * oy + d[2] * 0.4]);
+          data.push(px, py, pz, nn[0], nn[1], nn[2], part);
+        }
+      }
+      for (let i = 0; i < rings; i++) for (let s = 0; s < seg; s++) {
+        const a = base + i * seg + s, b = base + i * seg + (s + 1) % seg, cc = a + seg, dd = b + seg;
+        index.push(a, b, dd, a, dd, cc);
+      }
+      return this;
+    },
+    build() { return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(index) : new Uint16Array(index) }; },
+  };
+}
+
+function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+// Eyes sit high on the front so they peek over the top when seen from behind.
+function addEyes(mb, opts) {
+  opts = opts || {};
+  const spread = opts.spread || 0.34, lift = opts.lift || 0.55, size = opts.size || 0.25;
+  for (const sx of [-1, 1]) {
+    const e = norm3([sx * spread, lift, 0.76]);
+    const c = [e[0] * 0.84, e[1] * 0.84, e[2] * 0.84];
+    mb.ellipsoid(c, [size, size * 1.08, size * 0.9], 1, 2);
+    const pd = norm3([e[0] * 0.6, e[1] * 0.4, 1]);
+    mb.ellipsoid([c[0] + pd[0] * size * 0.72, c[1] + pd[1] * size * 0.72, c[2] + pd[2] * size * 0.72], [size * 0.48, size * 0.55, size * 0.3], 2, 1);
+  }
+  return mb;
+}
+
+// Body + eyes + the character's features. Features are placed in the undeformed local space,
+// so the vertex shader squashes and stretches them with the body.
+function buildBlobMesh(charName) {
+  const mb = makeMeshBuilder();
+  mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
+  addEyes(mb);
+  return mb.build();
+}
+
+// ---- src/render/palette.js
+// World palettes and sky settings. Colours are linear-ish sRGB 0..1 (no gamma pipeline; tuned by eye).
+
+function hex(h) {
+  const n = parseInt(h.replace('#', ''), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+const WORLDS = [
+  null,
+  {
+    name: 'Sunset Candy',
+    zenith: hex('#9a5fa6'), upper: hex('#e98aa8'), horizon: hex('#ffc59a'), below: hex('#d690b4'), deep: hex('#7d5592'),
+    sunCol: hex('#fff0cf'), sunEl: 0.045, sunAz: 0.28, sunSize: 0.045, glow: 1.0,
+    cloudCol: hex('#f7c9dc'), cloudShade: hex('#b58bc4'),
+    tileBase: hex('#fbecd9'), tileAccent: hex('#ef5f7d'), tileSeam: hex('#c2667c'),
+    fog: [26, 150],
+    stars: 0.0, aurora: 0.0, specks: 0.0, lightning: 0.0,
+  },
+];
+
+// Sun direction from elevation and azimuth (azimuth 0 = straight ahead along +z, positive = to the right (-x)).
+function sunDirection(el, az, out) {
+  const ce = Math.cos(el);
+  out[0] = -Math.sin(az) * ce; out[1] = Math.sin(el); out[2] = Math.cos(az) * ce;
+  return out;
+}
+
+// ---- src/render/camera.js
+// Camera rig: behind and above the blob, rolls with the floor (eased), widens FOV with speed.
+
+const CAM = {
+  dist: 4.2, height: 1.55, lookAhead: 3.5, lookUp: 0.55,
+  rollK: 361, rollZ: 1.0,          // omega 19: 95% settled in ~0.25 s, critically damped
+  followK: 144, followZ: 1.0,       // lateral/anchor follow, omega 12
+  vertFollow: 0.55, vertK: 81,      // follows 55% of jump height, omega 9
+  fov: 64, fovMax: 72,
+};
+
+function makeCamera() {
+  return {
+    roll: { x: -Math.PI / 2, v: 0 }, // angle of the camera "up" in the x/y plane; floor (0,1) is +90deg
+    ax: { x: 0, v: 0 }, ay: { x: 0, v: 0 }, az: { x: 0, v: 0 }, hv: { x: 0, v: 0 },
+    eye: new Float32Array(3), target: new Float32Array(3), up: new Float32Array(3),
+    fov: CAM.fov, inited: false, falling: false, fallHold: null,
+  };
+}
+
+// st: interpolated player view {x,y,z,nx,ny,h,vz,speedRatio,falling}
+function cameraUpdate(cam, st, dt) {
+  const targetRoll = Math.atan2(st.cy, st.cx);
+  if (!cam.inited) {
+    cam.roll.x = targetRoll; cam.roll.v = 0;
+    cam.hv.x = st.h * CAM.vertFollow;
+  }
+  // roll (shortest way round)
+  const sub = Math.max(1, Math.ceil(dt / (1 / 240)));
+  const h = dt / sub;
+  for (let i = 0; i < sub; i++) {
+    const err = wrapAngle(targetRoll - cam.roll.x);
+    const c = 2 * Math.sqrt(CAM.rollK) * CAM.rollZ;
+    cam.roll.v += (CAM.rollK * err - c * cam.roll.v) * h;
+    cam.roll.x += cam.roll.v * h;
+  }
+  const ux = Math.cos(cam.roll.x), uy = Math.sin(cam.roll.x);
+  // anchor: the blob's ground point plus part of its height above the floor
+  const gx = st.x - st.nx * st.h, gy = st.y - st.ny * st.h;
+  const hTarget = st.falling ? cam.hv.x : Math.max(0, st.h) * CAM.vertFollow;
+  for (let i = 0; i < sub; i++) springStep(cam.hv, hTarget, CAM.vertK, 1.0, h);
+  const axT = gx + st.nx * cam.hv.x, ayT = gy + st.ny * cam.hv.x, azT = st.z;
+  if (!cam.inited || st.snap) {
+    cam.ax.x = axT; cam.ay.x = ayT; cam.az.x = azT; cam.ax.v = cam.ay.v = cam.az.v = 0;
+    cam.inited = true;
+  }
+  if (st.falling) {
+    // stop following the fall; keep running forward a little and look down at the blob
+    if (!cam.fallHold) cam.fallHold = { x: cam.ax.x, y: cam.ay.x };
+    cam.ax.x = cam.fallHold.x; cam.ay.x = cam.fallHold.y;
+    cam.az.x += st.vz * 0.35 * dt;
+  } else {
+    cam.fallHold = null;
+    for (let i = 0; i < sub; i++) {
+      springStep(cam.ax, axT, CAM.followK, CAM.followZ, h);
+      springStep(cam.ay, ayT, CAM.followK, CAM.followZ, h);
+    }
+    // z follows tightly (the run is fast; lag would change the framing with speed)
+    cam.az.x = azT;
+  }
+  cam.eye[0] = cam.ax.x + ux * CAM.height; cam.eye[1] = cam.ay.x + uy * CAM.height; cam.eye[2] = cam.az.x - CAM.dist;
+  if (st.falling) {
+    cam.target[0] = st.x; cam.target[1] = st.y; cam.target[2] = st.z;
+  } else {
+    cam.target[0] = cam.ax.x + ux * CAM.lookUp; cam.target[1] = cam.ay.x + uy * CAM.lookUp; cam.target[2] = cam.az.x + CAM.lookAhead;
+  }
+  cam.up[0] = ux; cam.up[1] = uy; cam.up[2] = 0;
+  const fovT = CAM.fov + (CAM.fovMax - CAM.fov) * clamp(st.speedRatio, 0, 1);
+  cam.fov += (fovT - cam.fov) * (1 - Math.exp(-dt * 4));
+}
+
+// ---- src/render/renderer.js
+// Renderer: sky, streamed tile chunks, the blob, particles.
+
+const CHUNK_ROWS = 16;
+const VIEW_BEHIND = 6, VIEW_AHEAD = 100;
+const TILE_FLOATS = 22;
+const MAX_FX = 320;
+
+function makeRenderer(canvas) {
+  const gl = glCreate(canvas);
+  if (!gl) return null;
+  const R = {
+    gl, canvas, level: null, chunks: new Map(), world: WORLDS[1],
+    view: M4.create(), proj: M4.create(), viewProj: M4.create(), invViewProj: M4.create(), model: M4.create(),
+    sunDir: new Float32Array(3), stats: { drawCalls: 0, instances: 0, tris: 0 },
+    dpr: 1, w: 0, h: 0, time: 0, blobChar: null,
+    fx: { n: 0, data: new Float32Array(MAX_FX * 16), parts: [] },
+  };
+  // programs
+  R.pSky = glProgram(gl, SKY_VS, SKY_FS, 'sky');
+  R.pTile = glProgram(gl, TILE_VS, TILE_FS, 'tile');
+  R.pBlob = glProgram(gl, BLOB_VS, BLOB_FS, 'blob');
+  R.pFx = glProgram(gl, FX_VS, FX_FS, 'fx');
+
+  // sky: one big triangle
+  R.skyVao = gl.createVertexArray();
+  gl.bindVertexArray(R.skyVao);
+  glAttribs(gl, glBuffer(gl, new Float32Array([-1, -1, 3, -1, -1, 3])), [[0, 2]]);
+
+  // tile mesh
+  const pillow = buildPillowMesh();
+  R.pillowCount = pillow.index.length;
+  R.pillowVbo = glBuffer(gl, pillow.data);
+  R.pillowIbo = glBuffer(gl, pillow.index, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
+
+  // fx quad
+  R.fxVao = gl.createVertexArray();
+  gl.bindVertexArray(R.fxVao);
+  glAttribs(gl, glBuffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), [[0, 2]]);
+  R.fxVbo = glBuffer(gl, R.fx.data, gl.DYNAMIC_DRAW);
+  glAttribs(gl, R.fxVbo, [[1, 4], [2, 4], [3, 2], [4, 3], [null, 3]], 1);
+  gl.bindVertexArray(null);
+  return R;
+}
+
+function rendererSetBlob(R, charName) {
+  const gl = R.gl;
+  if (R.blobChar === charName) return;
+  const m = buildBlobMesh(charName);
+  if (R.blobVao) { gl.deleteVertexArray(R.blobVao); gl.deleteBuffer(R.blobVbo); gl.deleteBuffer(R.blobIbo); }
+  R.blobVao = gl.createVertexArray();
+  gl.bindVertexArray(R.blobVao);
+  R.blobVbo = glBuffer(gl, m.data);
+  glAttribs(gl, R.blobVbo, [[0, 3], [1, 3], [2, 1]]);
+  R.blobIbo = glBuffer(gl, m.index, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER);
+  R.blobCount = m.index.length;
+  R.blobIndexType = m.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+  gl.bindVertexArray(null);
+  R.blobChar = charName;
+}
+
+function rendererSetLevel(R, level) {
+  for (const ch of R.chunks.values()) freeChunk(R, ch);
+  R.chunks.clear();
+  R.level = level;
+}
+
+function freeChunk(R, ch) {
+  const gl = R.gl;
+  gl.deleteBuffer(ch.vbo); gl.deleteVertexArray(ch.vao);
+}
+
+// Build the static instances for rows [r0, r1). Rows of one chunk never mix drum and non-drum rows.
+const _PA = makePoly(), _PB = makePoly();
+function buildChunk(R, r0, r1, drum) {
+  const gl = R.gl, lv = R.level;
+  const list = [];
+  for (let r = r0; r < r1; r++) {
+    polyFromShapes(_PA, lv.rowShapeA[r], lv.rowShapeB[r], lv.rowMix0[r], 0);
+    polyFromShapes(_PB, lv.rowShapeA[r], lv.rowShapeB[r], lv.rowMix1[r], 0);
+    const C = _PA.C, z0 = r * ROW_LEN, z1 = (r + 1) * ROW_LEN;
+    const round = SHAPE_LIST[lv.rowShapeA[r]].round && SHAPE_LIST[lv.rowShapeB[r]].round;
+    const tiles = lv.rowTiles[r];
+    for (let c = 0; c < C; c++) {
+      const type = tiles[c];
+      if (!TILE_SOLID[type]) continue;
+      const c1 = (c + 1) % C;
+      list.push(_PA.vx[c], _PA.vy[c], z0, _PA.vx[c1], _PA.vy[c1], z0, _PB.vx[c], _PB.vy[c], z1, _PB.vx[c1], _PB.vy[c1], z1);
+      if (round) {
+        // smooth normals at the shared vertices make round tubes look round
+        const cp = (c + C - 1) % C, cn = (c + 2) % C;
+        let ax = _PA.nx[cp] + _PA.nx[c], ay = _PA.ny[cp] + _PA.ny[c], al = Math.hypot(ax, ay);
+        let bx = _PA.nx[c] + _PA.nx[c1], by = _PA.ny[c] + _PA.ny[c1], bl = Math.hypot(bx, by);
+        list.push(ax / al, ay / al, 0, bx / bl, by / bl, 0);
+        void cn;
+      } else {
+        list.push(_PA.nx[c], _PA.ny[c], 0, _PA.nx[c], _PA.ny[c], 0);
+      }
+      list.push(type, hash01(r * 131 + c * 7 + 3), r, 0);
+    }
+  }
+  const data = new Float32Array(list);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, R.pillowVbo);
+  glAttribs(gl, R.pillowVbo, [[0, 3], [1, 3], [2, 1]]);
+  const vbo = glBuffer(gl, data);
+  glAttribs(gl, vbo, [[3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4]], 1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.pillowIbo);
+  gl.bindVertexArray(null);
+  return { r0, r1, drum, vao, vbo, count: data.length / TILE_FLOATS };
+}
+
+// Keep chunks covering the visible rows; build missing ones, free far ones.
+function streamChunks(R, row) {
+  const lv = R.level;
+  const lo = Math.max(0, row - VIEW_BEHIND), hi = Math.min(lv.rows, row + VIEW_AHEAD);
+  const want = new Set();
+  // chunk boundaries: every CHUNK_ROWS, plus drum boundaries
+  let r = Math.floor(lo / CHUNK_ROWS) * CHUNK_ROWS;
+  // walk back to a drum start if inside one
+  while (r < hi) {
+    const d = lv.rowDrum[r];
+    let end = Math.min(lv.rows, (Math.floor(r / CHUNK_ROWS) + 1) * CHUNK_ROWS);
+    for (let k = r + 1; k < end; k++) if (lv.rowDrum[k] !== d) { end = k; break; }
+    const key = r;
+    want.add(key);
+    if (!R.chunks.has(key)) R.chunks.set(key, buildChunk(R, r, end, d));
+    r = end;
+  }
+  for (const [key, ch] of R.chunks) if (!want.has(key)) { freeChunk(R, ch); R.chunks.delete(key); }
+}
+
+function setSkyUniforms(R, prog) {
+  const gl = R.gl, W = R.world, u = prog.u;
+  gl.uniform3fv(u.u_sunDir, R.sunDir);
+  gl.uniform3fv(u.u_sunCol, W.sunCol);
+  gl.uniform3fv(u.u_zenith, W.zenith); gl.uniform3fv(u.u_upper, W.upper); gl.uniform3fv(u.u_horizon, W.horizon);
+  gl.uniform3fv(u.u_below, W.below); gl.uniform3fv(u.u_deep, W.deep);
+  if (u.u_cloudCol) { gl.uniform3fv(u.u_cloudCol, W.cloudCol); gl.uniform3fv(u.u_cloudShade, W.cloudShade); }
+  gl.uniform4f(u.u_skyParams, R.time, R.clouds != null ? R.clouds : 0.5, W.sunSize, W.glow);
+  if (u.u_skyParams2) gl.uniform4f(u.u_skyParams2, W.stars, W.aurora, W.specks, R.flash || 0);
+  gl.uniform3fv(u.u_eye, R.eye);
+  gl.uniform2f(u.u_fog, W.fog[0], W.fog[1]);
+}
+
+function rendererResize(R, w, h, dpr) {
+  if (w === R.w && h === R.h && dpr === R.dpr) return;
+  R.w = w; R.h = h; R.dpr = dpr;
+  R.canvas.width = Math.round(w * dpr); R.canvas.height = Math.round(h * dpr);
+}
+
+// view: { cam, blob: {...}, row }
+function rendererDraw(R, view) {
+  const gl = R.gl, cam = view.cam;
+  R.stats.drawCalls = 0; R.stats.instances = 0; R.stats.tris = 0;
+  R.eye = cam.eye;
+  const aspect = R.canvas.width / R.canvas.height;
+  M4.perspective(R.proj, cam.fov * Math.PI / 180, aspect, 0.05, 400);
+  M4.lookAt(R.view, cam.eye[0], cam.eye[1], cam.eye[2], cam.target[0], cam.target[1], cam.target[2], cam.up[0], cam.up[1], cam.up[2]);
+  M4.mul(R.viewProj, R.proj, R.view);
+  M4.invert(R.invViewProj, R.viewProj);
+  sunDirection(R.world.sunEl, R.world.sunAz, R.sunDir);
+
+  gl.viewport(0, 0, R.canvas.width, R.canvas.height);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  // tiles
+  streamChunks(R, view.row);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  const pt = R.pTile;
+  gl.useProgram(pt.prog);
+  gl.uniformMatrix4fv(pt.u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, pt);
+  gl.uniform3fv(pt.u.u_tileBase, R.world.tileBase);
+  gl.uniform3fv(pt.u.u_tileAccent, R.world.tileAccent);
+  gl.uniform3fv(pt.u.u_tileSeam, R.world.tileSeam);
+  for (const ch of R.chunks.values()) {
+    if (!ch.count) continue;
+    if (ch.drum >= 0) {
+      const a = drumAngle(R.level.drums[ch.drum], view.simTime);
+      M4.identity(R.model); const c = Math.cos(a), s = Math.sin(a);
+      R.model[0] = c; R.model[1] = s; R.model[4] = -s; R.model[5] = c;
+    } else M4.identity(R.model);
+    gl.uniformMatrix4fv(pt.u.u_model, false, R.model);
+    gl.bindVertexArray(ch.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, R.pillowCount, gl.UNSIGNED_SHORT, 0, ch.count);
+    R.stats.drawCalls++; R.stats.instances += ch.count; R.stats.tris += ch.count * R.pillowCount / 3;
+  }
+
+  // blob
+  if (view.blob && R.blobVao) drawBlob(R, view.blob);
+
+  // sky last (depth 0.9999, only where nothing was drawn)
+  gl.disable(gl.CULL_FACE);
+  gl.depthMask(false);
+  gl.useProgram(R.pSky.prog);
+  gl.uniformMatrix4fv(R.pSky.u.u_invViewProj, false, R.invViewProj);
+  setSkyUniforms(R, R.pSky);
+  gl.bindVertexArray(R.skyVao);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  R.stats.drawCalls++;
+
+  // particles (blended, no depth write)
+  drawFx(R, cam);
+  gl.depthMask(true);
+  gl.bindVertexArray(null);
+}
+
+function drawBlob(R, b) {
+  const gl = R.gl, p = R.pBlob, u = p.u;
+  gl.useProgram(p.prog);
+  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, p);
+  gl.uniform3f(u.u_origin, b.ox, b.oy, b.oz);
+  gl.uniform3f(u.u_right, b.rx, b.ry, b.rz);
+  gl.uniform3f(u.u_up, b.ux, b.uy, b.uz);
+  gl.uniform3f(u.u_fwd, b.fx, b.fy, b.fz);
+  gl.uniform1f(u.u_radius, TUNE.radius);
+  gl.uniform4f(u.u_squash, b.sy, b.lean, b.jigX, b.jigZ);
+  gl.uniform4f(u.u_stretch, b.sdx, b.sdy, b.sdz, b.st);
+  gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);
+  gl.uniform2f(u.u_look, b.lookX, b.lookY);
+  gl.uniform3fv(u.u_body, b.body); gl.uniform3fv(u.u_belly, b.belly);
+  gl.uniform3fv(u.u_featA, b.featA); gl.uniform3fv(u.u_featB, b.featB); gl.uniform3fv(u.u_glow, b.glow);
+  // the blob's local frame (right, up, forward) is mirrored in world space, so skip culling
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(R.blobVao);
+  gl.drawElements(gl.TRIANGLES, R.blobCount, R.blobIndexType, 0);
+  R.stats.drawCalls++; R.stats.tris += R.blobCount / 3;
+}
+
+// ---- particles ----------------------------------------------------------------------------
+// Each particle: pos, vel, gravity dir, life, size, colour, kind. Updated on the CPU (no allocation).
+function fxSpawn(R, kind, x, y, z, vx, vy, vz, gx, gy, gz, life, size, r, g, b, a) {
+  const P = R.fx.parts;
+  let p = null;
+  for (let i = 0; i < P.length; i++) if (P[i].life <= 0) { p = P[i]; break; }
+  if (!p) { if (P.length >= MAX_FX) return; p = {}; P.push(p); }
+  p.kind = kind; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.gx = gx; p.gy = gy; p.gz = gz;
+  p.life = life; p.max = life; p.size = size; p.r = r; p.g = g; p.b = b; p.a = a;
+}
+
+function fxUpdate(R, dt) {
+  const P = R.fx.parts;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    p.vx += p.gx * dt; p.vy += p.gy * dt; p.vz += p.gz * dt;
+    if (p.kind === 1) { const k = Math.exp(-dt * 5); p.vx *= k; p.vy *= k; p.vz *= k; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+  }
+}
+
+function drawFx(R, cam) {
+  const gl = R.gl, P = R.fx.parts, D = R.fx.data;
+  let n = 0;
+  for (let i = 0; i < P.length && n < MAX_FX; i++) {
+    const p = P[i];
+    if (p.life <= 0) continue;
+    const k = p.life / p.max;
+    const o = n * 16;
+    const size = p.kind === 1 ? p.size * (1.6 - 0.6 * k) : p.size * (0.4 + 0.6 * Math.min(1, k * 2.5));
+    D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.z; D[o + 3] = size;
+    D[o + 4] = p.r; D[o + 5] = p.g; D[o + 6] = p.b; D[o + 7] = p.a * (p.kind === 1 ? k : Math.min(1, k * 3));
+    D[o + 8] = p.kind; D[o + 9] = p.kind === 0 ? 0.9 : 0;
+    D[o + 10] = p.vx; D[o + 11] = p.vy; D[o + 12] = p.vz;
+    n++;
+  }
+  if (!n) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, R.fxVbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 16);
+  gl.useProgram(R.pFx.prog);
+  const u = R.pFx.u;
+  gl.uniformMatrix4fv(u.u_viewProj, false, R.viewProj);
+  setSkyUniforms(R, R.pFx);
+  // camera right/up from the view matrix rows
+  gl.uniform3f(u.u_camRight, R.view[0], R.view[4], R.view[8]);
+  gl.uniform3f(u.u_camUp, R.view[1], R.view[5], R.view[9]);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindVertexArray(R.fxVao);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+  gl.disable(gl.BLEND);
+  R.stats.drawCalls++;
+}
+
+// ---- src/game/input.js
+// Keyboard input (touch is added in the touch module). Produces {steer, jump, duck} for the sim.
+
+function makeInput(target) {
+  const keys = new Set();
+  const I = {
+    keys, touch: { left: false, right: false, jump: false, duck: false },
+    onPause: null, onAny: null, enabled: true,
+    state: { steer: 0, jump: false, duck: false },
+    read() {
+      const k = keys, t = I.touch;
+      const left = k.has('KeyA') || k.has('ArrowLeft') || t.left;
+      const right = k.has('KeyD') || k.has('ArrowRight') || t.right;
+      I.state.steer = (right ? 1 : 0) - (left ? 1 : 0);
+      I.state.jump = k.has('Space') || k.has('KeyW') || k.has('ArrowUp') || t.jump;
+      I.state.duck = k.has('KeyS') || k.has('ArrowDown') || t.duck;
+      return I.state;
+    },
+    clear() { keys.clear(); Object.keys(I.touch).forEach((n) => { I.touch[n] = false; }); },
+  };
+  const GAME_KEYS = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space']);
+  target.addEventListener('keydown', (e) => {
+    if (I.onAny) I.onAny();
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat && I.onPause) I.onPause(); e.preventDefault(); return; }
+    if (GAME_KEYS.has(e.code)) { keys.add(e.code); e.preventDefault(); }
+  });
+  target.addEventListener('keyup', (e) => { keys.delete(e.code); });
+  window.addEventListener('blur', () => I.clear());
+  return I;
+}
+
+// ---- src/game/play.js
+// A running level: owns the sim, interpolation, camera, blob visuals and effects.
+
+const BLOB_LOOKS = {
+  goob: { body: hex('#8be04e'), belly: hex('#c8f27e'), featA: hex('#6cc23a'), featB: hex('#ffffff'), glow: hex('#3f8f1c') },
+};
+
+function snapOf(sim) {
+  const p = sim.p, a = sim.anim;
+  return {
+    x: p.x, y: p.y, z: p.z, nx: p.nx, ny: p.ny, cx: p.cx, cy: p.cy, h: p.h,
+    vl: p.vl, vh: p.vh, vz: p.vz, grounded: p.grounded, falling: p.falling || sim.respawnTimer > 0,
+    sq: a.squash.x, sqv: a.squash.v, lean: a.lean.x, jigX: a.jigX.x, jigZ: a.jigZ.x, landT: a.landT, cling: p.cling,
+  };
+}
+
+function lerpSnap(a, b, t, out) {
+  for (const k in b) {
+    const va = a[k], vb = b[k];
+    out[k] = typeof vb === 'number' ? va + (vb - va) * t : vb;
+  }
+  // normals: renormalise
+  let l = Math.hypot(out.nx, out.ny) || 1; out.nx /= l; out.ny /= l;
+  l = Math.hypot(out.cx, out.cy) || 1; out.cx /= l; out.cy /= l;
+  return out;
+}
+
+function makePlay(R, level, charName) {
+  const sim = createSim(level, charName);
+  const P = {
+    R, level, sim, charName, loop: { acc: 0 }, cam: makeCamera(),
+    prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
+    blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
+    blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
+    onEvent: null,
+  };
+  P.view = Object.assign({}, P.cur);
+  rendererSetBlob(R, charName);
+  rendererSetLevel(R, level);
+  return P;
+}
+
+function playStep(P, input) {
+  P.prev = P.cur;
+  simStep(P.sim, input);
+  P.cur = snapOf(P.sim);
+  const evs = P.sim.events;
+  for (let i = 0; i < evs.length; i++) {
+    if (evs[i].type === EV.RESPAWN) P.snap = true;
+    playEvent(P, evs[i]);
+    if (P.onEvent) P.onEvent(evs[i]);
+  }
+  evs.length = 0;
+}
+
+// Advance by a frame: fixed steps for the sim, then visuals with the real frame dt.
+function playFrame(P, dt, input) {
+  let alpha = 1;
+  if (!P.paused) alpha = runFixed(P.loop, dt, () => playStep(P, input));
+  playVisuals(P, P.paused ? 0 : dt, alpha);
+}
+
+const _blob = { body: null };
+function playVisuals(P, dt, alpha) {
+  const R = P.R, sim = P.sim;
+  const v = lerpSnap(P.prev, P.cur, P.snap ? 1 : alpha, P.view);
+  R.time += dt;
+  // camera
+  const base = sim.level.rowSpeed[clamp(Math.floor(v.z / ROW_LEN), 0, sim.level.rows - 1)] * sim.char.run;
+  cameraUpdate(P.cam, {
+    x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
+    speedRatio: (v.vz - base) / (base * TUNE.speedBoost), falling: v.falling, snap: P.snap,
+  }, dt);
+  if (P.snap) { P.blobUp.x = Math.atan2(v.ny, v.nx); P.blobUp.v = 0; P.cam.roll.x = Math.atan2(v.cy, v.cx); P.cam.roll.v = 0; }
+  P.snap = false;
+  fxUpdate(R, dt);
+  // blob frame: up eased quickly towards the floor normal (wraps round corners smoothly)
+  const target = v.cling ? Math.atan2(-v.ny, -v.nx) : Math.atan2(v.ny, v.nx);
+  const sub = Math.max(1, Math.ceil(dt / (1 / 240)));
+  for (let i = 0; i < sub; i++) {
+    const err = wrapAngle(target - P.blobUp.x);
+    P.blobUp.v += (900 * err - 2 * 30 * P.blobUp.v) * (dt / sub);
+    P.blobUp.x += P.blobUp.v * (dt / sub);
+  }
+  const ux = Math.cos(P.blobUp.x), uy = Math.sin(P.blobUp.x);
+  const b = _blob;
+  b.ox = v.x; b.oy = v.y; b.oz = v.z;
+  if (v.cling) { b.ox = v.x; b.oy = v.y; }
+  b.ux = ux; b.uy = uy; b.uz = 0;
+  b.fx = 0; b.fy = 0; b.fz = 1;
+  b.rx = -uy; b.ry = ux; b.rz = 0; // right = fwd x up
+  // squash and stretch
+  b.sy = clamp(1 + v.sq, 0.45, 1.6);
+  b.lean = v.lean; b.jigX = v.jigX; b.jigZ = v.jigZ;
+  // stretch along velocity (local frame), volume kept in the shader
+  const lx = v.vl * 0.55, ly = v.grounded ? 0 : v.vh, lz = v.vz * 0.35;
+  const sp = Math.hypot(lx, ly, lz);
+  const st = clamp(1 + TUNE.stretchPer * sp, 1, TUNE.stretchMax);
+  b.st = st; b.sdx = sp > 1e-3 ? lx / sp : 0; b.sdy = sp > 1e-3 ? ly / sp : 0; b.sdz = sp > 1e-3 ? lz / sp : 1;
+  b.splat = clamp(-v.sq * 1.6, 0, 1);
+  b.wob = 0.012 + Math.min(0.03, Math.abs(v.sqv) * 0.0035);
+  P.blinkT -= dt;
+  b.blink = P.blinkT < 0.12 && P.blinkT > 0 ? Math.sin((P.blinkT / 0.12) * Math.PI) : 0;
+  if (P.blinkT <= 0) P.blinkT = 2.5 + hash01(Math.floor(R.time * 10)) * 3;
+  b.lookX = clamp(v.vl / TUNE.steerMax, -1, 1); b.lookY = clamp(v.vh * 0.08, -1, 1);
+  const L = P.look;
+  b.body = L.body; b.belly = L.belly; b.featA = L.featA; b.featB = L.featB; b.glow = L.glow;
+  P.blobView = b;
+}
+
+function playRender(P) {
+  const R = P.R, v = P.view;
+  rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t });
+}
+
+// ---- effects from sim events -----------------------------------------------------------------
+function playEvent(P, e) {
+  const R = P.R, p = P.sim.p, L = P.look;
+  const nx = p.nx, ny = p.ny;
+  // tangent axes on the floor: lateral (rx, ry, 0) and forward (0,0,1)
+  const rx = -ny, ry = nx;
+  const rng = (i) => hash01(P.sim.steps * 31 + i * 7);
+  switch (e.type) {
+    case EV.LAND: {
+      const imp = e.a;
+      if (imp < 2) break;
+      const n = Math.round(clamp(imp * 0.55, 2, 9));
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + rng(i) * 0.8;
+        const out = 1.8 + rng(i + 50) * 2.2 + imp * 0.12, upv = 2.2 + rng(i + 90) * 2.5;
+        const lat = Math.cos(ang) * out, fwd = Math.sin(ang) * out;
+        fxSpawn(R, 0, p.x + nx * 0.08, p.y + ny * 0.08, p.z,
+          rx * lat + nx * upv, ry * lat + ny * upv, fwd + p.vz * 0.6,
+          -nx * 22, -ny * 22, 0, 0.42 + rng(i + 9) * 0.2, 0.055 + rng(i + 3) * 0.05,
+          L.belly[0], L.belly[1], L.belly[2], 0.95);
+      }
+      for (let i = 0; i < 3; i++) {
+        const lat = (i - 1) * 0.35;
+        fxSpawn(R, 1, p.x + rx * lat + nx * 0.1, p.y + ry * lat + ny * 0.1, p.z - 0.1,
+          rx * lat * 3 + nx * 0.6, ry * lat * 3 + ny * 0.6, p.vz * 0.7, 0, 0, 0, 0.45, 0.32 + imp * 0.015,
+          1, 0.95, 0.92, 0.35);
+      }
+      break;
+    }
+    case EV.BOUNCE: {
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const out = 3 + rng(i) * 2;
+        fxSpawn(R, 0, p.x, p.y, p.z, rx * Math.cos(ang) * out + nx * 3, ry * Math.cos(ang) * out + ny * 3, Math.sin(ang) * out + p.vz * 0.5,
+          -nx * 22, -ny * 22, 0, 0.5, 0.07, L.belly[0], L.belly[1], L.belly[2], 0.95);
+      }
+      break;
+    }
+    case EV.JUMP: {
+      for (let i = 0; i < 3; i++) {
+        fxSpawn(R, 0, p.x, p.y, p.z - 0.2, rx * (rng(i) - 0.5) * 2 + nx * 1.2, ry * (rng(i) - 0.5) * 2 + ny * 1.2, p.vz * 0.4,
+          -nx * 20, -ny * 20, 0, 0.3, 0.05, L.belly[0], L.belly[1], L.belly[2], 0.9);
+      }
+      break;
+    }
+  }
+}
+
+// ---- src/game/main.js
+// Boot and the frame loop.
+
+const GAME = {
+  R: null, play: null, input: null, manual: false, last: 0, dprCap: 1.5,
+  frameMs: new Float32Array(120), frameIdx: 0, jsMs: 0,
+};
+
+function levelText(name) {
+  if (typeof LEVEL_TEXT !== 'undefined' && LEVEL_TEXT[name]) return Promise.resolve(LEVEL_TEXT[name]);
+  return fetch(`levels/${name}.txt?${Date.now()}`).then((r) => { if (!r.ok) throw new Error('no level ' + name); return r.text(); });
+}
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap);
+  rendererResize(GAME.R, w, h, dpr);
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (GAME.manual) return;
+  const dt = GAME.last ? Math.min((now - GAME.last) / 1000, 0.1) : 1 / 60;
+  GAME.last = now;
+  const t0 = performance.now();
+  if (GAME.play) {
+    playFrame(GAME.play, dt, GAME.input.read());
+    playRender(GAME.play);
+  }
+  GAME.jsMs = performance.now() - t0;
+  GAME.frameMs[GAME.frameIdx++ % GAME.frameMs.length] = dt * 1000;
+}
+
+async function startLevel(name, charName) {
+  const text = await levelText(name);
+  const level = parseLevel(text, name);
+  GAME.play = makePlay(GAME.R, level, charName || 'goob');
+  return GAME.play;
+}
+
+async function boot() {
+  const canvas = document.getElementById('c');
+  GAME.R = makeRenderer(canvas);
+  if (!GAME.R) { document.body.classList.add('nogl'); return; }
+  GAME.input = makeInput(window);
+  GAME.input.onPause = () => { if (GAME.play) GAME.play.paused = !GAME.play.paused; };
+  window.addEventListener('resize', resize);
+  resize();
+  const q = new URLSearchParams(location.search);
+  await startLevel(q.get('level') || 'dev/feel', q.get('char') || 'goob');
+  if (q.has('manual')) GAME.manual = true;
+  requestAnimationFrame(frame);
+  window.__goo.ready = true;
+}
+
+// Test hooks (used by tools/shoot.mjs). Harmless in the shipped game.
+window.__goo = {
+  ready: false,
+  manual(on) { GAME.manual = on !== false; },
+  // Advance game time by `sec` in 1/60 s frames with the given input (object or function of sim steps).
+  advance(sec, input) {
+    const n = Math.max(1, Math.round(sec * 60));
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) {
+      const inp = typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
+      playFrame(GAME.play, 1 / 60, inp);
+    }
+    const t1 = performance.now();
+    playRender(GAME.play);
+    const t2 = performance.now();
+    return { simMs: t1 - t0, renderMs: t2 - t1 };
+  },
+  render() { playRender(GAME.play); },
+  state() {
+    const s = GAME.play.sim, p = s.p;
+    return { t: s.t, z: p.z, c: p.c, d: p.d, h: p.h, vh: p.vh, vl: p.vl, vz: p.vz, grounded: p.grounded, falls: s.falls,
+      checkpoint: s.checkpoint, finished: s.finished, roll: GAME.play.cam.roll.x, sq: s.anim.squash.x };
+  },
+  stats() { return Object.assign({}, GAME.R.stats, { jsMs: GAME.jsMs }); },
+  tune(k, v) { if (k in TUNE) TUNE[k] = v; else if (k in CAM) CAM[k] = v; return [TUNE[k], CAM[k]]; },
+  start: startLevel,
+  set(obj) { Object.assign(GAME.play.sim.p, obj); },
+};
+
+window.addEventListener('load', () => { boot().catch((e) => { console.error(e); document.body.classList.add('err'); }); });
+
+</script>
+</body>
+</html>
