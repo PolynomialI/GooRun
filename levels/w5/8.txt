@@ -1,0 +1,143 @@
+// World 5, level 8: the last level. Everything in the game, at 12 u/s, four checkpoints.
+title  Last Light
+speed  12
+sky    time=0.85 clouds=0.6
+shape  square
+start  col=1
+
+pattern sq
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+pattern hx
+## ## ## ## ## ##
+
+pattern rd
+############
+
+run sq x24
+#o# ### ### ###  x4
+// warm-up: holes, a strip, a ring
+#.# ### ### ###  x4
+o.o ### ### ###  x2
+>>> ### ### ###  x2
+run ring
+run ring
+.:. ... ... ...
+run sq x8
+// pads and currents
+[[[ ### ### ###  x4
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+]]] ### ### ###  x6
+run sq x8
+// goo, beats
+~~~ ### ### ###  x4
+AAA ### ### ###  x4
+BBB ### ### ###  x4
+run sq x8
+!check col=1
+run sq x6
+// crumble and ice
+%%% ### ### ###  x8
+*** *** *** ***  x6
+*.* *** *** ***  x4
+run sq x8
+// a golden drop on the ceiling
+... ### ### ###  x6
+... ### #g# ###
+... ### ### ###  x5
+### ### ### ###  x6
+// a drum
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run sq x8
+!check col=1
+run sq x4
+!morph hex 8
+run hx x8
+.. ## ## ## ## ##  x6
+.. .. ## ## ## ##  x6
+.. .. #o ## ## ##  x4
+run hx x6
+!morph round12 8
+run rd x6
+###.........  x3
+.###........  x3
+..###.......  x3
+...#G#......
+...###......  x2
+############  x8
+!morph square 8
+run sq x8
+!check col=1
+run sq x6
+// conveyors on the walls, crumble on the floor
+%%% ]]] ### [[[  x8
+... ]]] ### [[[  x6
+... ### #o# ###  x4
+### ### ### ###  x6
+// a pad chain
+#^# ### ### ###
+.:. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+.^. ... ... ...  x2
+.:. ... ... ...
+.'. ... ... ...
+.:. ... ... ...
+### ### ### ###  x8
+// two drums
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+run ring
+!drum beat=1.8 turn=0.45
+### ### ... ...  x6
+!enddrum
+run ring
+run sq x8
+!check col=1
+run sq x6
+// a hole field in the storm
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+#.o ### ### ###  x4
+### ### ### ###  x6
+// shuttles
+mmm ... ... ...  x8
+### ... ... ...  x2
+mmm ... ... ...  x8
+### ### ### ###  x6
+// across a gap into a pentagon
+... ... ... ...
+!shape pent
+## ## ## ## ##  x10
+.. ## ## ## ##  x6
+.. .. ## ## ##  x6
+.. .. #o ## ##  x4
+## ## ## ## ##  x8
+// beats in the pentagon
+AA BB AA BB AA  x6
+BB AA BB AA BB  x6
+## ## ## ## ##  x6
+// two lanes over the sky
+## .. ## .. ..  x10
+#o .. o# .. ..  x4
+## ## ## ## ##  x8
+// last: the pentagon opens onto the final bridge, a golden drop at the end of the game
+## .. .. .. ..  x12
+#g .. .. .. ..
+## .. .. .. ..  x14
+#o .. .. .. ..  x4
+!finish
+## .. .. .. ..  x10

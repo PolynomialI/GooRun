@@ -1,0 +1,112 @@
+// World 5, level 6: the big bends. Square, hexagon, round, a sixteen-lane tube, all in storm light.
+title  Thunder Coil
+speed  11.5
+sky    time=0.65 clouds=0.5
+shape  square
+start  col=1
+
+pattern sq
+### ### ### ###
+
+pattern hx
+## ## ## ## ## ##
+
+pattern rd
+############
+
+pattern oc
+## ## ## ## ## ## ## ##
+
+pattern r16
+################
+
+run sq x24
+#o# ### ### ###  x4
+!morph hex 8
+run hx x8
+.. ## ## ## ## ##  x8
+.. .. ## ## ## ##  x6
+.. .. #o ## ## ##  x4
+run hx x8
+!morph round12 8
+run rd x8
+###.........  x3
+.###........  x3
+..###.......  x3
+...###......  x3
+....#o#.....  x3
+.....###....  x3
+############  x8
+!check col=0
+run rd x6
+// a golden drop in a ring of the round tube
+............
+.G..........
+............
+############  x8
+!morph square 8
+run sq x8
+// across a gap to an octagon
+... ... ... ...
+!shape oct
+run oc x10
+.. ## ## ## ## ## ## ##  x4
+## .. ## ## ## ## ## ##  x4
+## ## .. ## ## ## ## ##  x4
+## ## ## .. #o ## ## ##  x4
+run oc x8
+!check col=0
+run oc x6
+!morph round16 8
+run r16 x8
+// big tube corkscrew
+####............  x3
+.####...........  x3
+..####..........  x3
+...####.........  x3
+....####........  x3
+.....####.......  x3
+......##g#......
+......####......  x2
+################  x8
+// stripes round the big tube
+#.#.#.#.#.#.#.#.  x8
+################  x4
+.#.#.#.#.#.#.#.#  x8
+################  x8
+!morph oct 8
+run oc x8
+// beats round the octagon
+AA BB AA BB AA BB AA BB  x6
+BB AA BB AA BB AA BB AA  x6
+run oc x8
+// a drum in the octagon
+.. .. .. .. .. .. .. ..
+!drum beat=2 turn=0.5
+## ## ## ## ## ## ## ##  x8
+!enddrum
+.. .. .. .. .. .. .. ..
+run oc x8
+!check col=0
+run oc x6
+// two lanes across the sky
+## .. .. .. ## .. .. ..  x10
+#o .. .. .. o# .. .. ..  x4
+## ## ## ## ## ## ## ##  x8
+// a hexagon-sized squeeze in the octagon: one face at a time
+## .. .. .. .. .. .. ..  x4
+.. ## .. .. .. .. .. ..  x4
+.. .. ## .. .. .. .. ..  x4
+.. .. .. #o .. .. .. ..  x4
+.. .. .. ## ## ## ## ##  x6
+## ## ## ## ## ## ## ##  x8
+// shuttles in the octagon
+mm ## ## ## mm ## ## ##  x8
+## ## ## ## ## ## ## ##  x6
+// last: the bridge with a golden drop
+## .. .. .. .. .. .. ..  x8
+#g .. .. .. .. .. .. ..
+## .. .. .. .. .. .. ..  x12
+#o .. .. .. .. .. .. ..  x4
+!finish
+## .. .. .. .. .. .. ..  x10

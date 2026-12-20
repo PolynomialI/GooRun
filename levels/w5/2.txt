@@ -1,0 +1,90 @@
+// World 5, level 2: the pentagon. Five wide faces, sharp corners, storm light.
+title  Pentacle Rain
+speed  11
+sky    time=0.45 clouds=0.55
+shape  pent
+start  col=0
+
+pattern pe
+## ## ## ## ##
+
+pattern ring
+.. .. .. .. ..
+
+run pe x24
+#o ## ## ## ##  x4
+// faces drop away one by one: roll round
+.. ## ## ## ##  x8
+.. .. ## ## ##  x8
+.. .. #o ## ##  x4
+.. .. ## ## ##  x4
+run pe x8
+// and the other way
+## ## ## ## ..  x8
+## ## ## .. ..  x8
+o# ## ## .. ..  x4
+run pe x8
+!check col=0
+run pe x6
+// rings in the pentagon
+>> ## ## ## ##  x2
+run ring
+run ring
+.: .. .. .. ..
+run pe x8
+// a spiral of holes
+.. ## ## ## ##  x4
+## .. ## ## ##  x4
+## ## .. ## ##  x4
+## ## ## .. ##  x4
+## ## ## ## ..  x4
+#o ## ## ## ##  x4
+run pe x8
+// a golden drop on the far face
+.. .. ## ## ..  x8
+.. .. ## #g ..
+.. .. ## ## ..  x5
+run pe x8
+!check col=0
+run pe x6
+// beats on the pentagon
+AA BB AA BB AA  x6
+BB AA BB AA BB  x6
+run pe x8
+// crumble faces
+%% %% ## ## ##  x8
+## ## ## ## ##  x4
+## %% %% ## ##  x8
+run pe x8
+// two lanes across the sky
+## .. ## .. ..  x10
+#o .. o# .. ..  x4
+## .. ## .. ..  x10
+run pe x8
+// a golden drop in a ring
+run ring
+.G .. .. .. ..
+run ring
+run pe x8
+!check col=0
+run pe x6
+// winding lane
+#. .. .. .. ..  x4
+## .. .. .. ..  x2
+.# #. .. .. ..  x4
+.. ## .. .. ..  x2
+.. .# #o .. ..  x4
+.. .. ## ## ##  x6
+run pe x8
+// a shuttle on each of two faces
+mm ## ## mm ##  x8
+## ## ## ## ##  x4
+.. mm ## .. mm  x8
+## ## ## ## ##  x8
+// last: the pentagon opens to a bridge, a golden drop on it
+## .. .. .. ..  x8
+#g .. .. .. ..
+## .. .. .. ..  x12
+#o .. .. .. ..  x4
+!finish
+## .. .. .. ..  x10

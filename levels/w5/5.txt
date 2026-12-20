@@ -1,0 +1,105 @@
+// World 5, level 5: ice and currents in the dark. Slides and pulls under the lightning.
+title  Glass Current
+speed  11.5
+sky    time=0.6 clouds=0.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ice
+*** *** *** ***
+
+pattern ring
+... ... ... ...
+
+run open x24
+#o# ### ### ###  x4
+run ice x8
+[[[ ### ### ###  x6
+run ice x6
+]]] ### ### ###  x6
+run open x8
+// ice with a hole, a current pushing at it
+*** *** *** ***  x4
+.[[ *** *** ***  x8
+o** *** *** ***  x4
+run open x8
+!check col=1
+run open x6
+// an ice bridge with currents
+*** ... ... ...  x6
+[[[ ... ... ...  x6
+*** ... ... ...  x4
+]]] ... ... ...  x6
+*o* ... ... ...  x2
+### ### ### ###  x8
+// a golden drop on the ceiling, up an icy wall
+*** *** *** ***  x4
+... *** *** ***  x6
+... *** *g* ***
+... *** *** ***  x5
+### ### ### ###  x8
+!check col=1
+run open x6
+// currents round all four faces
+]]] ]]] ]]] ]]]  x8
+... ]]] ]]] ]]]  x6
+... ... ]]] ]]]  x6
+... ... #o# ###  x4
+### ### ### ###  x8
+// ice rings
+run ice x6
+run ring
+run ice x4
+run ring
+.:. ... ... ...
+run ring
+### ### ### ###  x8
+// goo and ice: slow, then slippery
+~~~ ### ### ###  x4
+*** *** *** ***  x6
+~~~ ### ### ###  x4
+*.* *** *** ***  x6
+o*o *** *** ***  x2
+run open x8
+!check col=1
+run open x6
+// a golden drop on an ice island, currents carry you to it
+[[[ ### ### ###  x4
+*.. ... ... ...  x4
+g.. ... ... ...
+*.. ... ... ...  x4
+### ### ### ###  x8
+// ice slalom
+.** *** *** ***  x4
+*** *** *** ***  x2
+**. *** *** ***  x4
+*** *** *** ***  x2
+*.* *** *** ***  x4
+### ### ### ###  x8
+// a hole field in the storm
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+#.o ### ### ###  x4
+.#. ### ### ###  x4
+o.# ### ### ###  x4
+### ### ### ###  x8
+// the walls carry you over a missing floor
+... ### ### ###  x10
+... #o# ### ###  x4
+... ### ### #o#  x4
+... ### ### ###  x6
+### ### ### ###  x8
+!check col=1
+run open x6
+// last: an ice ring with a golden drop over it, the bridge
+run ice x6
+run ring
+.G. ... ... ...
+run ring
+### ... ... ...  x16
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10

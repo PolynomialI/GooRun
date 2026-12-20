@@ -1,0 +1,125 @@
+// World 5, level 1: drums in the storm. Ride the turning sections; read which face comes round.
+title  Static
+speed  11
+sky    time=0.4 clouds=0.5
+shape  square
+start  col=1
+
+pattern open
+### ### ### ###
+
+pattern ring
+... ... ... ...
+
+run open x24
+#o# ### ### ###  x4
+// a full drum: ride it round
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x10
+!enddrum
+run ring
+run open x10
+// a drum with holes: be on solid ground when it turns
+run ring
+!drum beat=2 turn=0.5
+#.# ### #.# ###  x10
+!enddrum
+run ring
+run open x10
+!check col=1
+run open x6
+// a two-faced drum
+run ring
+!drum beat=1.8 turn=0.45
+### ### ... ...  x10
+!enddrum
+run ring
+run open x8
+// holes field before the next drum
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+o.o ### ### ###  x4
+run open x6
+// a golden drop on a drum face across from you
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x4
+### ### #g# ###
+### ### ### ###  x5
+!enddrum
+run ring
+run open x10
+!check col=1
+run open x6
+// one-faced drum: land on it, and be on it when it turns
+run ring
+!drum beat=1.6 turn=0.45
+### ... ... ...  x10
+!enddrum
+run ring
+run open x8
+// a strip and a ring, then a drum
+>>> ### ### ###  x2
+run ring
+run ring
+.:. ... ... ...
+run open x6
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+run open x8
+// two drums back to back
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x6
+!enddrum
+run ring
+run ring
+!drum beat=1.8 turn=0.45
+### ### ... ...  x6
+!enddrum
+run ring
+.G. ### ### ###
+run open x8
+!check col=1
+run open x6
+// a long bridge with holes in the lightning light
+### ... ... ...  x8
+#.# ... ... ...  x8
+o.o ... ... ...  x4
+### ... ... ...  x8
+// a hole field in the storm: drops show the line
+#.# ### ### ###  x4
+.#. ### ### ###  x4
+#.o ### ### ###  x4
+.#. ### ### ###  x4
+o.# ### ### ###  x4
+### ### ### ###  x8
+// the walls carry you over a missing floor
+... ### ### ###  x10
+... #o# ### ###  x4
+... ### ### #o#  x4
+... ### ### ###  x6
+### ### ### ###  x8
+// two lanes over the dark sea
+#.# ... ... ...  x10
+o.o ... ... ...  x4
+#.# ... ... ...  x8
+### ### ### ###  x8
+!check col=1
+run open x6
+// last: a drum, then the storm bridge with a golden drop
+run ring
+!drum beat=2 turn=0.5
+### ### ### ###  x8
+!enddrum
+run ring
+### ... ... ...  x8
+#g# ... ... ...
+### ... ... ...  x12
+#o# ... ... ...  x4
+!finish
+### ... ... ...  x10
