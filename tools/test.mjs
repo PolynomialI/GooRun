@@ -595,6 +595,33 @@ test('saves: a cut-off write keeps the other copy; storage that throws still pla
   assert(broken.load().levels['w1/1'].drops === 5, 'memory fallback');
 });
 
+test('saves: 2000 random mutations of a real save (both copies) never throw and always load a valid save', () => {
+  const s = S.newSave();
+  for (const n of ['w1/1', 'w1/2', 'w1/3', 'w2/1']) S.recordRun(s, n, RUN({ drops: 20, golds: [true, false, true], falls: 1 }));
+  S.recordEndless(s, 1234, 40); s.blob = 'frog'; s.colours.frog = 2;
+  const text = JSON.stringify(s), rng = S.makeRng(7);
+  const CH = '{}[]":,0123456789-.eE truefalsnul\\x\u0000\uffff';
+  let parsedOk = 0;
+  for (let i = 0; i < 2000; i++) {
+    const t = [...text];
+    const k = 1 + Math.floor(rng() * 6);
+    for (let j = 0; j < k; j++) {
+      const at = Math.floor(rng() * t.length), op = rng();
+      if (op < 0.4) t[at] = CH[Math.floor(rng() * CH.length)];
+      else if (op < 0.7) t.splice(at, 1 + Math.floor(rng() * 8));
+      else t.splice(at, 0, CH[Math.floor(rng() * CH.length)]);
+    }
+    const bad = t.join('');
+    try { JSON.parse(bad); parsedOk++; } catch (e) { /* most mutations break the JSON */ }
+    const st = fakeStorage(); st.m.set('goorun.save.v1', bad); st.m.set('goorun.save.v1.b', i % 3 ? bad.slice(0, Math.floor(rng() * bad.length)) : bad);
+    const o = S.makeStore(st).load();
+    assert(o && o.v === 1 && S.blobUnlocked(o, o.blob) && Number.isFinite(S.totalDrops(o)) && o.settings.music >= 0 && o.settings.music <= 1, 'mutation ' + i + ': ' + bad.slice(0, 120));
+    for (const name in o.levels) { const L = o.levels[name]; assert(Array.isArray(L.golds) && L.golds.length === 3 && L.drops >= 0 && L.drops <= 9999 && Number.isFinite(L.best), 'level ' + name); }
+    assert(o.endless.best >= 0 && Number.isFinite(o.endless.best), 'endless');
+  }
+  return `${parsedOk} of 2000 mutations were still valid JSON; all loaded safely`;
+});
+
 test('progress: drops count best-per-level (no farming); golds add up; levels open in order', () => {
   const s = S.newSave();
   S.recordRun(s, 'w1/1', RUN({ drops: 30, golds: [true, false, false] }));

@@ -27,7 +27,7 @@ function devLiveInit() {
       GAME.play = makePlay(GAME.R, lv, play.charName);
       GAME.play.sim.checkpoint = cp;
       spawnAt(GAME.play.sim, cp);
-      GAME.play.cur = GAME.play.prev = snapOf(GAME.play.sim);
+      GAME.play.cur = snapOf(GAME.play.sim); GAME.play.prev = snapOf(GAME.play.sim);
       GAME.play.snap = true;
       check(lv);
     } catch (e) {

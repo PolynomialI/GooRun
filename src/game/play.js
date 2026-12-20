@@ -12,20 +12,22 @@ const BLOB_LOOKS = {
   snail:   { body: hex('#ffc49c'), belly: hex('#ffe5d2'), featA: hex('#cf6a5c'), featB: hex('#f6c0a8'), glow: hex('#ffa47c') },
 };
 
-function snapOf(sim) {
+// A snapshot of what the renderer needs from one sim step. Written into a reused object (two per
+// play, swapped each step), so stepping makes no garbage.
+const SNAP_NUM = ['x', 'y', 'z', 'ox', 'oy', 'nx', 'ny', 'cx', 'cy', 'h', 'vl', 'vh', 'vz', 'sq', 'sqv', 'lean', 'jigX', 'jigZ', 'landT', 'cling'];
+function snapInto(sim, o) {
   const p = sim.p, a = sim.anim;
-  return {
-    x: p.x, y: p.y, z: p.z, ox: p.ox, oy: p.oy, nx: p.nx, ny: p.ny, cx: p.cx, cy: p.cy, h: p.h,
-    vl: p.vl, vh: p.vh, vz: p.vz, grounded: p.grounded, falling: p.falling || sim.respawnTimer > 0,
-    sq: a.squash.x, sqv: a.squash.v, lean: a.lean.x, jigX: a.jigX.x, jigZ: a.jigZ.x, landT: a.landT, cling: p.cling,
-  };
+  o.x = p.x; o.y = p.y; o.z = p.z; o.ox = p.ox; o.oy = p.oy; o.nx = p.nx; o.ny = p.ny; o.cx = p.cx; o.cy = p.cy; o.h = p.h;
+  o.vl = p.vl; o.vh = p.vh; o.vz = p.vz; o.grounded = p.grounded; o.falling = p.falling || sim.respawnTimer > 0;
+  o.sq = a.squash.x; o.sqv = a.squash.v; o.lean = a.lean.x; o.jigX = a.jigX.x; o.jigZ = a.jigZ.x; o.landT = a.landT; o.cling = +p.cling || 0;
+  return o;
 }
+function newSnap() { const o = { grounded: false, falling: false }; for (const k of SNAP_NUM) o[k] = 0.5; return o; }
+function snapOf(sim) { return snapInto(sim, newSnap()); }
 
 function lerpSnap(a, b, t, out) {
-  for (const k in b) {
-    const va = a[k], vb = b[k];
-    out[k] = typeof vb === 'number' ? va + (vb - va) * t : vb;
-  }
+  for (let i = 0; i < SNAP_NUM.length; i++) { const k = SNAP_NUM[i], va = a[k]; out[k] = va + (b[k] - va) * t; }
+  out.grounded = b.grounded; out.falling = b.falling;
   // normals: renormalise
   let l = Math.hypot(out.nx, out.ny) || 1; out.nx /= l; out.ny /= l;
   l = Math.hypot(out.cx, out.cy) || 1; out.cx /= l; out.cy /= l;
@@ -41,16 +43,16 @@ function makePlay(R, level, charName) {
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
     onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0,
   };
-  P.view = Object.assign({}, P.cur);
+  P.view = snapInto(sim, newSnap());
   rendererSetBlob(R, charName);
   rendererSetLevel(R, level);
   return P;
 }
 
 function playStep(P, input) {
-  P.prev = P.cur;
+  const old = P.prev; P.prev = P.cur;
   simStep(P.sim, input);
-  P.cur = snapOf(P.sim);
+  P.cur = snapInto(P.sim, old);
   const evs = P.sim.events;
   for (let i = 0; i < evs.length; i++) {
     if (evs[i].type === EV.RESPAWN) P.snap = true;
@@ -129,7 +131,7 @@ function playVisuals(P, dt, alpha) {
   b.lean = v.lean; b.jigX = v.jigX; b.jigZ = v.jigZ;
   // stretch along velocity (local frame), volume kept in the shader
   const lx = v.vl * 0.55, ly = v.grounded ? 0 : v.vh, lz = v.vz * 0.35;
-  const sp = Math.hypot(lx, ly, lz);
+  const sp = Math.sqrt(lx * lx + ly * ly + lz * lz);
   const st = clamp(1 + TUNE.stretchPer * sp, 1, TUNE.stretchMax);
   b.st = st; b.sdx = sp > 1e-3 ? lx / sp : 0; b.sdy = sp > 1e-3 ? ly / sp : 0; b.sdz = sp > 1e-3 ? lz / sp : 1;
   b.splat = clamp(-v.sq * 1.6, 0, 1);

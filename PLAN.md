@@ -317,14 +317,14 @@ Proof: `tools/test.mjs` checks every chunk's solid ends and has the bot clear ea
 
 Text kept short (user preference and brief rule 4): numbers, icons and blob names only. All screens are a DOM layer over the canvas (src/game/ui.js), sized from one unit `--s` = clamp(14 px, min(width/34, height/17), 30 px), so 640×360 and 1100×720 share one layout. Every screen works with the mouse, touch, and the keyboard (arrows move focus to the nearest button in that direction, Enter presses, Esc goes back).
 
-1. Loading (logo blob, progress bar) — milestone 6 with the portal adapter.
-2. Turn-your-phone-sideways (upright phones only) — milestone 6 with touch.
+1. Loading (squishing Goob, progress bar) — done in milestone 6 (§11.3).
+2. Turn-your-phone-sideways (upright phones only) — done in milestone 6 (§11.3).
 3. Home: title, a big Play button, closet and settings buttons, total drops and stars. Behind it a short menu level (levels/menu/1.txt) runs itself with the chosen blob, so the first screen already shows the game moving. Endless joins in milestone 5.
 4. World map: 5 world buttons (locked ones show a lock), 8 level buttons in a 4×2 grid with 3 stars each. Changed from "nodes on a dripping path": a grid keeps 8 buttons at a tappable 2.5 units at 640×360, and the path would add scrolling for no play value.
 5. Blob closet: one blob at a time, close up, with a slow camera swing; arrows step through all 8. Locked blobs show as dark silhouettes with the price (drops, and the world that frees it); open ones show their colours (locked colours greyed) and a pick button.
-6. In-game HUD: drops, 3 golden-drop slots, pause button. Touch buttons on touch devices in milestone 6.
+6. In-game HUD: drops, 3 golden-drop slots, pause button. Touch buttons on touch devices (§11.3).
 7. Pause: Resume (big), Restart, Map, Settings; Skip appears after 10 falls on a level not yet cleared (F13). Changed from "music/sound toggles": the settings overlay opens from here instead, so sound lives in one place.
-8. Results: the 3 stars (new ones pop in one by one) with what each is for under it, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer comes with the adapter in milestone 6.
+8. Results: the 3 stars (new ones pop in one by one) with what each is for under it, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer (portal builds only) sits between the numbers and the buttons (§11.2).
 9. Settings (an overlay over any screen): music and sound sliders, quality (low / auto / high = pixel-ratio cap 1 / 1.5 / 2), and erase progress (hold 1.5 s; a tap does nothing).
 10. Endless results: distance, best — milestone 5.
 
@@ -408,11 +408,41 @@ Evidence goes in brackets after each item when ticked.
 - [x] Endless mode from tested chunks, speeds up, best distance saved (§7.5: 24 chunks each cleared alone at both speeds, two 1500-row runs proven, 4 endless tests, page run through 3 worlds ending in a fall and the results screen)
 
 ### M6 — Finish
-- [ ] Sound effects and a music loop per world, toggles, audio starts after first input, muted during ads
-- [ ] Portal adapter: stub + Poki + CrazyGames, tested with and without an SDK
-- [ ] Touch controls, rotate-device screen
-- [ ] Performance numbers (F5), DPR cap, no per-frame garbage in hot loops (heap check)
-- [ ] Saves survive corrupt data (test)
-- [ ] Build under 3 MB; loads in a few seconds
-- [ ] Portal listing note
-- [ ] Every checklist above ticked with evidence
+- [x] Sound effects and a music loop per world, toggles, audio starts after first input, muted during ads (§11.1: `src/game/audio.js`, levels measured with `node tools/shoot.mjs sound`: effects −10 to −25 dBFS peak, music −11.7 to −14.8; no audio context before input; master gain 0.007 and context suspended during an ad; 60 s sample in `sound-preview.wav`)
+- [x] Portal adapter: stub + Poki + CrazyGames, tested with and without an SDK (§11.2: 6 Node tests with fake SDKs written from each portal's docs; `PORTAL=stub|poki|crazygames node tools/shoot.mjs portal --dist` runs each real build in the page with the SDK script answered by a fake: loading done once, start/stop alternate, 3 ads each muted with input and taps blocked, rewarded double drops 18 → 36, rewarded skip)
+- [x] Touch controls, rotate-device screen (§11.3: `node tools/shoot.mjs touch`, real multi-touch events at 640×360 and 1100×720: rolling left pad, two fingers at once, Penguin-only duck, key press hides the buttons; upright 360×640 shows the turn screen and pauses; `shots/touch/`)
+- [x] Performance numbers (F5), DPR cap, no per-frame garbage in hot loops (heap check) (§11.4: `node tools/shoot.mjs perf`; JS 0.1–0.3 ms per frame median, worst 1.6–7.6 ms, 14–18 draw calls; snapshots made garbage-free; the remaining 7–23 kB/frame is V8 number boxing, not objects, see §11.4; DPR capped at 1.5 on auto, 1 on low, 2 on high)
+- [x] Saves survive corrupt data (test) (3 Node tests incl. 2000 random mutations of a real save; `node tools/shoot.mjs saves`: garbage in both copies → fresh save on reload, out-of-range values clamped, storage that refuses writes still plays and finishes a level)
+- [x] Build under 3 MB; loads in a few seconds (`node tools/build.mjs`: 367 kB single file; built file reaches its first frame 86–168 ms after navigation on the local test server; plain build makes 0 outside requests)
+- [x] Portal listing note (`LISTING.md`, thumbnail sources `shots/listing/`)
+- [x] Every checklist above ticked with evidence
+
+## 11. Milestone 6 notes
+
+### 11.1 Sound
+All sound is made in code with WebAudio (no files): a short synth voice per effect (land, pad boing, checkpoint, golden drop, fall, finish, menu tap) and a looping tune per world (menu plus Worlds 1–5) from a look-ahead scheduler, with a small reverb. Golden drops chime; plain drops are silent (the brief's sound list names landing, pads, checkpoints, falls and the finish). Volumes are the squared slider values. Muting has reasons (ad, hidden tab); while any holds, master gain goes to 0, and for ads and hidden tabs the audio context is suspended too. I cannot listen to the result; levels were measured offline and the spectrogram looked as expected.
+
+### 11.2 Portal adapter
+`src/game/portal.js` is the only place that touches a portal. It finds `PokiSDK` or `CrazyGames.SDK` only if the page loaded one; otherwise it is a stub with no ads. Calls follow the docs checked on Dec 20, 2026:
+- Poki: `init()` (a failure, e.g. an ad blocker, still starts the game), `gameLoadingFinished()`, `gameplayStart/Stop()`, `commercialBreak(onStart)`, `rewardedBreak({size, onStart})` → reward only when it resolves `true`.
+- CrazyGames v3: `init()`, `game.loadingStart/Stop()`, `game.gameplayStart/Stop()`, `ad.requestAd('midgame'|'rewarded', {adStarted, adFinished, adError})` → reward only on `adFinished`; sound muted only once `adStarted` fires.
+- Every break stops gameplay first, blocks input (keys ignored, a cover takes taps), and always ends: on the SDK's answer, an error, or after 45 s with no answer. A second break while one runs is refused.
+- Where ads go: a break may play when the player goes on from a results screen (next level, retry, endless again), never on a menu button. Rewarded ads are always the player's choice and carry a video icon: "drops ×2" on the results screen (shown only when doubling beats that level's best), and skip after 10 falls in the pause menu (free with no portal).
+- Builds: `node tools/build.mjs` writes `dist/index.html` (plain), `dist/poki/index.html` and `dist/crazygames/index.html`; the portal files differ only by the SDK `<script>` tag.
+
+### 11.3 Touch and screens
+`src/game/touch.js`: a left pad with left and right halves (the thumb can roll between them), a jump button on the right, and a duck button only for Penguin. All are see-through, about 73 px (pad halves) and 100 px (jump) at 640×360, 117/159 px at 1100×720. They show after a touch (or at once on a touch-first device) and hide on a key press. An upright phone shows a turn-sideways picture (no text) and the round waits paused. The loading screen is a squishing Goob over a progress bar; it fades after the first frame is drawn.
+
+### 11.4 Performance (F5)
+`node tools/shoot.mjs perf`: 600 frames of logic + draw-call building on each world's busiest level and an endless run, on the bot path, drawing into a 96×64 canvas so the CPU-raster test browser does not hold the page up (draw calls and instance counts are the same at any size). Numbers without the heap profiler (it caused 13–46 s one-frame stalls of its own):
+
+| Run | JS ms/frame median / 95% / worst | Draw calls | Instances | Triangles |
+| --- | --- | --- | --- | --- |
+| w1/8 | 0.2 / 0.3 / 2.4 | 16 | 1200 | 228k |
+| w2/8 | 0.2 / 1.4 / 6.3 | 16 | 1438 | 238k |
+| w3/8 | 0.2 / 0.3 / 1.6 | 17 | 1224 | 193k |
+| w4/8 | 0.1 / 0.3 / 3.6 | 17 | 1769 | 298k |
+| w5/8 | 0.1 / 0.4 / 7.6 | 16 | 1254 | 213k |
+| endless | <0.1 / 0.2 / 2.8 | 14 | 1436 | 240k |
+
+Garbage: the per-step render snapshot used to be a new object twice a frame; it is now two reused objects. Three-argument `Math.hypot` in hot code became `Math.sqrt`. With the V8 sampling heap profiler (counting objects freed by minor and major GCs), 6.6–22.8 kB per frame is still allocated; no array or object literals remain in the frame loop, and what is left shows up under float-heavy functions (`effectsBuild`, `simStep`), which is V8 boxing numbers when they cross calls or run in unoptimised code (`%GetOptimizationStatus` shows `simStep` still in baseline code). These die young; worst frames above include any collections. Heap in use stayed 2.5–3.9 MB. GPU time is not measured here (no GPU); real-device fps is still to be checked by the owner.

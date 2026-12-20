@@ -95,7 +95,7 @@ function buildIslandMesh() {
   }
   for (let i = 0; i < n; i++) {
     let x = acc[i * 3], y = acc[i * 3 + 1], z = acc[i * 3 + 2];
-    const l = Math.hypot(x, y, z) || 1;
+    const l = Math.sqrt(x * x + y * y + z * z) || 1;
     // make normals point away from the island's axis/centre
     const px = data[i * 7], py = data[i * 7 + 1] + 0.3, pz = data[i * 7 + 2];
     if (x * px + y * py + z * pz < 0) { x = -x; y = -y; z = -z; }

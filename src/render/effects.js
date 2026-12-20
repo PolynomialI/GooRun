@@ -119,7 +119,7 @@ function effectsUpdate(E, P, t) {
   const gx = v.x - v.nx * Math.max(0, v.h), gy = v.y - v.ny * Math.max(0, v.h);
   if (v.grounded && !v.falling) {
     const last = E.trailLast;
-    const moved = last ? Math.hypot(gx - last.x, gy - last.y, v.z - last.z) : 99;
+    const moved = last ? Math.sqrt((gx - last.x) * (gx - last.x) + (gy - last.y) * (gy - last.y) + (v.z - last.z) * (v.z - last.z)) : 99;
     if (moved > 0.3) {
       const p = E.trail[E.trailHead];
       p.x = gx; p.y = gy; p.z = v.z; p.nx = v.nx; p.ny = v.ny; p.t = t;
@@ -178,7 +178,7 @@ function effectsBuild(R, E, P, cam) {
       let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
       const vx = a.x - ex, vy = a.y - ey, vz = a.z - ez;
       let wx = dy * vz - dz * vy, wy = dz * vx - dx * vz, wz = dx * vy - dy * vx;
-      const wl = Math.hypot(wx, wy, wz) || 1;
+      const wl = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1;
       const k0 = 1 - i / E.streak.length, k1 = 1 - (i + 1) / E.streak.length;
       const s0 = TUNE.radius * 0.8 * k0, s1 = TUNE.radius * 0.8 * k1;
       wx /= wl; wy /= wl; wz /= wl;

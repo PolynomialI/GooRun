@@ -50,9 +50,9 @@ const M4 = {
   // View matrix from eye, target and up (all plain numbers to avoid allocation).
   lookAt(o, ex, ey, ez, tx, ty, tz, ux, uy, uz) {
     let zx = ex - tx, zy = ey - ty, zz = ez - tz;
-    let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let l = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1; zx /= l; zy /= l; zz /= l;
     let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
-    l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    l = Math.sqrt(xx * xx + xy * xy + xz * xz) || 1; xx /= l; xy /= l; xz /= l;
     const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
     o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0;
     o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0;

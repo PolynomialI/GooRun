@@ -378,6 +378,25 @@ window.__goo = {
   ready: false,
   manual(on) { GAME.manual = on !== false; },
   // run whole frames (auto quality, logic, draw) on a made-up clock: n frames, ms apart
+  // Performance check: n frames of logic + draw-call building with the loaded bot path as input.
+  // Returns per-frame JS ms (sorted) and the largest draw-call, instance and triangle counts seen.
+  // tiny: draw into a 96x64 canvas, so the CPU-raster test browser does not hold the page up
+  // waiting for pixels (the draw calls, instances and uniforms are the same at any size).
+  bench(n, tiny) {
+    if (tiny) rendererResize(GAME.R, 96, 64, 1);
+    const ms = new Float64Array(n); let dc = 0, inst = 0, tris = 0, worst = 0, worstAt = -1, worstZ = 0;
+    for (let i = 0; i < n; i++) {
+      const t0 = performance.now();
+      tick(1 / 60, pathPilot);
+      playRender(GAME.play);
+      ms[i] = performance.now() - t0;
+      if (ms[i] > worst) { worst = ms[i]; worstAt = i; worstZ = GAME.play.sim.p.z; }
+      const s = GAME.R.stats; dc = Math.max(dc, s.drawCalls); inst = Math.max(inst, s.instances); tris = Math.max(tris, s.tris);
+    }
+    ms.sort();
+    if (tiny) resize();
+    return { med: ms[n >> 1], p95: ms[Math.floor(n * 0.95)], max: ms[n - 1], worstAt, worstZ, drawCalls: dc, instances: inst, tris: Math.round(tris) };
+  },
   frames(n, ms) { let t = GAME.last || 1000; for (let i = 0; i < n; i++) { t += ms; frameAt(t); } },
   // Advance game time by `sec` in 1/60 s frames with the given input (object or function of sim steps).
   // Does not draw: call render() before a screenshot (queued draws slow the software renderer down).

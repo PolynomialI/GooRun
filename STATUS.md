@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-20, end of milestone 5._
+_Last updated: 2026-12-20, end of milestone 6._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -35,10 +35,21 @@ _Last updated: 2026-12-20, end of milestone 5._
   - 32 more levels (40 in all), every one bot-proven with all 3 golden drops.
   - Endless mode: a new tunnel each run from 24 tested chunks, faster as you go (10 → 13.5 u/s), the sky moving through the worlds; best distance saved; opens after World 1.
 
+- **Milestone 6 — finish** (checklist ticked in PLAN.md §10; notes PLAN §11):
+  - Sound and music made in code (no files): effects for landing, pads, checkpoints, golden drops, falls, the finish and menu taps; a tune per world; starts after the first input, silent during ads and in a hidden tab.
+  - Portal adapter (`src/game/portal.js`) for no portal, Poki and CrazyGames; ad break when going on from a results screen; rewarded "drops ×2" and rewarded skip, both picked by the player; three builds (`dist/index.html`, `dist/poki/`, `dist/crazygames/`).
+  - Touch controls (`src/game/touch.js`), turn-sideways screen, loading screen.
+  - Performance numbers, a 2000-case save fuzz test, in-page save checks, and the portal listing note (`LISTING.md`, `shots/listing/`).
+
 ## What was checked and how
 | Check | How | Result |
 | --- | --- | --- |
-| Sim, pieces, validator, determinism, abilities, saves, stars, endless, level and spot paths | `node tools/test.mjs` | 146 passed, 0 failed |
+| Sim, pieces, validator, determinism, abilities, saves (incl. 2000 random corruptions), stars, endless, portal adapter (fake SDKs), level and spot paths | `node tools/test.mjs` | 154 passed, 0 failed |
+| Portal builds in the page | `PORTAL=stub|poki|crazygames node tools/shoot.mjs portal --dist` | plain build 0 outside requests; Poki and CrazyGames: loading done once, start/stop alternate, 3 ads each muted with input blocked, rewarded double drops and skip work |
+| Touch | `node tools/shoot.mjs touch` | multi-touch at 640×360 and 1100×720 moves and lifts the blob; Penguin duck; upright phone shows the turn screen and pauses |
+| Saves in the page | `node tools/shoot.mjs saves` | garbage saves → fresh save; bad values clamped; refused writes still play |
+| JS time per frame | `node tools/shoot.mjs perf` | median 0.1–0.3 ms, worst 1.6–7.6 ms, 14–18 draw calls, 1200–1770 instances (PLAN §11.4) |
+| Sound levels | `node tools/shoot.mjs sound` | effects −10 to −25 dBFS peak, music −11.7 to −14.8; nothing before input; silent during ads |
 | Worlds 2–5 levels finishable, all golds reachable | `node tools/levels.mjs` + replay tests | 32/32 finished (46.3–60.7 s), 3/3 golds each |
 | Same paths in the real page | `WORLD=n node tools/shoot.mjs w1all` | 32/32 finish with 0 falls and 3 golds (`shots/w1all/log.txt`) |
 | Endless | tests + `node tools/levels.mjs endless` + `node tools/shoot.mjs endless` (also `--dist`) | every chunk cleared alone at 10 and 13.5 u/s; two 1500-row runs proven; page run through 3 worlds, fall ends it, best saved |
@@ -54,28 +65,30 @@ _Last updated: 2026-12-20, end of milestone 5._
 | Draw cost (square tunnel, 100 rows ahead) | renderer stats | 11–20 draw calls with items, 680–940 instances, 144k–205k triangles |
 | Sim speed | `/tmp`-style bench in Node | 2.6 µs per step (120 steps/s needs 0.3 ms/s) |
 | Auto quality reacts to slow frames | `node tools/shoot.mjs autoscale` (whole frames on a made-up clock) + Node test | 25 fps steps the render scale 1 → 0.85 → 0.72 → 0.6 → 0.5 (2 s per step); 125 fps brings it back to 1 (6 s per step); "high" stays fixed |
-| Single-file build | `node tools/build.mjs` | 334.3 kB with all 40 levels, endless chunks, menu and closet |
+| Single-file build | `node tools/build.mjs` | 367 kB (plain), same + one SDK tag for Poki and CrazyGames; built file's first frame 86–168 ms after navigation on the local server |
 
 ## Not verified yet
-- Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook.
-- How it *feels* to a human: tuned against measured targets; the owner's 2-minute playtest is the real gate (PLAN F6). Use `?tune` to adjust live.
-- Touch input (milestone 6).
+- Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook. JS time per frame is measured (PLAN §11.4); GPU time is not.
+- How it *feels* to a human: tuned against measured targets; the owner's playtest is the real gate (PLAN F6). Use `?tune` to adjust live.
+- How the sound *sounds*: I can only measure it. `sound-preview.wav` (60 s, in the project files) is a listening sample.
+- The real Poki and CrazyGames SDKs: the adapter follows their docs and is tested with fakes; the owner should run each portal build in that portal's own test tool before submitting.
+- Touch on a real phone (tested with real touch events in the test browser only).
 
-## Not done yet (planned in later milestones, not cut)
-- Sound and music, portal adapter, touch, loading screen and turn-your-phone screen (milestone 6).
-- The rewarded "double drops" offer on results (milestone 6).
-- Ability side routes exist in World 1 only (7, one per blob); later worlds have none yet.
+## Not done yet
+- Ability side routes exist in World 1 only (7, one per blob); later worlds have none.
 
 ## Known issues
-- The bot proves a level can be finished, not that it is fun or fair to a human at first sight; the owner's playtest of World 1 is still the real check.
+- 7–23 kB of short-lived garbage per frame remains (V8 number boxing in float-heavy functions; no objects or arrays). Worst measured JS frame 7.6 ms, so collections fit in the frame, but it is not zero (PLAN §11.4).
+- Some World 2–5 levels have low drop counts compared with World 1.
+- World 2 (Lagoon) tiles read grey-green next to the water.
+- The bot proves a level can be finished, not that it is fun or fair to a human at first sight.
 - Validator warns about open stretches by a plain-jump estimate only; pads, strips and walls are checked by the bot.
 - From the chase camera the eyes show only as small bumps on top (by design they face forward); the face shows in menus and close-ups.
-- Frame times on the software renderer are not representative (see "Not verified yet").
 
 ## Next steps (exact)
-1. Milestone 6: re-read the brief; WebAudio sound effects and a music loop per world (generated, no files), toggles, audio after first input.
-2. Portal adapter (stub, Poki, CrazyGames) with mute during ads and the rewarded offer; touch controls and the turn-your-phone screen; loading screen.
-3. Performance numbers, size, save robustness review, portal listing note, full checklist.
+1. Owner: play each world on a real laptop, a Chromebook and a phone held sideways; note any frame drops, unfair spots or sounds that grate.
+2. Owner: open `dist/poki/index.html` and `dist/crazygames/index.html` in each portal's own test tool; upload and publishing are the owner's (this repo never does it).
+3. If wanted next: ability routes in Worlds 2–5, more drops in the thin levels, warmer Lagoon tiles, and cutting the remaining per-frame number boxing (split `simStep` so it optimises).
 
 ## Tooling notes (for whoever continues)
 - Headless browser: Playwright's own browser download is blocked here, so the harness uses Chromium from the npm package `@sparticuz/chromium`, unpacked to `/opt/headless/bin` (`cd /opt/headless && npm i @sparticuz/chromium`, then run its `executablePath()` once and copy `/tmp/chromium` and the `.so` files there). Set `CHROME_BIN` and `PW_LIB` to use another browser or Playwright install.

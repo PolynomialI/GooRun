@@ -31,7 +31,8 @@ export async function launch() {
   return chromium.launch({
     executablePath: CHROME,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-      '--no-sandbox', '--no-zygote', '--in-process-gpu', '--autoplay-policy=no-user-gesture-required'],
+      '--no-sandbox', '--no-zygote', '--in-process-gpu', '--autoplay-policy=no-user-gesture-required',
+      ...(process.env.JSFLAGS ? ['--js-flags=' + process.env.JSFLAGS] : [])],
   });
 }
 
