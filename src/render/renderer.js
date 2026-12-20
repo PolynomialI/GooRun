@@ -5,6 +5,7 @@ const CHUNK_ROWS = 16;
 const VIEW_BEHIND = 6, VIEW_AHEAD = 100;
 const TILE_FLOATS = 22;
 const MAX_FX = 320;
+const MAX_MOVERS = 64;
 
 function makeRenderer(canvas) {
   const gl = glCreate(canvas);
@@ -38,6 +39,17 @@ function makeRenderer(canvas) {
   R.fxVbo = glBuffer(gl, R.fx.data, gl.DYNAMIC_DRAW);
   glAttribs(gl, R.fxVbo, [[1, 4], [2, 4], [3, 2], [4, 3], [null, 3]], 1);
   gl.bindVertexArray(null);
+  // moving tiles: a small dynamic instance buffer, refilled each frame
+  R.mov = { data: new Float32Array(MAX_MOVERS * TILE_FLOATS), n: 0 };
+  R.mov.vbo = glBuffer(gl, R.mov.data, gl.DYNAMIC_DRAW);
+  R.mov.vao = gl.createVertexArray();
+  gl.bindVertexArray(R.mov.vao);
+  glAttribs(gl, R.lods[0].vbo, [[0, 3], [1, 3], [2, 1]]);
+  glAttribs(gl, R.mov.vbo, [[3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 4]], 1);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.lods[0].ibo);
+  gl.bindVertexArray(null);
+  R.crumbleU = new Float32Array(16 * 3);
+  R.items = makeItems(R);
   R.islands = makeIslands(R);
   R.effects = makeEffects(R);
   return R;
@@ -83,7 +95,7 @@ function buildChunk(R, r0, r1, drum) {
     const tiles = lv.rowTiles[r];
     for (let c = 0; c < C; c++) {
       const type = tiles[c];
-      if (!TILE_SOLID[type]) continue;
+      if (!TILE_SOLID[type] && type !== TILE.TRACK) continue;
       const c1 = (c + 1) % C;
       list.push(_PA.vx[c], _PA.vy[c], z0, _PA.vx[c1], _PA.vy[c1], z0, _PB.vx[c], _PB.vy[c], z1, _PB.vx[c1], _PB.vy[c1], z1);
       if (round) {
@@ -97,7 +109,7 @@ function buildChunk(R, r0, r1, drum) {
         list.push(_PA.nx[c], _PA.ny[c], 0, _PA.nx[c], _PA.ny[c], 0);
       }
       const faceOdd = Math.floor(c / SHAPE_LIST[lv.rowShapeA[r]].lanes) & 1;
-      list.push(type, faceOdd + hash01(r * 131 + c * 7 + 3) * 0.999, r, 0);
+      list.push(type, faceOdd + (drum >= 0 ? 2 : 0) + hash01(r * 131 + c * 7 + 3) * 0.999, r, c);
     }
   }
   const data = new Float32Array(list);
@@ -180,6 +192,16 @@ function rendererDraw(R, view) {
   gl.uniform3fv(pt.u.u_tileBase, R.world.tileBase);
   gl.uniform3fv(pt.u.u_tileAccent, R.world.tileAccent);
   gl.uniform3fv(pt.u.u_tileSeam, R.world.tileSeam);
+  const sim = view.play ? view.play.sim : null;
+  let ncr = 0;
+  if (sim) {
+    for (let i = sim.crumbles.length - 1; i >= 0 && ncr < 16; i--) {
+      const cr = sim.crumbles[i];
+      R.crumbleU[ncr * 3] = cr.row; R.crumbleU[ncr * 3 + 1] = cr.col; R.crumbleU[ncr * 3 + 2] = cr.t0; ncr++;
+    }
+  }
+  gl.uniform4f(pt.u.u_game, view.simTime || 0, TUNE.beat, TUNE.crumbleDelay, ncr);
+  if (ncr) gl.uniform3fv(pt.u.u_crumble, R.crumbleU, 0, ncr * 3);
   for (const ch of R.chunks.values()) {
     if (!ch.count) continue;
     if (ch.drum >= 0) {
@@ -194,8 +216,14 @@ function rendererDraw(R, view) {
     R.stats.drawCalls++; R.stats.instances += ch.count; R.stats.tris += ch.count * lod.count / 3;
   }
 
+  // moving tiles
+  if (sim) drawMovers(R, sim, view.row);
+
   // blob
   if (view.blob && R.blobVao) drawBlob(R, view.blob);
+
+  // pickups, bars and gates
+  if (sim) itemsDraw(R, R.items, sim, view.row, false);
 
   // distant islands
   islandsUpdate(R.islands, cam.eye[2], R.level ? R.level.rows : 0);
@@ -216,6 +244,42 @@ function rendererDraw(R, view) {
   drawFx(R, cam);
   gl.depthMask(true);
   gl.bindVertexArray(null);
+}
+
+// Moving tiles: each slides along its track (one face of the tunnel, so its corners are collinear).
+const _mvp = { pos: 0, vel: 0 }, _PM = makePoly(), _PM2 = makePoly();
+function drawMovers(R, sim, row) {
+  const lv = sim.level, M = R.mov, D = M.data;
+  if (!lv.movers.length) return;
+  let n = 0;
+  for (let i = 0; i < lv.movers.length && n < MAX_MOVERS; i++) {
+    const m = lv.movers[i];
+    if (m.row < row - VIEW_BEHIND || m.row > row + VIEW_AHEAD) continue;
+    moverPos(sim, m, _mvp);
+    polyFromShapes(_PM, lv.rowShapeA[m.row], lv.rowShapeB[m.row], lv.rowMix0[m.row], 0);
+    polyFromShapes(_PM2, lv.rowShapeA[m.row], lv.rowShapeB[m.row], lv.rowMix1[m.row], 0);
+    const a = m.c0 + _mvp.pos, z0 = m.row * ROW_LEN, z1 = z0 + ROW_LEN;
+    const o = n * TILE_FLOATS;
+    moverCorner(_PM, a, D, o, z0); moverCorner(_PM, a + 1, D, o + 3, z0);
+    moverCorner(_PM2, a, D, o + 6, z1); moverCorner(_PM2, a + 1, D, o + 9, z1);
+    const c = m.c0;
+    D[o + 12] = _PM.nx[c]; D[o + 13] = _PM.ny[c]; D[o + 14] = 0; D[o + 15] = _PM.nx[c]; D[o + 16] = _PM.ny[c]; D[o + 17] = 0;
+    D[o + 18] = 12; D[o + 19] = 0.5; D[o + 20] = m.row; D[o + 21] = a;
+    n++;
+  }
+  if (!n) return;
+  const gl = R.gl;
+  gl.bindBuffer(gl.ARRAY_BUFFER, M.vbo);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * TILE_FLOATS);
+  M4.identity(R.model);
+  gl.uniformMatrix4fv(R.pTile.u.u_model, false, R.model);
+  gl.bindVertexArray(M.vao);
+  gl.drawElementsInstanced(gl.TRIANGLES, R.lods[0].count, gl.UNSIGNED_SHORT, 0, n);
+  R.stats.drawCalls++; R.stats.instances += n;
+}
+function moverCorner(P, a, D, o, z) {
+  const i = Math.min(Math.floor(a), P.C - 1), f = a - i, j = (i + 1) % P.C;
+  D[o] = P.vx[i] + (P.vx[j] - P.vx[i]) * f; D[o + 1] = P.vy[i] + (P.vy[j] - P.vy[i]) * f; D[o + 2] = z;
 }
 
 function drawBlob(R, b) {

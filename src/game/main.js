@@ -64,15 +64,23 @@ window.__goo = {
     const n = Math.max(1, Math.round(sec * 60));
     const t0 = performance.now();
     for (let i = 0; i < n; i++) {
-      const inp = typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
+      const inp = input === 'auto' ? autoPilot(GAME.play.sim) : typeof input === 'function' ? input(GAME.play.sim) : (input || { steer: 0, jump: false, duck: false });
       playFrame(GAME.play, 1 / 60, inp);
     }
     const t1 = performance.now();
     return { simMs: t1 - t0 };
   },
+  // run until the state matches (expression over s = state()), using the simple autopilot
+  autoUntil(expr, maxSec) {
+    const f = new Function('s', 'return ' + expr);
+    for (let i = 0; i < (maxSec || 30) * 60; i++) { if (f(this.state())) return true; playFrame(GAME.play, 1 / 60, autoPilot(GAME.play.sim)); }
+    return false;
+  },
   render() { const t = performance.now(); playRender(GAME.play); GAME.R.gl.finish(); return performance.now() - t; },
   // camera override for close-up checks: offsets relative to the blob (right, up, forward) in its frame
   camOverride(o) { GAME.play.camOverride = o || null; },
+  // free camera in world space: [ex, ey, ez, tx, ty, tz, fov] (z relative to the player)
+  camFree(o) { GAME.play.camFree = o || null; },
   addSkyTime(dt) { GAME.R.time += dt; },
   finish() { const t = performance.now(); GAME.R.gl.finish(); return performance.now() - t; },
   state() {
@@ -88,3 +96,18 @@ window.__goo = {
 };
 
 window.addEventListener('load', () => { boot().catch((e) => { console.error(e); document.body.classList.add('err'); }); });
+
+// Test autopilot for screenshots: hop gaps and low bars in the current lane, nothing clever.
+function autoPilot(sim) {
+  const p = sim.p, lv = sim.level;
+  let jump = false;
+  if (p.grounded || p.coyote > 0) {
+    for (let k = 0.2; k <= 1.4; k += 0.2) {
+      const row = Math.floor((p.z + p.vz * k * 0.5) / ROW_LEN);
+      if (!tileSolidNow(sim, row, p.c) && !(lv.movers.length && moverUnder(sim, p.c, p.d, row * ROW_LEN + 0.1) >= 0)) { jump = k < 0.6; break; }
+      const list = sim.itemsByRow[row];
+      if (list && k < 0.5 && list.some((it) => it.kind === ITEM.BAR && it.col === p.c && !sim.collected[it.id])) { jump = true; break; }
+    }
+  } else jump = p.vh > 0;
+  return { steer: 0, jump, duck: false };
+}

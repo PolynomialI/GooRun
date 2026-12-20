@@ -142,9 +142,15 @@ function playRender(P) {
     c.eye[0] = cx + b.rx * o[0] + b.ux * o[1]; c.eye[1] = cy + b.ry * o[0] + b.uy * o[1]; c.eye[2] = cz + o[2];
     c.target[0] = cx; c.target[1] = cy; c.target[2] = cz; c.up[0] = b.ux; c.up[1] = b.uy; c.up[2] = 0; c.fov = o[3] || 40;
   }
+  if (P.camFree) {
+    const o = P.camFree, c = P.cam, z = P.view.z;
+    c.eye[0] = o[0]; c.eye[1] = o[1]; c.eye[2] = z + o[2]; c.target[0] = o[3]; c.target[1] = o[4]; c.target[2] = z + o[5];
+    c.up[0] = 0; c.up[1] = 1; c.up[2] = 0; c.fov = o[6] || 50;
+  }
   rendererDraw(R, { cam: P.cam, blob: P.sim.respawnTimer > 0 && P.sim.p.h < -2.5 ? null : P.blobView, row: Math.floor(v.z / ROW_LEN), simTime: P.sim.t, play: P });
 }
 
+const _evp = { x: 0, y: 0, z: 0 };
 // ---- effects from sim events -----------------------------------------------------------------
 function playEvent(P, e) {
   const R = P.R, p = P.sim.p, L = P.look;
@@ -194,6 +200,49 @@ function playEvent(P, e) {
         const ang = rng(i) * Math.PI * 2, rad = 0.6 + rng(i + 40) * 1.8, sp = 1.5 + rng(i + 80) * 3;
         fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.7 + (rng(i + 7) - 0.5) * 3,
           0, 0, 0, 0.7 + rng(i + 5) * 0.4, 0.12 + rng(i + 2) * 0.1, C2[0], C2[1], C2[2], 0.95);
+      }
+      break;
+    }
+    case EV.PICK: {
+      const it = P.sim.level.items[e.a];
+      itemWorld(P.sim, it, _evp);
+      const gold = e.b === ITEM.GOLD, ring = e.b === ITEM.RING;
+      const cr = gold ? [1, 0.82, 0.3] : [0.55, 0.65, 1];
+      const n = gold ? 22 : ring ? 16 : 8;
+      for (let i = 0; i < n; i++) {
+        const ang = rng(i) * Math.PI * 2, el = rng(i + 30) - 0.5, sp = (gold ? 3.5 : 2.2) * (0.6 + rng(i + 60));
+        fxSpawn(R, 2, _evp.x, _evp.y, _evp.z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.8 + el * sp, 0, 0, 0,
+          0.35 + rng(i + 9) * 0.25, gold ? 0.13 : 0.09, cr[0], cr[1], cr[2], 0.95);
+      }
+      break;
+    }
+    case EV.BUMP: {
+      for (let i = 0; i < 7; i++) {
+        const ang = (i / 7) * Math.PI * 2;
+        fxSpawn(R, 2, p.x + nx * 0.8, p.y + ny * 0.8, p.z + 0.4, rx * Math.cos(ang) * 2 + nx * Math.sin(ang) * 2, ry * Math.cos(ang) * 2 + ny * Math.sin(ang) * 2, p.vz,
+          0, 0, 0, 0.45, 0.1, 1, 0.95, 0.6, 0.95);
+      }
+      break;
+    }
+    case EV.CRUMBLE: {
+      const P2 = P.sim.P;
+      for (let i = 0; i < 6; i++) {
+        const lat = (rng(i) - 0.5) * 1.2;
+        fxSpawn(R, 1, p.x + rx * lat, p.y + ry * lat, (e.a + 0.5) * ROW_LEN + (rng(i + 4) - 0.5), rx * lat + nx * 0.5, ry * lat + ny * 0.5, 0,
+          -nx * 2, -ny * 2, 0, 0.6, 0.3, 0.86, 0.66, 0.45, 0.6);
+      }
+      void P2;
+      break;
+    }
+    case EV.FINISH: {
+      P.finishT = R.time;
+      const z = P.sim.level.finishRow * ROW_LEN;
+      for (let i = 0; i < 70; i++) {
+        const ang = rng(i) * Math.PI * 2, rad = rng(i + 40) * 2.2, sp = 2 + rng(i + 80) * 4;
+        const hue = rng(i + 3);
+        const cr = 0.55 + 0.45 * Math.cos(6.283 * hue), cg = 0.55 + 0.45 * Math.cos(6.283 * (hue + 0.33)), cb = 0.55 + 0.45 * Math.cos(6.283 * (hue + 0.67));
+        fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.6 + (rng(i + 7) - 0.3) * 5,
+          0, 0, 0, 0.9 + rng(i + 5) * 0.6, 0.11 + rng(i + 2) * 0.08, cr, cg, cb, 1);
       }
       break;
     }

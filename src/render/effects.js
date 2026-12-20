@@ -21,6 +21,23 @@ in vec4 v_uva;
 in vec3 v_col;
 in vec3 v_pos;
 out vec4 o_col;
+float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+float chev(vec2 p) { return min(seg(p, vec2(-0.42, -0.18), vec2(0.0, 0.24)), seg(p, vec2(0.0, 0.24), vec2(0.42, -0.18))); }
+// Ghost-arrow hints, one shape per kind (no text): p in -1..1, +y = up on an upright card / forward on the floor
+float hintShape(int k, vec2 p) {
+  if (k == 1) return chev(vec2(-p.y, -p.x) * 1.1);                       // steer left (floor)
+  if (k == 2) return chev(vec2(p.y, p.x) * 1.1);                         // steer right (floor)
+  if (k == 3) return min(chev(p * 1.1 - vec2(0.0, 0.1)), seg(p, vec2(0.0, -0.75), vec2(0.0, 0.2)));   // jump: up arrow
+  if (k == 6) return min(min(chev(p * 1.1 + vec2(0.0, 0.05)), chev(p * 1.1 - vec2(0.0, 0.45))), seg(p, vec2(0.0, -0.8), vec2(0.0, 0.0))); // hold: double arrow
+  // onto a wall: an arrow curving up and sideways
+  float sx = k == 4 ? -1.0 : 1.0;
+  vec2 q = vec2(p.x * sx, p.y);
+  float arc = abs(length(q - vec2(0.7, -0.75)) - 0.85);
+  arc = max(arc, -(q.y + 0.75)); arc = max(arc, q.x - 0.7);
+  vec2 tip = vec2(-0.15, -0.75 + 0.0);
+  float head = chev(vec2(q.y + 0.6, -(q.x - 0.0)) * 1.2 - vec2(0.0, 0.0));
+  return min(arc, head);
+}
 void main() {
   float u = v_uva.x, kind = v_uva.w;
   float a = v_uva.z;
@@ -33,11 +50,29 @@ void main() {
     col = col * (0.9 + 0.25 * (1.0 - abs(u))) + vec3(1.0) * pow(1.0 - abs(u), 6.0) * 0.25;
   } else if (kind < 2.5) {     // speed streak
     a *= (1.0 - u * u);
-  } else {                     // membrane: jelly skin with a glossy, thicker rim
+  } else if (kind < 3.5) {     // membrane: jelly skin with a glossy, thicker rim
     float rim = smoothstep(0.7, 0.98, u);
     float ring = smoothstep(0.55, 0.7, u) * (1.0 - rim) * 0.5;
     a *= 0.26 + 0.6 * rim + ring;
     col = mix(col, vec3(1.0), 0.1 + 0.35 * rim * rim);
+  } else if (kind < 4.5) {     // finish portal: swirling rainbow jelly with a checkered rim
+    float ang = v_uva.y;       // 0..1 around the tunnel
+    float t = u_skyParams.x;
+    float sw = fract(ang * 3.0 + u * 1.6 - t * 0.35);
+    vec3 rb = 0.55 + 0.45 * cos(6.2832 * (sw + vec3(0.0, 0.33, 0.67)));
+    float rim = smoothstep(0.8, 0.86, u);
+    float check = step(0.5, fract(ang * 24.0)) == step(0.5, fract(u * 6.0)) ? 1.0 : 0.0;
+    col = mix(mix(rb, vec3(1.0), 0.35), mix(vec3(0.25, 0.15, 0.35), vec3(1.0), check), rim);
+    float spark = pow(max(0.0, sin(t * 3.0 + ang * 60.0 + u * 20.0)), 30.0);
+    col += spark * 0.6;
+    a *= mix(0.42 + 0.25 * sin(u * 12.0 - t * 4.0), 0.95, rim);
+  } else {                     // ghost-arrow hint
+    vec2 p = vec2(u, v_uva.y * 2.0 - 1.0);
+    float d = hintShape(int(kind - 9.5), p);
+    // white icon with a dark outline and a soft glow, so it reads on any tile or sky
+    float core = smoothstep(0.1, 0.075, d), line = smoothstep(0.17, 0.14, d), halo = smoothstep(0.45, 0.1, d) * 0.3;
+    a *= max(line, halo);
+    col = mix(mix(col, vec3(0.28, 0.1, 0.3), line), vec3(1.0), core);
   }
   if (a < 0.004) discard;
   o_col = vec4(applyFog(col, v_pos), a);
@@ -191,7 +226,72 @@ function effectsBuild(R, E, P, cam) {
       }
     }
   }
+  buildFinish(R, E, P);
+  buildHints(R, E, P);
 }
+
+// Finish portal: a swirling membrane across the whole tunnel at the finish row.
+function buildFinish(R, E, P) {
+  const lv = P.sim.level, v = P.view, t = R.time;
+  if (lv.finishRow < 0) return;
+  const row = Math.floor(v.z / ROW_LEN);
+  if (lv.finishRow < row - 3 || lv.finishRow > row + 90) return;
+  const since = P.sim.finished ? t - (P.finishT || t) : -1;
+  if (since > 0.8) return;
+  const z = lv.finishRow * ROW_LEN;
+  polyAt(_PA, lv, z + 0.01, P.sim.t);
+  const C = _PA.C, segs = 4;
+  const fade = since < 0 ? 1 : Math.max(0, 1 - since / 0.8), burst = since < 0 ? 1 : 1 + since * 1.5;
+  for (let c = 0; c < C; c++) {
+    const c1 = (c + 1) % C;
+    for (let k = 0; k < segs; k++) {
+      const f0 = k / segs, f1 = (k + 1) / segs;
+      const ax = (_PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f0) * burst, ay = (_PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f0) * burst;
+      const bx = (_PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f1) * burst, by = (_PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f1) * burst;
+      const va = (c + f0) / C, vb = (c + f1) / C;
+      const wa = Math.sin(t * 2.4 + (c + f0) * 1.7) * 0.15, wb = Math.sin(t * 2.4 + (c + f1) * 1.7) * 0.15;
+      const ri = 0.82;
+      // inner disc (fan) and the rim band
+      fxV(E, 0, 0, z, 0, va, fade, 4, 1, 1, 1); fxV(E, ax * ri, ay * ri, z + wa, ri, va, fade, 4, 1, 1, 1); fxV(E, bx * ri, by * ri, z + wb, ri, vb, fade, 4, 1, 1, 1);
+      fxQuad(E, ax * ri, ay * ri, z + wa, bx * ri, by * ri, z + wb, ax, ay, z, bx, by, z, ri, ri, va, vb, fade, fade, 4, 1, 1, 1);
+    }
+  }
+}
+
+// Ghost-arrow hints: shown on the floor or as an upright card a few rows ahead, fading in and out.
+function buildHints(R, E, P) {
+  const lv = P.sim.level, v = P.view, sim = P.sim, t = R.time;
+  const row = Math.floor(v.z / ROW_LEN);
+  let shown = 0;
+  for (let r = row + 1; r < Math.min(lv.rows, row + 22); r++) {
+    const k = lv.rowHint[r];
+    if (!k) continue;
+    const z = (r + 0.5) * ROW_LEN;
+    const dist = z - v.z;
+    const a = 0.85 * smoothstep01(dist, 34, 22) * smoothstep01(dist, 1.0, 4.0) * (0.75 + 0.25 * Math.sin(t * 7));
+    if (a < 0.01) continue;
+    shown++;
+    if (shown > 1) break; // only the next hint, never a pile of them
+    polyAt(_PA, lv, z, sim.t);
+    // on the player's current face, centred in their lane
+    const c = Math.min(sim.p.c, _PA.C - 1);
+    polyPoint(_PA, c, _PA.L[c] / 2, 0.07, _hp);
+    const nx = _PA.nx[c], ny = _PA.ny[c], rx = -ny, ry = nx;
+    const col = R.world.memDone;
+    if (k === HINTS.left || k === HINTS.right) {
+      const s = 0.85;
+      fxQuad(E, _hp.x - rx * s, _hp.y - ry * s, z - s, _hp.x + rx * s, _hp.y + ry * s, z - s,
+        _hp.x - rx * s, _hp.y - ry * s, z + s, _hp.x + rx * s, _hp.y + ry * s, z + s, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);
+    } else {
+      const s = 0.72, lift = 0.35 + 0.08 * Math.sin(t * 3);
+      const bx = _hp.x + nx * lift, by = _hp.y + ny * lift;
+      fxQuad(E, bx - rx * s, by - ry * s, z, bx + rx * s, by + ry * s, z,
+        bx - rx * s + nx * 2 * s, by - ry * s + ny * 2 * s, z, bx + rx * s + nx * 2 * s, by + ry * s + ny * 2 * s, z, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);
+    }
+  }
+}
+const _hp = { x: 0, y: 0, z: 0 };
+function smoothstep01(x, e0, e1) { const k = clamp((x - e0) / (e1 - e0), 0, 1); return k * k * (3 - 2 * k); }
 
 function effectsDraw(R, E) {
   if (!E.n) return;

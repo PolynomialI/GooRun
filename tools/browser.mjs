@@ -44,7 +44,11 @@ export async function openGame(browser, base, { w = 1100, h = 720, query = '', f
   page.on('pageerror', (e) => page.__errors.push('pageerror: ' + e.message));
   const t0 = Date.now();
   await page.goto(`${base}/${file}?manual&${query}`);
-  await page.waitForFunction(() => window.__goo && window.__goo.ready, null, { timeout: 60000 });
+  try {
+    await page.waitForFunction(() => window.__goo && window.__goo.ready, null, { timeout: 60000 });
+  } catch (e) {
+    throw new Error('game did not start: ' + page.__errors.join(' | ').slice(0, 3000));
+  }
   page.__loadMs = Date.now() - t0;
   return page;
 }

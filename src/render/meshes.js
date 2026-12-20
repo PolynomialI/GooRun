@@ -150,6 +150,73 @@ function makeMeshBuilder() {
       }
       return this;
     },
+    // teardrop: round bottom, pinched tip pointing up (+y)
+    drop(c, r, part, sub) {
+      const ico = icosphere(sub == null ? 2 : sub);
+      const base = data.length / 7;
+      const P = ico.pos.map(([x, y, z]) => {
+        const k = y > 0 ? Math.pow(1 - y, 0.85) * (1 + 0.35 * y) : 1;
+        return [x * k * r, (y > 0 ? y * 1.55 : y) * r, z * k * r];
+      });
+      const N = P.map(() => [0, 0, 0]);
+      for (const [a, b, cc] of ico.tris) {
+        const n = cross3([P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]], [P[cc][0] - P[a][0], P[cc][1] - P[a][1], P[cc][2] - P[a][2]]);
+        for (const i of [a, b, cc]) { N[i][0] += n[0]; N[i][1] += n[1]; N[i][2] += n[2]; }
+      }
+      P.forEach((q, i) => { const n = norm3(N[i]); data.push(c[0] + q[0], c[1] + q[1], c[2] + q[2], n[0], n[1], n[2], part); });
+      for (const [a, b, cc] of ico.tris) index.push(base + a, base + b, base + cc);
+      return this;
+    },
+    // torus around axis z (the hole faces forward)
+    torus(c, R, r, part, seg, tube) {
+      seg = seg || 32; tube = tube || 10;
+      const base = data.length / 7;
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        for (let j = 0; j < tube; j++) {
+          const b = (j / tube) * Math.PI * 2, cb = Math.cos(b), sb = Math.sin(b);
+          data.push(c[0] + (R + r * cb) * ca, c[1] + (R + r * cb) * sa, c[2] + r * sb, cb * ca, cb * sa, sb, part);
+        }
+      }
+      for (let i = 0; i < seg; i++) for (let j = 0; j < tube; j++) {
+        const a = base + i * tube + j, b = base + i * tube + (j + 1) % tube, cc = base + ((i + 1) % seg) * tube + j, dd = base + ((i + 1) % seg) * tube + (j + 1) % tube;
+        index.push(a, cc, dd, a, dd, b);
+      }
+      return this;
+    },
+    // capped cylinder from a to b
+    cylinder(a, b, r, part, seg) {
+      seg = seg || 14;
+      const d = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      const t1 = norm3(cross3(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), t2 = cross3(d, t1);
+      const base = data.length / 7;
+      for (const e of [a, b]) for (let s = 0; s < seg; s++) {
+        const ang = (s / seg) * Math.PI * 2, ox = Math.cos(ang), oy = Math.sin(ang);
+        const n = [t1[0] * ox + t2[0] * oy, t1[1] * ox + t2[1] * oy, t1[2] * ox + t2[2] * oy];
+        data.push(e[0] + n[0] * r, e[1] + n[1] * r, e[2] + n[2] * r, n[0], n[1], n[2], part);
+      }
+      for (let s = 0; s < seg; s++) { const i0 = base + s, i1 = base + (s + 1) % seg; index.push(i0, i1, i1 + seg, i0, i1 + seg, i0 + seg); }
+      // caps: rounded look comes from small spheres at each end
+      this.ellipsoid(a, [r, r, r], part, 1); this.ellipsoid(b, [r, r, r], part, 1);
+      return this;
+    },
+    // rounded box (soft corners from normals blended towards the centre)
+    box(c, h, part) {
+      const base = data.length / 7;
+      const faces = [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]];
+      for (const [ax, u, v, sgn] of faces) {
+        const b0 = data.length / 7;
+        for (const [su, sv] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          const p = [0, 0, 0]; p[ax] = sgn * h[ax]; p[u] = su * h[u]; p[v] = sv * h[v] * sgn;
+          const n = [0, 0, 0]; n[ax] = sgn; n[u] = su * 0.25; n[v] = sv * sgn * 0.25;
+          const nn = norm3(n);
+          data.push(c[0] + p[0], c[1] + p[1], c[2] + p[2], nn[0], nn[1], nn[2], part);
+        }
+        index.push(b0, b0 + 1, b0 + 3, b0, b0 + 3, b0 + 2);
+      }
+      void base;
+      return this;
+    },
     build() { return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(index) : new Uint16Array(index) }; },
   };
 }

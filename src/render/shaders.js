@@ -198,9 +198,11 @@ layout(location=5) in vec3 a_c2;
 layout(location=6) in vec3 a_c3;
 layout(location=7) in vec3 a_n0;
 layout(location=8) in vec3 a_n1;
-layout(location=9) in vec4 a_info;     // type, variant, row, state
+layout(location=9) in vec4 a_info;     // type, faceOdd + 2*drum + variant, row, column
 uniform mat4 u_viewProj;
 uniform mat4 u_model;
+uniform vec4 u_game;                   // x: sim time, y: beat length, z: crumble delay, w: crumble count
+uniform vec3 u_crumble[16];            // row, column, time touched
 out vec3 v_pos;
 out vec3 v_nrm;
 out vec2 v_uv;
@@ -208,16 +210,64 @@ out float v_edge;
 out vec4 v_info;
 out vec3 v_tN;
 out float v_w;
+out float v_state;                     // per-type animation state for the fragment shader
+
 void main() {
   float u = a_uvw.x, v = a_uvw.y;
-  v_w = a_uvw.z;
-  vec3 p0 = mix(a_c0, a_c1, u), p1 = mix(a_c2, a_c3, u);
-  vec3 base = mix(p0, p1, v);
+  float w = a_uvw.z;
+  int type = int(a_info.x + 0.5);
+  float t = u_game.x;
+  float state = 0.0;
+  float inset = 0.0;    // shrink towards the tile centre (0..1)
+  float lift = 0.0;     // extra height along the normal
+  vec2 shake = vec2(0.0);
+  float centre = 1.0 - a_edge;
+  if (type == 2) {                       // bounce pad: springy dome that breathes
+    lift = (0.05 + 0.02 * sin(t * 6.0 + a_info.z)) * centre * step(0.0, w);
+  } else if (type == 4) {                // slow goo: sags in the middle, wobbles
+    lift = -0.035 * centre * step(0.0, w) + 0.012 * sin(t * 3.0 + u * 7.0 + v * 5.0 + a_info.z) * centre;
+  } else if (type == 8) {                // crumble: shake once touched, then fall away
+    int n = int(u_game.w + 0.5);
+    for (int i = 0; i < 16; i++) {
+      if (i >= n) break;
+      vec3 c = u_crumble[i];
+      if (abs(c.x - a_info.z) < 0.5 && abs(c.y - a_info.w) < 0.5) {
+        float dt = t - c.z;
+        if (dt < u_game.z) {
+          state = dt / u_game.z;
+          shake = vec2(sin(dt * 75.0), cos(dt * 61.0)) * 0.035 * (0.4 + state);
+        } else {
+          float f = dt - u_game.z;
+          state = 1.0 + f;
+          lift = -9.0 * f * f - 1.5 * f;
+          inset = min(1.0, f * 1.4);
+        }
+      }
+    }
+  } else if (type == 9 || type == 10) {  // beat tiles: pop up when on, sink to a frame when off
+    float b = t / u_game.y;
+    float n = floor(b), f = b - n;
+    bool even = mod(n, 2.0) < 0.5;
+    bool on = (type == 9) == even;
+    // quick pop at each switch (first 0.1 of the beat)
+    float pop = smoothstep(0.0, 0.12, f);
+    float onAmt = on ? pop : 1.0 - pop;
+    state = (on ? 1.0 : 0.0) + f * 0.999;   // integer part: on/off, fraction: progress through the beat
+    lift = -0.16 * (1.0 - onAmt);
+    inset = 0.08 * (1.0 - onAmt);
+  } else if (type == 11) {               // track: rails sit a little lower than the tiles
+    lift = -0.05;
+    w = min(w, 0.0) * 0.25;
+  }
+  vec2 uv2 = mix(vec2(u, v), vec2(0.5), inset);
+  vec3 p0 = mix(a_c0, a_c1, uv2.x), p1 = mix(a_c2, a_c3, uv2.x);
+  vec3 base = mix(p0, p1, uv2.y);
   vec3 N = normalize(mix(a_n0, a_n1, u));
   vec3 T = normalize(mix(a_c1 - a_c0, a_c3 - a_c2, v));
   vec3 B = normalize(mix(a_c2 - a_c0, a_c3 - a_c1, u));
-  vec3 pos = base + N * a_uvw.z;
+  vec3 pos = base + N * (w + lift) + T * shake.x + B * shake.y * 0.5;
   vec3 n = normalize(T * a_nrm.x + B * a_nrm.y + N * a_nrm.z);
+  if (type == 8 && state > 2.2) pos = vec3(0.0, 0.0, -1e5);   // long gone
   vec4 wp = u_model * vec4(pos, 1.0);
   v_pos = wp.xyz;
   v_nrm = mat3(u_model) * n;
@@ -225,6 +275,8 @@ void main() {
   v_uv = vec2(u, v);
   v_edge = a_edge;
   v_info = a_info;
+  v_w = w;
+  v_state = state;
   gl_Position = u_viewProj * wp;
 }
 `;
@@ -237,8 +289,22 @@ in float v_edge;
 in vec4 v_info;
 in vec3 v_tN;
 in float v_w;
+in float v_state;
 out vec4 o_col;
 uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
+uniform vec4 u_game;
+
+// Piece colours are the same in every world, so a piece always reads the same (shape language).
+const vec3 C_PAD = vec3(0.13, 0.80, 0.93);
+const vec3 C_SPEED = vec3(1.00, 0.74, 0.18);
+const vec3 C_SLOW = vec3(0.47, 0.26, 0.74);
+const vec3 C_ICE = vec3(0.86, 0.95, 1.00);
+const vec3 C_CONV = vec3(0.16, 0.72, 0.55);
+const vec3 C_CRUMBLE = vec3(0.86, 0.62, 0.38);
+const vec3 C_BEAT_A = vec3(0.38, 0.88, 0.66);
+const vec3 C_BEAT_B = vec3(1.00, 0.45, 0.55);
+const vec3 C_RAIL = vec3(0.42, 0.30, 0.52);
+const vec3 C_DRUM = vec3(0.45, 0.36, 0.86);
 
 // Shared gummy lighting: wrapped warm key from the sun, sky-coloured hemisphere fill, soft sheen, rim.
 vec3 gummyLight(vec3 base, vec3 n, vec3 v, float wrap, float sheen, float rim) {
@@ -255,21 +321,138 @@ vec3 gummyLight(vec3 base, vec3 n, vec3 v, float wrap, float sheen, float rim) {
   return col;
 }
 
+// Distance to the nearest cell border of a jittered grid (cracks, ice facets).
+float cellEdge(vec2 p, float seed) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 9.0, d2 = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 o = vec2(hash12(i + g + seed), hash12(i + g + seed + 17.0)) * 0.8 + 0.1;
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return d2 - d1;
+}
+
+// Chevron stripe pattern: 1 on a stripe. 'along' runs in the arrow direction.
+float chevrons(float along, float across, float k) {
+  float f = fract(along + abs(across) * k);
+  return smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.38, 0.46, f));
+}
+
 void main() {
   vec3 n = normalize(v_nrm);
-  vec3 v = normalize(u_eye - v_pos);
+  vec3 vv = normalize(u_eye - v_pos);
+  int type = int(v_info.x + 0.5);
+  float flags = floor(v_info.y);
   float variant = fract(v_info.y);
-  float faceTint = floor(v_info.y) * 0.22;   // alternate faces get a strawberry tint: helps read the roll
-  // cream top, strawberry frosting rim, deeper strawberry sides
+  float faceOdd = mod(flags, 2.0);
+  float drum = step(1.5, flags);
+  float t = u_game.x;
   float side = smoothstep(-0.02, -0.07, v_w);
-  float rimBand = smoothstep(0.55, 0.85, v_edge) * (1.0 - side);
+  float top = 1.0 - side;
+  float rimBand = smoothstep(0.55, 0.85, v_edge) * top;
+  vec2 uv = v_uv;
+  vec2 cuv = uv - 0.5;
+  float along = v_info.z + uv.y;     // continuous along the tunnel, in rows
+  float across = v_info.w + uv.x;    // continuous around the tunnel, in columns
+
   vec3 cream = u_tileBase * (0.97 + 0.05 * variant);
-  cream = mix(cream, u_tileAccent, faceTint);
-  vec3 base = mix(cream, mix(cream, u_tileAccent, 0.5), rimBand);
-  base = mix(base, u_tileAccent * 0.9, side);
-  vec3 col = gummyLight(base, n, v, 0.55, 0.18, 0.2);
+  cream = mix(cream, u_tileAccent, faceOdd * 0.22);
+  vec3 rimCol = mix(cream, u_tileAccent, 0.5);
+  vec3 sideCol = u_tileAccent * 0.9;
+  vec3 topCol = cream;
+  float wrap = 0.55, sheen = 0.18, rimL = 0.2;
+  vec3 glow = vec3(0.0);
+
+  if (type == 2) {                                   // bounce pad: rings rippling outward
+    float r = length(cuv) * 2.0;
+    float ring = smoothstep(0.08, 0.0, abs(fract(r * 1.6 - t * 1.4) - 0.5) - 0.12) * smoothstep(1.0, 0.85, r);
+    float dot0 = smoothstep(0.2, 0.15, r);
+    topCol = mix(C_PAD, vec3(1.0), max(ring * 0.75, dot0));
+    rimCol = C_PAD * 0.8; sideCol = C_PAD * 0.6;
+    sheen = 0.4; glow = C_PAD * 0.15;
+  } else if (type == 3) {                            // speed strip: chevrons racing forward
+    float ch = chevrons(along * 1.4 - t * 2.6, cuv.x, 0.9);
+    topCol = mix(C_SPEED, vec3(1.0, 0.97, 0.85), ch);
+    rimCol = C_SPEED * 0.85; sideCol = vec3(0.95, 0.5, 0.15);
+    glow = C_SPEED * (0.12 + 0.18 * ch);
+  } else if (type == 4) {                            // slow goo: dark, bubbling
+    float bub = 0.0;
+    vec2 q = vec2(across * 3.0, along * 3.0);
+    vec2 cell = floor(q), f = fract(q) - 0.5;
+    float h = hash12(cell);
+    float life = fract(t * 0.5 + h);
+    float br = 0.12 + 0.18 * life;
+    bub = smoothstep(br, br - 0.05, length(f + (vec2(hash12(cell + 3.1), hash12(cell + 7.7)) - 0.5) * 0.4)) * step(0.45, h) * (1.0 - life);
+    float mottle = fbm(vec2(across, along) * 2.0 + t * 0.15);
+    topCol = mix(C_SLOW * 0.75, C_SLOW * 1.2, mottle);
+    topCol = mix(topCol, vec3(0.85, 0.7, 1.0), bub * 0.8);
+    rimCol = C_SLOW * 0.7; sideCol = C_SLOW * 0.5;
+    sheen = 0.55; wrap = 0.35;
+  } else if (type == 5) {                            // ice: pale cyan glass, faceted, mirror-glossy, tiny twinkles
+    vec2 q = vec2(across, along);
+    float e = cellEdge(q * 2.2, 5.0);
+    float crack = smoothstep(0.05, 0.0, e);
+    vec2 gc = floor(q * 5.0), gf = fract(q * 5.0);
+    vec2 gp = vec2(hash12(gc + 1.3), hash12(gc + 8.1)) * 0.6 + 0.2;
+    float tw = pow(max(0.0, sin(t * 2.3 + hash12(gc) * 60.0)), 24.0) * step(0.55, hash12(gc + 4.4));
+    float star = smoothstep(0.07, 0.0, length(gf - gp)) + smoothstep(0.012, 0.0, abs(gf.x - gp.x)) * smoothstep(0.2, 0.0, abs(gf.y - gp.y)) + smoothstep(0.012, 0.0, abs(gf.y - gp.y)) * smoothstep(0.2, 0.0, abs(gf.x - gp.x));
+    vec3 refl = skyGradient(reflect(-vv, n));
+    topCol = mix(C_ICE, vec3(0.55, 0.84, 1.0), 0.35 + crack * 0.4);
+    topCol = mix(topCol, refl, 0.3);
+    rimCol = vec3(0.62, 0.86, 1.0); sideCol = vec3(0.45, 0.72, 0.95);
+    sheen = 1.2; rimL = 0.6;
+    glow = vec3(1.0) * star * tw * 1.2 * top;
+  } else if (type == 6 || type == 7) {               // conveyor: arrows sliding sideways
+    float dir = type == 6 ? -1.0 : 1.0;
+    float ch = chevrons(dir * (-across * 1.5) + t * 2.2, cuv.y, 0.9);
+    // the arrows point in the direction they push
+    topCol = mix(C_CONV, vec3(0.9, 1.0, 0.95), ch * 0.85);
+    rimCol = C_CONV * 0.8; sideCol = C_CONV * 0.6;
+  } else if (type == 8) {                            // crumble: cracked biscuit
+    float e = cellEdge(vec2(across * 2.6, along * 2.6), 11.0);
+    float touched = clamp(v_state, 0.0, 1.0);
+    float crack = smoothstep(0.05 + 0.08 * touched, 0.0, e);
+    topCol = mix(C_CRUMBLE, vec3(0.45, 0.26, 0.15), crack);
+    topCol = mix(topCol, vec3(1.0, 0.85, 0.6), touched * 0.25 * (1.0 - crack));
+    rimCol = C_CRUMBLE * 0.85; sideCol = vec3(0.62, 0.4, 0.24);
+    sheen = 0.06;
+  } else if (type == 9 || type == 10) {              // beat tiles: a ring closes in before each switch
+    vec3 bc = type == 9 ? C_BEAT_A : C_BEAT_B;
+    bool on = v_state >= 1.0;
+    float f = fract(v_state);
+    float r = max(abs(cuv.x), abs(cuv.y)) * 2.0;
+    float ringR = 1.0 - f;                        // shrinks to the centre as the switch approaches
+    float ring = smoothstep(0.07, 0.0, abs(r - ringR * 0.9));
+    if (on) {
+      topCol = mix(bc, vec3(1.0), ring * 0.8);
+      rimCol = bc * 0.8; sideCol = bc * 0.6;
+      glow = bc * 0.1;
+    } else {
+      // off: only a frame remains, plus the countdown ring
+      if (v_edge < 0.78 && ring < 0.5) discard;
+      topCol = mix(bc * 0.7, vec3(1.0), ring * 0.6); rimCol = bc * 0.7; sideCol = bc * 0.5;
+    }
+  } else if (type == 11) {                           // track: two rails across the lane
+    float rail = max(smoothstep(0.06, 0.03, abs(uv.y - 0.22)), smoothstep(0.06, 0.03, abs(uv.y - 0.78)));
+    if (rail < 0.5) discard;
+    topCol = C_RAIL; rimCol = C_RAIL; sideCol = C_RAIL * 0.7;
+    sheen = 0.6;
+  } else if (type == 12) {                           // moving tile (drawn from the dynamic buffer)
+    float arrow = chevrons(abs(cuv.x) * 3.0 - 0.15, cuv.y, 0.9) * step(0.12, abs(cuv.x)) * step(abs(cuv.x), 0.4);
+    topCol = mix(cream, C_DRUM, arrow * 0.8);
+    rimCol = mix(C_DRUM, vec3(1.0), 0.35); sideCol = C_DRUM * 0.8;
+  }
+  if (drum > 0.5 && type != 11) { rimCol = mix(rimCol, C_DRUM, 0.7); sideCol = mix(sideCol, C_DRUM * 0.8, 0.8); }
+
+  vec3 base = mix(topCol, rimCol, rimBand);
+  base = mix(base, sideCol, side);
+  vec3 col = gummyLight(base, n, vv, wrap, sheen, rimL) + glow;
   // soft cartoon edge: a darker seam at the very bottom of the rim
   col *= 1.0 - 0.28 * smoothstep(-0.1, -0.26, v_w);
+  // falling crumble pieces fade into the fog
+  if (type == 8 && v_state > 1.0) col = mix(col, fogColor(normalize(v_pos - u_eye)), clamp(v_state - 1.0, 0.0, 1.0));
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }
 `;
