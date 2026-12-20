@@ -158,12 +158,13 @@ function moverPos(sim, m, out) {
   const span = m.len - 1;
   if (span <= 0) { out.pos = 0; out.vel = 0; return out; }
   const period = 2 * span / TUNE.moverSpeed;
-  let ph = (sim.t / period + (m.row * 0.137)) % 1;
+  let ph = (sim.t / period + (m.block * 0.137)) % 1;
   // eased ping-pong so it pauses a moment at each end
   const tri = ph < 0.5 ? ph * 2 : 2 - ph * 2;
   const e = easeInOut(tri);
   out.pos = e * span;
-  const de = 6 * tri * (1 - tri); // derivative of smoothstep-ish ease approx
+  // exact derivative of the cubic ease, so a rider moves with the tile
+  const de = tri < 0.5 ? 12 * tri * tri : 12 * (1 - tri) * (1 - tri);
   out.vel = (ph < 0.5 ? 1 : -1) * de * 2 * span / period;
   return out;
 }

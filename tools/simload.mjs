@@ -12,7 +12,7 @@ export function loadSim(extraFiles = []) {
   let src = '';
   for (const f of [...SIM_FILES, ...extraFiles]) src += fs.readFileSync(path.join(ROOT, f), 'utf8') + '\n';
   // expose top-level declarations
-  src += '\n;({TILE,TILE_SOLID,SHAPES,SHAPE_LIST,ROW_LEN,makePoly,polyFromShapes,polyAt,polyLocate,polyPoint,parseLevel,tileAt,ITEM,HINTS,LevelError,STEP,TUNE,CHARS,CHAR_ORDER,EV,createSim,simStep,simSave,simLoad,spawnAt,oppositeCol,runFixed,clamp,lerp,easeInOut,wrapAngle,makeRng,hash01})';
+  src += '\n;({TILE,TILE_SOLID,SHAPES,SHAPE_LIST,ROW_LEN,makePoly,polyFromShapes,polyAt,drumAngle,rowFrame,moverPos,tileSolidNow,polyLocate,polyPoint,parseLevel,tileAt,ITEM,HINTS,LevelError,STEP,TUNE,CHARS,CHAR_ORDER,EV,createSim,simStep,simSave,simLoad,spawnAt,oppositeCol,runFixed,clamp,lerp,easeInOut,wrapAngle,makeRng,hash01})';
   return vm.runInContext(src, ctx, { filename: 'sim-bundle.js' });
 }
 

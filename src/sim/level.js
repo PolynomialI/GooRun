@@ -168,7 +168,9 @@ function buildLevel(L, seq) {
     for (let c = 0; c < C; c++) {
       if (tiles[c] === TILE.TRACK && (c === 0 || tiles[c - 1] !== TILE.TRACK)) {
         let n = 0; while (c + n < C && tiles[c + n] === TILE.TRACK) n++;
-        movers.push({ row, c0: c, len: n, line: e.line });
+        // rows that continue the same track above move together as one long platform
+        const prev = movers.find((m) => m.row === row - 1 && m.c0 === c && m.len === n);
+        movers.push({ row, c0: c, len: n, block: prev ? prev.block : row, line: e.line });
       }
     }
     rowsT.push(tiles);

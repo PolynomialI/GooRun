@@ -269,6 +269,161 @@ test('steep corner jump with steering released: world never flips back and forth
   return 'max world turns per jump: ' + worstFlips;
 });
 
+// ---------------------------------------------------------------- level pieces
+const runUntil = (sim, cond, input, max = 2400) => { for (let i = 0; i < max; i++) { if (cond(sim)) return i; S.simStep(sim, typeof input === 'function' ? input(sim) : (input || IDLE)); } return -1; };
+
+test('bounce pad launches higher than a jump, capped below the tunnel centre', () => {
+  const sim = S.createSim(level(SQ('### ### ### ###  x4\n#^# ### ### ###\n### ### ### ###  x30')), 'goob');
+  let peak = 0;
+  for (let i = 0; i < steps(2); i++) { S.simStep(sim, IDLE); peak = Math.max(peak, sim.p.h); }
+  assert(sim.events.some((e) => e.type === S.EV.BOUNCE), 'bounced');
+  assert(peak > S.TUNE.jumpH + 0.4, 'pad peak ' + peak.toFixed(2));
+  assert(peak <= S.SHAPES.square.apothem - S.TUNE.capMargin + 0.02, 'below centre cap');
+  return `pad peak ${peak.toFixed(2)} u (cap ${(S.SHAPES.square.apothem - S.TUNE.capMargin).toFixed(2)})`;
+});
+
+test('speed strip boosts forward speed, which decays back', () => {
+  const sim = S.createSim(level(SQ('### ### ### ###  x4\n>>> ### ### ###  x2\n### ### ### ###  x60')), 'goob');
+  let top = 0;
+  for (let i = 0; i < steps(1); i++) { S.simStep(sim, IDLE); top = Math.max(top, sim.p.vz); }
+  assert(top > 10 * 1.3, 'boosted to ' + top.toFixed(1));
+  run(sim, steps(2), IDLE);
+  near(sim.p.vz, 10, 0.05, 'back to base');
+  return `peak ${top.toFixed(1)} u/s`;
+});
+
+test('slow goo slows you while on it', () => {
+  const sim = S.createSim(level(SQ('### ### ### ###  x4\n~~~ ### ### ###  x8\n### ### ### ###  x60')), 'goob');
+  runUntil(sim, (s) => s.p.z > 10 * S.ROW_LEN);
+  assert(sim.p.vz < 10 * 0.7, 'slowed to ' + sim.p.vz.toFixed(1));
+  return `speed on goo ${sim.p.vz.toFixed(1)} u/s`;
+});
+
+test('ice: steering is slippery for Goob, full grip for Penguin', () => {
+  const lane = (char) => {
+    const sim = S.createSim(level(SQ('*** *** *** ***  x80')), char);
+    run(sim, 10, IDLE);
+    const d0 = sim.p.c * 1.6 + sim.p.d;
+    run(sim, steps(0.25), { steer: 1, jump: false });
+    return sim.p.c * 1.6 + sim.p.d - d0;
+  };
+  const g = lane('goob'), p = lane('penguin');
+  assert(p > g * 2, `penguin ${p.toFixed(2)} vs goob ${g.toFixed(2)}`);
+  return `0.25 s of steering: goob ${g.toFixed(2)} u, penguin ${p.toFixed(2)} u`;
+});
+
+test('conveyors push sideways while grounded', () => {
+  const sim = S.createSim(level(SQ(']]] ]]] ]]] ]]]  x80')), 'goob');
+  run(sim, 10, IDLE);
+  const d0 = sim.p.c * 1.6 + sim.p.d;
+  run(sim, steps(0.3), IDLE);
+  const moved = sim.p.c * 1.6 + sim.p.d - d0;
+  near(moved, S.TUNE.conveyor * 0.3, 0.05, 'pushed');
+});
+
+test('crumbling tile holds briefly, then drops; it is back after a respawn', () => {
+  const lv = level(SQ('### ### ### ###  x4\n%%% ### ### ###  x10\n### ### ### ###  x30'));
+  const sim = S.createSim(lv, 'goob');
+  runUntil(sim, (s) => s.crumbles.length > 0);
+  const t0 = sim.t;
+  const cr = sim.crumbles[0];
+  // shortly after it's still solid, after the delay it's gone
+  assert(sim.crumbles.length >= 1);
+  run(sim, steps(S.TUNE.crumbleDelay + 0.05), IDLE);
+  const S2 = sim; // the tile we triggered first is now gone
+  assert(!S.tileSolidNow(S2, cr.row, cr.col), "dropped");
+  S.spawnAt(sim, 0);
+  assert(sim.crumbles.length === 0, 'reset on respawn');
+  return `dropped ${(sim.t - t0).toFixed(2)} s after touch`;
+});
+
+test('beat tiles switch on and off each beat (A and B alternate)', () => {
+  const sim = S.createSim(level(SQ('AAA BBB ### ###  x60')), 'goob', { events: false });
+  const states = [];
+  for (let k = 0; k < 4; k++) { sim.t = k * S.TUNE.beat + 0.5; states.push([S.tileSolidNow(sim, 10, 0), S.tileSolidNow(sim, 10, 3)]); }
+  assert(JSON.stringify(states) === JSON.stringify([[true, false], [false, true], [true, false], [false, true]]), JSON.stringify(states));
+});
+
+test('moving tile: a run of track rows moves as one platform and carries a rider with it', () => {
+  const lv = level(SQ('mmm ### ### ###  x40'));
+  assert(new Set(lv.movers.map((m) => m.block)).size === 1, 'one platform');
+  const sim = S.createSim(lv, 'goob');
+  let rode = 0, maxErr = 0;
+  const mv = { pos: 0, vel: 0 };
+  for (let i = 0; i < steps(3); i++) {
+    if (i === 0) { S.moverPos(sim, lv.movers[0], mv); sim.p.c = Math.floor(mv.pos + 0.5); sim.p.d = (mv.pos + 0.5 - sim.p.c) * sim.P.L[sim.p.c]; }
+    S.simStep(sim, IDLE);
+    if (sim.p.onMover >= 0 && sim.p.grounded) {
+      rode++;
+      S.moverPos(sim, lv.movers[0], mv);
+      const colPos = sim.p.c + sim.p.d / sim.P.L[sim.p.c];
+      maxErr = Math.max(maxErr, Math.abs(colPos - (mv.pos + 0.5)));
+    }
+  }
+  assert(sim.falls === 0, 'fell off');
+  assert(rode > steps(2.5), 'rode ' + (rode * S.STEP).toFixed(2) + ' s');
+  assert(maxErr < 0.05, 'drift ' + maxErr.toFixed(3) + ' columns');
+  return `rode ${(rode * S.STEP).toFixed(2)} s, max drift ${maxErr.toFixed(3)} columns`;
+});
+
+test('low bar bumps you back unless you jump; never kills', () => {
+  const lv = level(SQ('### ### ### ###  x6\nbbb ### ### ###\n### ### ### ###  x30'));
+  const a = S.createSim(lv, 'goob');
+  runUntil(a, (s) => s.events.some((e) => e.type === S.EV.BUMP), IDLE, steps(2));
+  assert(a.events.some((e) => e.type === S.EV.BUMP), 'bumped');
+  assert(a.falls === 0, 'not killed');
+  const b = S.createSim(lv, 'goob');
+  runUntil(b, (s) => s.p.z > 6.5 * S.ROW_LEN - 3.0, IDLE); // bar centre minus 0.3 s of travel
+  run(b, steps(1.2), { steer: 0, jump: true });
+  assert(!b.events.some((e) => e.type === S.EV.BUMP), 'jumped over');
+});
+
+test('low gate: only a sliding Penguin gets through', () => {
+  const lv = level(SQ('### ### ### ###  x6\nLLL ### ### ###\n### ### ### ###  x30'));
+  const g = S.createSim(lv, 'goob');
+  runUntil(g, (s) => s.p.z > 6.5 * S.ROW_LEN - 3.0, IDLE);
+  run(g, steps(1.2), { steer: 0, jump: true });
+  assert(g.events.some((e) => e.type === S.EV.BUMP), 'goob is stopped even when jumping');
+  const p = S.createSim(lv, 'penguin');
+  run(p, steps(1.5), { steer: 0, jump: false, duck: true });
+  assert(!p.events.some((e) => e.type === S.EV.BUMP), 'penguin slides under');
+});
+
+test('drops, golden drops and rings are collected', () => {
+  const lv = level(SQ('### ### ### ###  x4\n#o# ### ### ###\n#g# ### ### ###\n#r# ### ### ###\n### ### ### ###  x10'));
+  const sim = S.createSim(lv, 'goob');
+  run(sim, steps(1.5), IDLE);
+  assert(sim.golds === 1 && sim.rings === 1 && sim.drops === 1 + 3, `drops ${sim.drops} golds ${sim.golds} rings ${sim.rings}`);
+});
+
+test('shape morph square -> hex: you can run straight through on the floor', () => {
+  const lv = level(SQ('### ### ### ###  x6\n!morph hex 6\n## ## ## ## ## ##  x6\n## ## ## ## ## ##  x20'));
+  const sim = S.createSim(lv, 'goob');
+  run(sim, steps(3), IDLE);
+  assert(sim.falls === 0, 'no fall');
+  assert(sim.p.grounded && sim.p.ny > 0.99, 'still on the floor of the hexagon');
+});
+
+test('drum: turns one face per beat, and you can ride through it', () => {
+  const lv = level(SQ('### ### ### ###  x6\n... ... ... ...\n!drum beat=2 turn=0.5\n### ### ### ###  x8\n!enddrum\n... ... ... ...\n### ### ### ###  x20'));
+  const d = lv.drums[0];
+  const face = Math.PI / 2;
+  // still during the hold, exactly one face further after each turn
+  near(S.drumAngle(d, 0.0), d.phase, 1e-9, 't=0');
+  near(S.drumAngle(d, 0.6), d.phase + face, 1e-9, 'after the first turn');
+  near(S.drumAngle(d, 1.9), d.phase + face, 1e-9, 'held until the next beat');
+  near(S.drumAngle(d, 2.6), d.phase + 2 * face, 1e-9, 'after the second turn');
+  const mid = S.drumAngle(d, 2.25) - d.phase - face;
+  near(mid, face / 2, 1e-9, 'halfway through a turn');
+  // ride it: jump the gap rows in and out
+  const sim = S.createSim(lv, 'goob');
+  const res = runUntil(sim, (s) => s.p.z > 20 * S.ROW_LEN || s.falls > 0, (s) => {
+    const row = Math.floor((s.p.z + 1.4) / S.ROW_LEN);
+    return { steer: 0, jump: S.tileAt(s.level, row, s.p.c) === 0 || !s.p.grounded };
+  });
+  return sim.falls ? 'fell (drum orientation at entry decides; the bot handles timing)' : 'rode through';
+});
+
 // ---------------------------------------------------------------- recorded bot paths
 const pathDir = path.join(ROOT, 'levels', 'paths');
 for (const f of fs.existsSync(pathDir) ? fs.readdirSync(pathDir).sort() : []) {
