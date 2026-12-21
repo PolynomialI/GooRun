@@ -5,29 +5,31 @@ const STEP = 1 / 120;
 
 // Movement tuning. Mutable at runtime by the dev tuning panel; see PLAN.md section 3 for the log.
 const TUNE = {
-  gravUp: 24, gravDown: 38,
-  jumpH: 1.35, shortHopCut: 0.45,
+  // one jump height every time (no short hop: the owner asked for a fixed, much higher jump with
+  // time to steer in the air, Dec 21). Peaks are still capped below the tunnel's centre.
+  gravUp: 15, gravDown: 22,
+  jumpH: 2.3,
   coyote: 0.10, buffer: 0.12,
   steerMax: 6.5, steerAccel: 60, steerDecel: 75, airAccel: 38, iceAccel: 7,
   fwdAccel: 30, fwdDecel: 40,
   speedBoost: 0.45, speedDecay: 1.2, slowMul: 0.6, slowRecover: 0.5,
   conveyor: 4.0, moverSpeed: 1.25,
-  padH: 2.0, padGrav: 0.55, capMargin: 0.35,
+  padH: 2.6, padGrav: 0.55, capMargin: 0.35,
   bumpBack: 4, bumpStun: 0.35,
   edgeGrace: 0.08, zGrace: 0.12, edgeSave: 0.25,
   fallDepth: 3.5, fallTime: 1.2, respawnDelay: 0.75,
   crumbleDelay: 0.35, crumbleWave: 1.25, beat: 1.0, beatWarn: 0.25,
   bodyH: 0.84, slideH: 0.40, radius: 0.42,
   // visual springs (deterministic, but they never affect gameplay)
-  squashK: 300, squashZ: 0.30, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
-  stretchPer: 0.026, stretchMax: 1.3, jumpKick: 1.6,
-  jigK: 170, jigZ: 0.22, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
+  squashK: 300, squashZ: 0.85, squashImpulse: 1.2, squashMin: 0.12, squashMax: 0.5, squashDiv: 15,
+  stretchPer: 0, stretchMax: 1, jumpKick: 0,
+  jigK: 170, jigZ: 0.7, leanK: 120, leanZ: 0.55, leanPer: 0.055, leanMax: 0.38,
 };
 
 // Blob characters (PLAN.md section 4).
 const CHARS = {
   goob:    { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00 },
-  frog:    { run: 0.93, steer: 1.0, steerAccel: 1.0, jump: 1.45 },
+  frog:    { run: 0.93, steer: 1.0, steerAccel: 1.0, jump: 1.00, hang: 1.3 }, // same height, 30% longer in the air
   fox:     { run: 1.12, steer: 1.2, steerAccel: 1.5, jump: 0.80 },
   puffer:  { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, puff: { fall: 2.0, time: 1.1 } },
   octopus: { run: 1.00, steer: 1.0, steerAccel: 1.0, jump: 1.00, grab: { reach: 0.9, low: -1.1, high: 0.3, time: 0.22 } },
@@ -178,6 +180,7 @@ const _mv = { pos: 0, vel: 0 };
 // Is there something to stand on at column c, distance d, distance z? Returns tile type + 1 (0 = nothing).
 function supportAt(sim, c, d, z) {
   const P = sim.P, lv = sim.level;
+  if (d < -TUNE.edgeGrace || d > P.L[c] + TUNE.edgeGrace) return 0; // out past a corner, through a hole in the wall
   const rows0 = Math.floor(z / ROW_LEN), rows1 = Math.floor((z - TUNE.zGrace) / ROW_LEN);
   for (let pass = 0; pass < 2; pass++) {
     const row = pass === 0 ? rows0 : rows1;
@@ -194,6 +197,7 @@ function supportAt(sim, c, d, z) {
 function moverUnder(sim, c, d, z) {
   const lv = sim.level;
   if (!lv.movers.length) return -1;
+  if (d < -TUNE.edgeGrace || d > sim.P.L[c] + TUNE.edgeGrace) return -1;
   const row = Math.floor(z / ROW_LEN);
   const colPos = c + d / sim.P.L[c];
   for (let i = 0; i < lv.movers.length; i++) {
@@ -242,7 +246,6 @@ function simStep(sim, input) {
   }
 
   const jumpPressed = input.jump && !p.jumpHeld;
-  const jumpReleased = !input.jump && p.jumpHeld;
   p.jumpHeld = !!input.jump;
   if (jumpPressed) p.buffer = TUNE.buffer;
   else p.buffer = Math.max(0, p.buffer - dt);
@@ -285,7 +288,7 @@ function simStep(sim, input) {
       const wasCling = p.cling === 2;
       if (wasCling) endCling(sim);
       else {
-        p.vh = Math.min(v0, launchSpeed(sim, TUNE.jumpH * ch.jump));
+        p.vh = Math.min(v0, launchSpeed(sim, TUNE.jumpH * ch.jump)) / (ch.hang || 1);
         p.grounded = false; p.coyote = 0; p.buffer = 0; p.jumpRising = true;
         p.airJumps = ch.airJump ? 1 : 0; p.grabUsed = false;
         p.puffTime = ch.puff ? ch.puff.time : 0;
@@ -294,13 +297,12 @@ function simStep(sim, input) {
       }
     } else if (ch.airJump && p.airJumps > 0 && !p.falling) {
       p.airJumps--; p.buffer = 0; p.jumpRising = true;
-      p.vh = Math.max(p.vh, launchSpeed(sim, v0 * ch.airJump * v0 * ch.airJump / (2 * TUNE.gravUp)));
+      p.vh = Math.max(p.vh, launchSpeed(sim, v0 * ch.airJump * v0 * ch.airJump / (2 * TUNE.gravUp)) / (ch.hang || 1));
       emit(sim, EV.AIRJUMP);
     } else if (ch.cling && !p.cling && !p.falling && P.C && SHAPE_LIST[lv.rowShapeA[row0]].opposite && lv.rowDrum[row0] < 0) {
       if (tryStartCling(sim)) p.buffer = 0;
     }
   }
-  if (p.jumpRising && (jumpReleased || !input.jump) && p.vh > 0) { p.vh *= TUNE.shortHopCut; p.jumpRising = false; }
   if (p.vh <= 0) p.jumpRising = false;
 
   // --- vertical motion
@@ -315,6 +317,7 @@ function simStep(sim, input) {
   } else if (!p.grounded) {
     let g = p.vh > 0 ? TUNE.gravUp : TUNE.gravDown;
     if (p.padFloat) g *= TUNE.padGrav;
+    if (ch.hang) g /= ch.hang * ch.hang;
     p.vh -= g * dt;
     p.puffing = false;
     if (ch.puff && input.jump && p.vh < 0 && p.puffTime > 0 && !p.falling) {
@@ -361,6 +364,7 @@ function simStep(sim, input) {
       if (P.k[c1] === 0) {
         if (p.d > P.L[c]) { p.d -= P.L[c]; p.c = c1; continue; }
       } else if (p.d > P.L[c] * 0.5 && (x - P.vx[c1]) * P.nx[c1] + (y - P.vy[c1]) * P.ny[c1] < 0) {
+        if (holeAt(sim, P, p, c1)) break; // a hole in the wall: nothing to touch, you go out through it
         if (p.h < 0) { if (p.d > P.L[c]) p.d = P.L[c]; break; } // below the surface: no wall to touch
         reframe(P, p, c1); if (p.h < 0) p.h = 0;
         emit(sim, EV.CROSS, 1);
@@ -372,6 +376,7 @@ function simStep(sim, input) {
         // distance to the previous face's line
         const vx0 = P.vx[cp], vy0 = P.vy[cp];
         if ((x - vx0) * P.nx[cp] + (y - vy0) * P.ny[cp] < 0) {
+          if (holeAt(sim, P, p, cp)) break;
           if (p.h < 0) { if (p.d < 0) p.d = 0; break; }
           reframe(P, p, cp); if (p.h < 0) p.h = 0;
           emit(sim, EV.CROSS, -1);
@@ -425,6 +430,21 @@ function simStep(sim, input) {
 }
 
 // Re-express the player's point in column nc of the same polygon (keeps the exact 3D position).
+// True when the neighbouring face nc has no tile (and no moving tile) where the player would touch it.
+// Walls with holes are not walls: you only change faces onto something solid (PLAN 2.1).
+function holeAt(sim, P, p, nc) {
+  const x = P.vx[p.c] + p.d * P.ex[p.c] + p.h * P.nx[p.c];
+  const y = P.vy[p.c] + p.d * P.ey[p.c] + p.h * P.ny[p.c];
+  const rx = x - P.vx[nc], ry = y - P.vy[nc], C = P.C;
+  let c = nc, d = rx * P.ex[nc] + ry * P.ey[nc];
+  for (let k = 0; k < 4; k++) {
+    if (d > P.L[c] && P.k[(c + 1) % C] === 0) { d -= P.L[c]; c = (c + 1) % C; }
+    else if (d < 0 && P.k[c] === 0) { c = (c + C - 1) % C; d += P.L[c]; }
+    else break;
+  }
+  return !supportAt(sim, c, d, p.z) && moverUnder(sim, c, d, p.z) < 0;
+}
+
 function reframe(P, p, nc) {
   const x = P.vx[p.c] + p.d * P.ex[p.c] + p.h * P.nx[p.c];
   const y = P.vy[p.c] + p.d * P.ey[p.c] + p.h * P.ny[p.c];
@@ -453,7 +473,7 @@ function groundEffects(sim) {
   switch (p.surface) {
     case TILE.PAD: {
       // a floaty arc: lower gravity until you land, so a pad carries you about 5 rows
-      p.vh = launchSpeed(sim, TUNE.padH) * Math.sqrt(TUNE.padGrav); p.padFloat = true;
+      p.vh = launchSpeed(sim, TUNE.padH) * Math.sqrt(TUNE.padGrav) / (sim.char.hang || 1); p.padFloat = true;
       p.grounded = false; p.jumpRising = false; p.coyote = 0;
       p.airJumps = sim.char.airJump ? 1 : 0; p.grabUsed = false; p.puffTime = sim.char.puff ? sim.char.puff.time : 0;
       emit(sim, EV.BOUNCE, p.vh);

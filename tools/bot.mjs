@@ -114,7 +114,7 @@ function footing(S, sim) {
   if (p.cling) return 0.2;
   // time until h comes back to 0 (up with gravUp, down with gravDown)
   let t = 0;
-  const h = Math.max(0, p.h), gm = p.padFloat ? T.padGrav : 1, gu = T.gravUp * gm, gd = T.gravDown * gm;
+  const hang = sim.char.hang || 1, h = Math.max(0, p.h), gm = (p.padFloat ? T.padGrav : 1) / (hang * hang), gu = T.gravUp * gm, gd = T.gravDown * gm;
   if (p.vh > 0) { const tu = p.vh / gu; const hm = h + p.vh * p.vh / (2 * gu); t = tu + Math.sqrt(2 * hm / gd); }
   else { const v = -p.vh; t = (-v + Math.sqrt(v * v + 2 * gd * h)) / gd; }
   const zl = p.z + p.vz * t;

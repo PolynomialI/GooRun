@@ -4,7 +4,7 @@
 
 const DEV_SLIDERS = [
   ['TUNE', 'gravUp', 10, 50, 0.5], ['TUNE', 'gravDown', 10, 70, 0.5], ['TUNE', 'jumpH', 0.6, 2.0, 0.05],
-  ['TUNE', 'shortHopCut', 0.1, 1, 0.05], ['TUNE', 'coyote', 0, 0.25, 0.01], ['TUNE', 'buffer', 0, 0.25, 0.01],
+  ['TUNE', 'coyote', 0, 0.25, 0.01], ['TUNE', 'buffer', 0, 0.25, 0.01],
   ['TUNE', 'steerMax', 3, 10, 0.1], ['TUNE', 'steerAccel', 10, 150, 1], ['TUNE', 'airAccel', 5, 120, 1],
   ['TUNE', 'squashK', 80, 700, 10], ['TUNE', 'squashZ', 0.05, 1, 0.01], ['TUNE', 'squashImpulse', 0.2, 2.5, 0.05],
   ['TUNE', 'stretchPer', 0, 0.05, 0.001], ['TUNE', 'leanPer', 0, 0.15, 0.005],

@@ -1,7 +1,7 @@
 // Feel metrics for tuning candidates (milestone 1 tuning log). Run: node tools/feel.mjs
 import { loadSim } from './simload.mjs';
 const S = loadSim();
-const OPEN = 'shape square\nspeed 10.5\nstart col=1\n### ### ### ###  x400\n';
+const OPEN = 'shape oct\nspeed 10.5\nstart col=1\n## ## ## ## ## ## ## ##  x400\n';
 const lvOpen = S.parseLevel(OPEN, 'open');
 const STEP = S.STEP;
 const IDLE = { steer: 0, jump: false, duck: false };
@@ -25,10 +25,10 @@ function jumpMetrics() {
   S.simStep(sim2, { steer: 0, jump: true });
   while (!sim2.p.grounded) { S.simStep(sim2, { steer: 0, jump: true }); if (sim2.p.h > 0.85 * peak) hang += STEP; }
   const fallSpeed = Math.sqrt(2 * S.TUNE.gravDown * peak);
-  // take-off window for gaps of 3 and 4 rows (see PLAN 3.1 note): [edge+G-D, edge+zGrace+coyote*v]
+  // take-off window for gaps of 3 to 6 rows (see PLAN 3.1 note): [edge+G-D, edge+zGrace+coyote*v]
   const v = 10.5, late = S.TUNE.zGrace + S.TUNE.coyote * v;
   const win = (G) => Math.max(0, (late - (G - dist))) / v;
-  return { peak, tPeak, air, dist, hang, fallSpeed, win3: win(4.8), win4: win(6.4) };
+  return { peak, tPeak, air, dist, hang, fallSpeed, win3: win(4.8), win4: win(6.4), win5: win(8.0), win6: win(9.6) };
 }
 
 function squashMetrics() {
@@ -81,6 +81,7 @@ for (const [name, t] of [
   ['C 22/40/1.40', { gravUp: 22, gravDown: 40, jumpH: 1.40 }],
   ['D 28/44/1.25', { gravUp: 28, gravDown: 44, jumpH: 1.25 }],
   ['E 24/38/1.35', { gravUp: 24, gravDown: 38, jumpH: 1.35 }],
+  ['F 15/22/2.30', { gravUp: 15, gravDown: 22, jumpH: 2.3 }],
 ]) console.log(name.padEnd(14), withTune(t, () => fmt(jumpMetrics())));
 
 console.log('\n## Landing squash (squashK / squashZ / impulse)');

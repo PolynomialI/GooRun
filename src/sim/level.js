@@ -289,6 +289,10 @@ function validateLevel(lv, strict) {
     if (d.endRow - d.startRow < 3) warn('drum shorter than 3 rows', d.line);
     if (d.turn >= d.beat) err('drum turn time must be shorter than its beat', d.line);
   }
+  // no square tunnels in real levels: the owner asked for five sides at the least (Dec 21)
+  if (strict) for (let r = 0; r < lv.rows; r++) {
+    if (lv.rowShapeA[r] === SHAPES.square.id || lv.rowShapeB[r] === SHAPES.square.id) { err(`square tunnel at row ${r} (use hex or a shape with more sides)`); break; }
+  }
   // instant shape changes happen across an open row (F8)
   for (const s of lv.seams) {
     if (s.kind !== 'shape') continue;
@@ -297,7 +301,9 @@ function validateLevel(lv, strict) {
   // moving tiles stay on one flat face, outside drums and bends
   for (const m of lv.movers) {
     const sh = shapeOf(m.row);
-    if (Math.floor(m.c0 / sh.lanes) !== Math.floor((m.c0 + m.len - 1) / sh.lanes)) err('a moving-tile track must stay on one face', m.line);
+    // in a square a tile sliding round a 90° corner would cut through the tunnel; from six sides
+    // up the corners are 60° or less and the sliding tile rounds them like a chord (Dec 21)
+    if (sh.faces < 6 && Math.floor(m.c0 / sh.lanes) !== Math.floor((m.c0 + m.len - 1) / sh.lanes)) err('a moving-tile track must stay on one face', m.line);
     if (m.len < 2) err('a moving-tile track needs at least 2 columns', m.line);
     if (lv.rowDrum[m.row] >= 0) err('no moving tiles inside a drum', m.line);
     if (lv.rowShapeA[m.row] !== lv.rowShapeB[m.row]) err('no moving tiles inside a bend', m.line);

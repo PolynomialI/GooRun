@@ -104,7 +104,7 @@ test('auto-run reaches level speed', () => {
   near(sim.p.vz, 10, 1e-9, 'speed'); assert(sim.p.grounded);
 });
 
-test('full jump peaks at jumpH, short hop is much lower', () => {
+test('every jump is the same height, however long jump is held (capped below the tunnel centre)', () => {
   const peak = (holdSteps) => {
     const sim = S.createSim(level(OPEN), 'goob', { events: false });
     run(sim, 10, IDLE);
@@ -112,10 +112,11 @@ test('full jump peaks at jumpH, short hop is much lower', () => {
     for (let i = 0; i < steps(1); i++) { S.simStep(sim, { steer: 0, jump: i < holdSteps }); mx = Math.max(mx, sim.p.h); }
     return mx;
   };
-  const full = peak(999), hop = peak(3);
-  near(full, S.TUNE.jumpH, 0.06, 'full jump');
-  assert(hop < full * 0.45, `short hop ${hop.toFixed(2)} vs full ${full.toFixed(2)}`);
-  return `full ${full.toFixed(2)} u, short ${hop.toFixed(2)} u`;
+  const full = peak(999), tap = peak(3);
+  const cap = S.SHAPES.square.apothem - S.TUNE.capMargin;
+  near(full, Math.min(S.TUNE.jumpH, cap), 0.06, 'jump height');
+  near(tap, full, 0.01, 'a tap jumps as high as a hold');
+  return `${full.toFixed(2)} u held, ${tap.toFixed(2)} u tapped`;
 });
 
 function edgeLevel() {
@@ -260,6 +261,20 @@ test('falling onto a wall: steering into the wall mid-air lands on it', () => {
   assert(landedOnWall, 'ended on the wall, c=' + sim.p.c + ' grounded=' + sim.p.grounded);
 });
 
+test('a hole in the wall is not a wall: steering out through it falls, it never carries you round', () => {
+  // floor only, every other face open: the old contact rule let a blob ride round the tunnel in the air
+  const sim = S.createSim(level('shape hex\nspeed 10\nstart col=1\n## .. .. .. .. ..  x60\n'), 'goob');
+  run(sim, 10, IDLE);
+  let otherFace = false;
+  S.simStep(sim, { steer: -1, jump: true });
+  for (let i = 0; i < steps(2.0) && !sim.falls; i++) {
+    S.simStep(sim, { steer: -1, jump: true });
+    if (sim.p.c > 1) otherFace = true;
+  }
+  assert(!otherFace, 'changed onto an open face, c=' + sim.p.c);
+  assert(sim.falls === 1, 'fell out, falls=' + sim.falls);
+});
+
 test('steep corner jump with steering released: world never flips back and forth', () => {
   let worstFlips = 0;
   for (const startD of [0.9, 1.1, 1.3, 1.45]) for (const releaseAfter of [2, 6, 12, 20, 30]) {
@@ -279,14 +294,17 @@ test('steep corner jump with steering released: world never flips back and forth
 // ---------------------------------------------------------------- level pieces
 const runUntil = (sim, cond, input, max = 2400) => { for (let i = 0; i < max; i++) { if (cond(sim)) return i; S.simStep(sim, typeof input === 'function' ? input(sim) : (input || IDLE)); } return -1; };
 
-test('bounce pad launches higher than a jump, capped below the tunnel centre', () => {
-  const sim = S.createSim(level(SQ('### ### ### ###  x4\n#^# ### ### ###\n### ### ### ###  x30')), 'goob');
-  let peak = 0;
-  for (let i = 0; i < steps(2); i++) { S.simStep(sim, IDLE); peak = Math.max(peak, sim.p.h); }
+test('bounce pad launches a long floaty hop, capped below the tunnel centre', () => {
+  const sim = S.createSim(level(SQ('### ### ### ###  x4\n#^# ### ### ###\n### ### ### ###  x60')), 'goob');
+  let peak = 0, air = 0;
+  for (let i = 0; i < steps(3); i++) { S.simStep(sim, IDLE); peak = Math.max(peak, sim.p.h); if (!sim.p.grounded) air += S.STEP; }
   assert(sim.events.some((e) => e.type === S.EV.BOUNCE), 'bounced');
-  assert(peak > S.TUNE.jumpH + 0.4, 'pad peak ' + peak.toFixed(2));
+  // a jump's air time on the same tunnel
+  const j = S.createSim(level(SQ('### ### ### ###  x60')), 'goob'); run(j, 5, IDLE);
+  let jair = 0; S.simStep(j, { steer: 0, jump: true }); while (!j.p.grounded && jair < 5) { S.simStep(j, IDLE); jair += S.STEP; }
+  assert(air > jair * 1.25, `pad air ${air.toFixed(2)} s vs jump ${jair.toFixed(2)} s`);
   assert(peak <= S.SHAPES.square.apothem - S.TUNE.capMargin + 0.02, 'below centre cap');
-  return `pad peak ${peak.toFixed(2)} u (cap ${(S.SHAPES.square.apothem - S.TUNE.capMargin).toFixed(2)})`;
+  return `pad ${air.toFixed(2)} s in the air (a jump ${jair.toFixed(2)} s), peak ${peak.toFixed(2)} u`;
 });
 
 test('speed strip boosts forward speed, which decays back', () => {
@@ -477,15 +495,15 @@ const ring = (n) => '... ... ... ...\n'.repeat(n);
 const lateJump = (edge) => (sim) => ({ steer: 0, jump: sim.p.z >= edge - 0.45 && sim.p.z < edge + 6, duck: false });
 const peakOf = (char) => { const sim = S.createSim(level(SQ('### ### ### ###  x60')), char); run(sim, 5, IDLE); let pk = 0; for (let i = 0; i < steps(1.2); i++) { S.simStep(sim, { steer: 0, jump: true, duck: false }); pk = Math.max(pk, sim.p.h); } return pk; };
 
-test('Frog jumps much higher (x1.45, capped below the centre) and runs 7% slower', () => {
+test('Frog hangs 30% longer in the air (same height) and runs 7% slower', () => {
   const g = peakOf('goob'), f = peakOf('frog');
-  assert(f > g * 1.3, `frog ${f.toFixed(2)} vs goob ${g.toFixed(2)}`);
+  near(f, g, 0.03, 'same height');
   const sim = S.createSim(level(SQ('### ### ### ###  x60')), 'frog'); run(sim, steps(1), IDLE);
   near(sim.p.vz, 9.3, 0.01, 'run speed');
-  // and that height buys distance: a 4-row ring gap at 10 u/s
-  assert(crossGap('frog', ring(4), lateJump(16)).falls === 0, 'frog clears 4 rows');
-  assert(crossGap('goob', ring(4), lateJump(16)).falls > 0, 'goob does not');
-  return `peak ${f.toFixed(2)} u (goob ${g.toFixed(2)})`;
+  // and the hang buys distance: a 7-row ring gap at 10 u/s
+  assert(crossGap('frog', ring(7), lateJump(16)).falls === 0, 'frog clears 7 rows');
+  assert(crossGap('goob', ring(7), lateJump(16)).falls > 0, 'goob does not');
+  return `peak ${f.toFixed(2)} u (goob ${g.toFixed(2)}), clears 7 rows`;
 });
 
 test('Fox runs 12% faster, changes lanes quicker, jumps lower', () => {
@@ -495,30 +513,30 @@ test('Fox runs 12% faster, changes lanes quicker, jumps lower', () => {
   const sim = S.createSim(level(SQ('### ### ### ###  x60')), 'fox'); run(sim, steps(1), IDLE);
   near(sim.p.vz, 11.2, 0.01, 'run speed');
   const pk = peakOf('fox');
-  assert(pk < peakOf('goob') * 0.85, 'lower jump ' + pk.toFixed(2));
+  assert(pk < peakOf('goob') * 0.92, 'lower jump ' + pk.toFixed(2));
   return `one lane in ${f.toFixed(3)} s (goob ${g.toFixed(3)} s), peak ${pk.toFixed(2)} u`;
 });
 
 test('Puffer: holding jump after the peak floats down, crossing a gap Goob cannot', () => {
-  const strat = (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 30, duck: false });
-  const p = crossGap('puffer', ring(5), strat), g = crossGap('goob', ring(5), strat);
+  const strat = (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 40, duck: false });
+  const p = crossGap('puffer', ring(9), strat), g = crossGap('goob', ring(9), strat);
   assert(p.falls === 0 && g.falls > 0, `puffer falls ${p.falls}, goob falls ${g.falls}`);
   // without holding, the puffer falls like everyone
-  const tap = crossGap('puffer', ring(5), (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 16.4, duck: false }));
+  const tap = crossGap('puffer', ring(9), (sim) => ({ steer: 0, jump: sim.p.z >= 15.55 && sim.p.z < 16.4, duck: false }));
   assert(tap.falls > 0, 'only while held');
-  return '5-row gap at 10 u/s';
+  return '9-row gap at 10 u/s';
 });
 
 test('Octopus catches an edge it just missed, once per jump, and pulls itself up', () => {
-  // jump a bit early at a 3-row gap: Goob falls short, the Octopus grabs the far edge
-  const early = (sim) => ({ steer: 0, jump: sim.p.z >= 14.6 && sim.p.z < 20, duck: false });
-  const o = crossGap('octopus', ring(3), early), g = crossGap('goob', ring(3), early);
+  // jump a bit early at a 5-row gap: Goob falls short, the Octopus grabs the far edge
+  const early = (sim) => ({ steer: 0, jump: sim.p.z >= 13.8 && sim.p.z < 20, duck: false });
+  const o = crossGap('octopus', ring(5), early), g = crossGap('goob', ring(5), early);
   assert(g.falls > 0, 'goob falls short');
   assert(o.falls === 0, 'octopus grabs');
   // far too short: no catch
-  const tooEarly = (sim) => ({ steer: 0, jump: sim.p.z >= 11.5 && sim.p.z < 20, duck: false });
+  const tooEarly = (sim) => ({ steer: 0, jump: sim.p.z >= 11 && sim.p.z < 20, duck: false });
   assert(crossGap('octopus', ring(5), tooEarly).falls > 0, 'out of reach');
-  return 'grabbed the far edge of a 3-row gap';
+  return 'grabbed the far edge of a 5-row gap';
 });
 
 test('Penguin: full grip on ice and a belly-slide that is 5% faster', () => {
@@ -531,14 +549,14 @@ test('Penguin: full grip on ice and a belly-slide that is 5% faster', () => {
 test('Bat: one weak second jump in the air, not two', () => {
   const twice = (sim) => {
     const z = sim.p.z;
-    const press = (z >= 15.55 && z < 18.8) || (z >= 19.2 && z < 24);
+    const press = (z >= 15.55 && z < 18.8) || (z >= 22 && z < 40);
     return { steer: 0, jump: press, duck: false };
   };
-  const b = crossGap('bat', ring(5), twice), g = crossGap('goob', ring(5), twice);
+  const b = crossGap('bat', ring(7), twice), g = crossGap('goob', ring(7), twice);
   assert(b.falls === 0 && g.falls > 0, `bat ${b.falls}, goob ${g.falls}`);
-  const thrice = (sim) => { const z = sim.p.z; return { steer: 0, jump: (z >= 15.55 && z < 18.8) || (z >= 19.2 && z < 21.5) || (z >= 21.9 && z < 26), duck: false }; };
-  assert(crossGap('bat', ring(7), thrice).falls > 0, 'no third jump');
-  return 'second jump carries a 5-row gap';
+  const thrice = (sim) => { const z = sim.p.z; return { steer: 0, jump: (z >= 15.55 && z < 18.8) || (z >= 22 && z < 26) || (z >= 27 && z < 40), duck: false }; };
+  assert(crossGap('bat', ring(8), thrice).falls > 0, 'no third jump');
+  return 'second jump carries a 7-row gap';
 });
 
 test('Snail: jump, press again to zip to the ceiling, hold to cling, let go to drop', () => {
@@ -842,10 +860,11 @@ for (const w of fs.readdirSync(path.join(ROOT, 'levels')).filter((d) => /^w\d$/.
 }
 
 // ---------------------------------------------------------------- generated stretches (src/sim/gen.js)
-test('gen: same seed gives the same rows; edges solid; no open run along the tunnel longer than 3 rows on the route', () => {
+test('gen: same seed gives the same rows; edges solid; every break is a jump of at most 6 rows with a sideways step of at most 3 columns', () => {
   let checked = 0;
   for (const sh of ['square', 'hex', 'oct', 'pent', 'round12', 'round16']) for (const seed of [1, 7, 42]) for (const kv of [
-    { rows: 80, seed, fill: 0.5 }, { rows: 90, seed, fill: 0.2, width: 1, gaps: 1, maxgap: 3, wiggle: 1 }, { rows: 70, seed, fill: 0, spiral: 2 }]) {
+    { rows: 80, seed, fill: 0.5 }, { rows: 90, seed, fill: 0.2, width: 1, gaps: 1, maxgap: 3, wiggle: 1 }, { rows: 70, seed, fill: 0, spiral: 2 },
+    { rows: 120, seed, fill: 0.1, width: 1, gaps: 1, maxgap: 5, shift: 2, wiggle: 0.8 }]) {
     const shape = S.SHAPES[sh], C = shape.cols;
     const a = S.genStretch(shape, kv, 1), b = S.genStretch(shape, kv, 1);
     assert(a.join() === b.join(), 'deterministic');
@@ -853,16 +872,18 @@ test('gen: same seed gives the same rows; edges solid; no open run along the tun
     const solid = (r, c) => /[#og]/.test(a[r][((c % C) + C) % C]);
     for (const i of [0, 1, kv.rows - 2, kv.rows - 1]) assert(/^[#og]+$/.test(a[i]), `${sh} edge row ${i} solid: ${a[i]}`);
     // walk: from a solid tile you can run onto the next row (one column either way) or jump up to
-    // 3 open rows (landing one column either way); the last row must be reachable from the first
+    // 5 open rows (a jump covers 6, steering up to 3 columns on the way); the last row must be
+    // reachable from the first
     const R = a.map(() => new Set());
     for (let c = 0; c < C; c++) if (solid(0, c)) R[0].add(c);
-    for (let r = 0; r < a.length - 1; r++) for (const c of R[r]) for (let k = 1; k <= 4; k++) for (let d = -1; d <= 1; d++) {
+    for (let r = 0; r < a.length - 1; r++) for (const c of R[r]) for (let k = 1; k <= 6; k++) for (let d = k < 3 ? -1 : -3; d <= (k < 3 ? 1 : 3); d++) {
       if (r + k < a.length && solid(r + k, c + d)) R[r + k].add(((c + d) % C + C) % C);
     }
     assert(R[a.length - 1].size, `${sh} seed ${seed} ${JSON.stringify(kv)}: the last row can't be reached`);
     checked++;
   }
   return `${checked} stretches walked through`;
+  // (sideways steps across breaks: shift=2 configs above)
 });
 test('gen: the field keeps about `fill` of its tiles; a level with !gen parses and validates', () => {
   const shape = S.SHAPES.oct, rows = S.genStretch(shape, { rows: 120, seed: 3, fill: 0.4, funnel: 0, edge: 0, width: 1, gaps: 0, drops: 0 }, 1);

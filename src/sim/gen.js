@@ -16,7 +16,8 @@
 //   fill=0.55   share of field tiles kept    scale=3    noise blob size in rows
 //   width=2     route width in lanes         wiggle=0.5 how far the route drifts (lanes per row, max 1)
 //   spiral=0    steady drift (lanes per 10 rows, + right) for helix routes
-//   gaps=0.5    how often the route breaks   maxgap=3   longest break (rows, 1–3)
+//   gaps=0.5    how often the route breaks   maxgap=3   longest break (rows, 1–5; a jump clears 6)
+//   shift=0     how far the route steps sideways across a break (lanes, 0–2): steer in the air
 //   drops=5     a drop every N route rows (0: none)
 //   from=c      route's first column (default: the level's start column)
 //   to=c        route's last column (eased in over the last rows)
@@ -46,7 +47,8 @@ function genStretch(shape, kv, startCol) {
   const wiggle = Math.max(0, Math.min(1, kv.wiggle != null ? +kv.wiggle : 0.5));
   const spiral = kv.spiral != null ? +kv.spiral / 10 : 0;
   const gapRate = Math.max(0, Math.min(1, kv.gaps != null ? +kv.gaps : 0.5));
-  const maxGap = Math.max(1, Math.min(3, kv.maxgap != null ? kv.maxgap | 0 : 3));
+  const maxGap = Math.max(1, Math.min(5, kv.maxgap != null ? kv.maxgap | 0 : 3));
+  const shiftMax = Math.max(0, Math.min(2, kv.shift != null ? +kv.shift : 0));
   const dropEvery = kv.drops != null ? kv.drops | 0 : 5;
   const skin = typeof kv.skin === 'string' ? kv.skin[0] : '#';
   const pathCh = typeof kv.path === 'string' ? kv.path[0] : '#';
@@ -59,7 +61,7 @@ function genStretch(shape, kv, startCol) {
   const from = kv.from != null ? +kv.from : (shape.lanes - 1) / 2;
   void startCol;
   const to = kv.to != null ? +kv.to : null;
-  const centre = new Float64Array(n), gap = new Uint8Array(n);
+  const centre = new Float64Array(n), gap = new Uint8Array(n), gapFrom = new Float64Array(n).fill(NaN);
   // breaks: solid run-ups of at least 5 rows and landings of 4; none in the first/last 6 rows
   let r = Math.max(6, edge + funnel) + Math.floor(rng() * 4);
   while (r < n - Math.max(8, edge + funnel + 3)) {
@@ -76,6 +78,11 @@ function genStretch(shape, kv, startCol) {
     let v = (genNoise2(seed + 5, 64, i / (scale * 2.2), 0.5) * 2 - 1) * wiggle * 1.6 + spiral;
     v = Math.max(-0.5, Math.min(0.5, v)); // the blob steers about half a lane per row at run speed
     if (!nearGap) c += v;
+    // a sideways step across a break: the landing is off to one side, so the jump needs steering
+    if (shiftMax > 0 && gap[i] && (i === 0 || !gap[i - 1])) {
+      const st = Math.round((0.5 + rng() * 0.5) * shiftMax) * (rng() < 0.5 ? -1 : 1);
+      gapFrom[i] = c; c += st;
+    }
     if (to != null && i > n - 10) c += (to - c) * 0.35;
     centre[i] = c;
   }
@@ -127,9 +134,10 @@ function genStretch(shape, kv, startCol) {
       if (route) routeCols.push(col);
       if (gap[i]) {
         // a break: nothing on or right beside the route, so the jump is the way on
-        const cc = Math.round(centre[i]);
-        let d = Math.abs(wrap(col - cc)); d = Math.min(d, C - d);
-        row[col] = d <= half + 1.5 ? '.' : (val[i * C + col] > thr ? skin : '.');
+        // (and nothing beside where the route was before a sideways step)
+        let gi = i; while (gi > 0 && gap[gi - 1]) gi--;
+        const near = (cen) => { const cc = Math.round(cen); let d = Math.abs(wrap(col - cc)); d = Math.min(d, C - d); return d <= half + 1.5; };
+        row[col] = near(centre[i]) || (!isNaN(gapFrom[gi]) && near(gapFrom[gi])) ? '.' : (val[i * C + col] > thr ? skin : '.');
       } else if (route) row[col] = pathCh;
       else row[col] = val[i * C + col] > thr ? skin : '.';
     }
@@ -158,7 +166,7 @@ function genStretch(shape, kv, startCol) {
 // rather than as flat blocks. Only plain tiles are touched, in rows of plain tiles and holes (and
 // their neighbours too), with plain ground two tiles all round them as written, away from the start,
 // checkpoints, hints, the finish, bends, drums, ability spots and generated stretches. Every hole is
-// a straight jump: in each column an open run is at most `run` rows (1–3), with at least 3 solid rows
+// a straight jump: in each column an open run is at most `run` rows (1–5), with at least 3 solid rows
 // before it and 2 after.
 //   rows[r]  Uint8Array tiles     keep(r) -> true when row r must not be touched
 //   itemAt   Set of r*16+c tiles that carry an item (kept solid)
@@ -167,7 +175,7 @@ function wearRows(rows, keep, itemAt, kv) {
   const fill = Math.max(0.3, Math.min(1, kv.fill != null ? +kv.fill : 0.8));
   const seed = (kv.seed | 0) || 1;
   const scale = Math.max(1, kv.scale != null ? +kv.scale : 2);
-  const maxRun = Math.max(1, Math.min(3, kv.run != null ? kv.run | 0 : 2));
+  const maxRun = Math.max(1, Math.min(5, kv.run != null ? kv.run | 0 : 2));
   const plain = new Uint8Array(n);
   for (let r = 0; r < n; r++) {
     if (keep(r)) continue;
