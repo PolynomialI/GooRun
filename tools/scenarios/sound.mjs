@@ -17,17 +17,18 @@ export default {
         const db = (x) => (x > 0 ? 20 * Math.log10(x) : -999);
         return { peak: db(peak), rms: db(Math.sqrt(sum / n)) };
       };
-      for (const [name, k] of [['land', 0.3], ['land', 1], ['boing'], ['check'], ['gold'], ['fall'], ['finish'], ['tap']]) {
+      for (const [name, k] of [['land', 0.3], ['land', 1], ['boing'], ['gold'], ['fall'], ['finish'], ['tap']]) {
         const off = new OfflineAudioContext(2, sr * 2, sr);
         const S = makeAudio(); S.attach(off, true); S.setVolumes({ music: 0.6, sfx: 0.8 });
         S.play(name, k, 0.1);
         out.push(Object.assign({ what: name + (k != null ? ' ' + k : '') }, stats(await off.startRendering(), 0)));
       }
-      for (let w = 0; w <= 5; w++) {
-        const off = new OfflineAudioContext(2, sr * 14, sr);
+      for (let w = 0; w <= 6; w++) {
+        const sec = w === 6 ? 34 : 20; // the hype track's first drop comes at 15 s
+        const off = new OfflineAudioContext(2, sr * sec, sr);
         const S = makeAudio(); S.attach(off, true); S.setVolumes({ music: 0.6, sfx: 0.8 });
-        S.music(w); S.scheduleUntil(13);
-        out.push(Object.assign({ what: 'music ' + ['menus', 'Sunset Candy', 'Lagoon Dusk', 'Aurora Night', 'Citrus Noon', 'Neon Storm'][w] }, stats(await off.startRendering(), 3)));
+        S.music(w); S.scheduleUntil(sec - 1);
+        out.push(Object.assign({ what: 'music ' + TRACKS[w].name + ' (' + ['menus', 'Sunset Candy', 'Lagoon Dusk', 'Aurora Night', 'Citrus Noon', 'Neon Storm', 'endless and levels 4, 8'][w] + ')' }, stats(await off.startRendering(), 3)));
       }
       return out;
     });

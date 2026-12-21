@@ -121,7 +121,7 @@ async function startLevel(name, charName) {
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
   if (GAME.touch) { GAME.touch.setBlob(blob); GAME.touch.reset(); }
   P.onSound = gameSound;
-  if (GAME.audio) GAME.audio.music(worldOf(P.level));
+  if (GAME.audio) GAME.audio.music(trackFor(P.level));
   if (GAME.portal) GAME.portal.gameplayStart();
   return P;
 }
@@ -146,7 +146,7 @@ async function startEndless(seed) {
   if (GAME.ui) { GAME.ui.show('hud'); GAME.ui._d = GAME.ui._g = -1; }
   if (GAME.touch) { GAME.touch.setBlob(blob); GAME.touch.reset(); }
   P.onSound = gameSound;
-  if (GAME.audio) GAME.audio.music(1);
+  if (GAME.audio) GAME.audio.music(6); // endless: the hype track
   if (GAME.portal) GAME.portal.gameplayStart();
   return P;
 }
@@ -155,9 +155,8 @@ function gameSound(e) {
   const A = GAME.audio;
   if (!A || GAME.mode !== 'play') return;
   switch (e.type) {
-    case EV.LAND: if (e.a > 2.5) A.play('land', e.a / 12); break;
+    case EV.LAND: if (e.a > 2.5) A.play('land', e.a / 20); break;
     case EV.BOUNCE: A.play('boing'); break;
-    case EV.CHECK: A.play('check'); break;
     case EV.FALL: A.play('fall'); break;
     case EV.FINISH: A.play('finish'); break;
     case EV.PICK: if (e.b === ITEM.GOLD) A.play('gold'); break;
@@ -166,7 +165,7 @@ function gameSound(e) {
 // The sky moves on to the next world every ENDLESS.worldEvery rows, blending over 3 s.
 function endlessSky(E, P, dt) {
   const R = P.R, w = endlessWorld(Math.floor(P.sim.p.z / ROW_LEN));
-  if (w !== E.world) { E.world = w; E.from = R.world; E.to = worldLook(w, { time: 0.5 }); E.t = 0; if (GAME.audio) GAME.audio.music(w); }
+  if (w !== E.world) { E.world = w; E.from = R.world; E.to = worldLook(w, { time: 0.5 }); E.t = 0; }
   if (E.t < 1 && E.to) { E.t = Math.min(1, E.t + dt / 3); R.world = lerpWorld(E.from, E.to, E.t * E.t * (3 - 2 * E.t)); }
 }
 function showEndlessResults() {
