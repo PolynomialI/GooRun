@@ -95,6 +95,41 @@ void main() {
 const SKY_FS = GLSL_COMMON + GLSL_SKY + `
 in vec3 v_dir;
 out vec4 o_col;
+uniform float u_skyWorld;   // 1-5: each world's own showpiece in the sky (Dec 21)
+
+// A planet hanging in the sky: a lit sphere with soft bands, and a tilted ring round it.
+vec3 planet(vec3 c, vec3 d, vec3 pd, float rad, vec3 colA, vec3 colB, float bands, vec3 ringCol, float tilt, vec3 sunD) {
+  float pz = dot(d, pd);
+  if (pz < 0.5) return c;
+  vec3 rt = normalize(cross(pd, vec3(0.0, 1.0, 0.0))), up2 = cross(rt, pd);
+  vec2 m = vec2(dot(d, rt), dot(d, up2)) / rad;
+  float ct = cos(tilt), st = sin(tilt);
+  vec2 rm = vec2(m.x * ct - m.y * st, m.x * st + m.y * ct);      // the ring's own frame
+  float r = length(m);
+  // ring (an ellipse round the planet); the half in front is drawn over the planet
+  vec2 re = vec2(rm.x, rm.y / 0.26);
+  float rr = length(re);
+  float ring = smoothstep(1.35, 1.42, rr) * (1.0 - smoothstep(2.15, 2.3, rr)) * (0.55 + 0.45 * sin(rr * 26.0));
+  bool front = rm.y < 0.0;
+  if (r < 1.0) {
+    float z = sqrt(1.0 - r * r);
+    vec3 nw = rt * m.x + up2 * m.y - pd * z;
+    // lit from the upper side facing the viewer, so a planet always reads as a bright ball
+    vec3 L = normalize(-pd + up2 * 0.7 + rt * (sunD.x > 0.0 ? 0.6 : -0.6));
+    float dif = 0.38 + 0.62 * clamp(dot(nw, L), 0.0, 1.0);
+    float lat = rm.y + 0.08 * sin(rm.x * 7.0);
+    vec3 pc = mix(colA, colB, 0.5 + 0.5 * sin(lat * bands));
+    pc *= dif;
+    pc += colA * pow(1.0 - z, 3.0) * 0.6;                      // a soft atmosphere at the rim
+    float edge = smoothstep(1.0, 0.97, r);
+    c = mix(c, mix(pc, c, 0.12), edge);
+    if (front) c = mix(c, ringCol, ring * 0.85);
+  } else {
+    c += colA * exp(-(r - 1.0) * 9.0) * 0.18;                  // glow round the planet
+    c = mix(c, ringCol, ring * 0.85);
+  }
+  return c;
+}
 
 // Far rock spires: thin silhouettes along the horizon, by azimuth.
 float spires(float az, float el) {
@@ -162,6 +197,45 @@ void main() {
     face = mix(c + face * 0.06, face, lit);
     c += u_sunCol * exp(-max(r - 1.0, 0.0) * 2.2) * 0.12 * (1.0 - disc);
     c = mix(c, face, disc);
+  }
+
+  // each world's showpiece (behind the clouds)
+  int sw = int(u_skyWorld + 0.5);
+  if (sw == 1) {        // Sunset Candy: a candy-striped planet with a sugar ring
+    c = planet(c, d, normalize(vec3(-0.34, 0.15, 0.9)), 0.12, vec3(1.0, 0.5, 0.72), vec3(1.0, 0.86, 0.62), 30.0, vec3(1.0, 0.9, 0.95), 0.35, sunD);
+  } else if (sw == 2) { // Lagoon Dusk: a pale banded giant and a small second moon
+    c = planet(c, d, normalize(vec3(0.38, 0.16, 0.9)), 0.15, vec3(1.0, 0.6, 0.5), vec3(1.0, 0.86, 0.68), 18.0, vec3(0.85, 1.0, 0.95), -0.3, sunD);
+    c = planet(c, d, normalize(vec3(0.12, 0.3, 0.92)), 0.03, vec3(1.0, 0.85, 0.8), vec3(0.9, 0.7, 0.75), 6.0, vec3(0.0), 0.0, sunD);
+  } else if (sw == 3) { // Aurora Night: shooting stars now and then
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i), per = 4.0 + fi * 1.7, k = floor((t + fi * 2.3) / per), ph = fract((t + fi * 2.3) / per);
+      vec2 p0 = vec2(hash12(vec2(k, fi)) - 0.5, 0.3 + 0.35 * hash12(vec2(fi, k + 3.0)));
+      vec2 dir = normalize(vec2(hash12(vec2(k + 7.0, fi)) > 0.5 ? 1.0 : -1.0, -0.45));
+      vec2 head = p0 + dir * ph * 0.5;
+      vec2 q = vec2(fract(az + 0.5) - 0.5, el) - head;
+      float along = dot(q, -dir), across = abs(dot(q, vec2(-dir.y, dir.x)));
+      float trail = step(0.0, along) * exp(-along * 18.0) * exp(-across * across * 4.0e5);
+      c += vec3(0.9, 0.95, 1.0) * trail * smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.35, 0.5, ph)) * 2.0;
+    }
+    // a faint band of far stars and dust across the sky
+    float mw = exp(-pow((el - 0.45 - 0.15 * sin(az * 6.2832)) * 6.0, 2.0)) * smoothstep(0.1, 0.3, el);
+    c += vec3(0.55, 0.6, 0.9) * mw * fbm(vec2(az * 30.0, el * 12.0)) * 0.18;
+  } else if (sw == 4) { // Citrus Noon: sun rays wheeling slowly round the sun
+    vec3 rt = normalize(cross(sunD, vec3(0.0, 1.0, 0.0))), up2 = cross(rt, sunD);
+    float ra = atan(dot(d, up2), dot(d, rt));
+    float rays = pow(0.5 + 0.5 * sin(ra * 11.0 + t * 0.06), 3.0) * 0.6 + pow(0.5 + 0.5 * sin(ra * 7.0 - t * 0.04 + 1.3), 4.0) * 0.4;
+    c += u_sunCol * rays * pow(sd, 3.0) * 0.28;
+  } else if (sw == 5) { // Neon Storm: a striped neon sun sitting on the horizon
+    vec3 sun5 = normalize(vec3(sunD.x, 0.06, sunD.z));
+    vec3 rt = normalize(cross(sun5, vec3(0.0, 1.0, 0.0))), up2 = cross(rt, sun5);
+    vec2 m = vec2(dot(d, rt), dot(d, up2)) / 0.2;
+    float r = length(m);
+    if (dot(d, sun5) > 0.5 && r < 1.0) {
+      float stripe = m.y < 0.0 ? step(0.38 + m.y * 0.5, fract(m.y * 5.0 - t * 0.15)) : 1.0;
+      vec3 sc = mix(vec3(1.0, 0.2, 0.65), vec3(1.0, 0.85, 0.3), smoothstep(-0.8, 0.9, m.y));
+      c = mix(c, sc * 1.2, smoothstep(1.0, 0.97, r) * stripe);
+    }
+    if (dot(d, sun5) > 0.5) c += vec3(1.0, 0.3, 0.7) * exp(-max(r - 1.0, 0.0) * 4.0) * 0.12;
   }
 
   // cloud banks near the horizon (puffy rows), lit from the sun side
@@ -246,6 +320,13 @@ void main() {
     // sun glitter on the cloud tops
     float glint = pow(max(dot(normalize(vec3(d.x, -d.y, d.z)), sunD), 0.0), 30.0);
     sea += u_sunCol * glint * (0.25 + tops * 0.5);
+    if (int(u_skyWorld + 0.5) == 5) {
+      // Neon Storm: a glowing grid running away over the sea below
+      vec2 gq = d.xz / (k + 0.02) * 1.6 + vec2(0.0, t * 0.6);
+      vec2 gl = abs(fract(gq) - 0.5);
+      float line = max(rstep(0.03, 0.0, gl.x - 0.47), rstep(0.03, 0.0, gl.y - 0.47));
+      sea = mix(sea, vec3(1.0, 0.3, 0.85), line * 0.55 * smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.4, 0.8, k)));
+    }
     float haze = smoothstep(0.0, 0.25, k);
     c = mix(c, sea, haze * 0.95);
     c = mix(c, u_deep, smoothstep(0.35, 1.0, k) * 0.6);
@@ -369,6 +450,21 @@ out vec4 o_col;
 uniform vec3 u_tileBase, u_tileAccent, u_tileSeam;
 uniform vec2 u_tileStyle;              // x: glass (reflects the sky), y: glowing edges
 uniform vec4 u_game;
+uniform float u_worldIx;               // which world (1-5): each has its own texture on plain tiles
+uniform vec4 u_secRows[2];             // the rows where sections start (checkpoints), up to 8; 1e6 = none
+
+// Each section of a level has its own tile hue, blended over 12 rows where one section meets the
+// next (owner, Dec 21: a gradient between sections instead of a gate that splats).
+vec3 hueShift(vec3 c, float a) {
+  const vec3 k = vec3(0.57735);
+  float ca = cos(a);
+  return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca);
+}
+float sectionAt(float row) {
+  float s = 0.0;
+  for (int i = 0; i < 8; i++) { float r = u_secRows[i / 4][i % 4]; s += smoothstep(r - 6.0, r + 6.0, row); }
+  return s;
+}
 
 // Piece colours are the same in every world, so a piece always reads the same (shape language).
 const vec3 C_PAD = vec3(0.13, 0.80, 0.93);
@@ -433,10 +529,15 @@ void main() {
   float along = v_info.z + uv.y;     // continuous along the tunnel, in rows
   float across = v_info.w + uv.x;    // continuous around the tunnel, in columns
 
-  vec3 cream = u_tileBase * (0.97 + 0.05 * variant);
-  cream = mix(cream, u_tileAccent, faceOdd * 0.22);
-  vec3 rimCol = mix(cream, u_tileAccent, 0.5);
-  vec3 sideCol = u_tileAccent * 0.9;
+  // the section's tint: the accent turned round the colour wheel, washed into the base (none in the first)
+  float secS = sin(sectionAt(along) * 2.2);
+  vec3 tAcc = max(hueShift(u_tileAccent, secS * 0.95), 0.0);
+  float lumB = dot(u_tileBase, vec3(0.3, 0.55, 0.15)), lumA = max(0.05, dot(tAcc, vec3(0.3, 0.55, 0.15)));
+  vec3 tBase = mix(u_tileBase, min(tAcc * (lumB / lumA), vec3(1.0)), 0.22 * abs(secS)); // same brightness, new hue
+  vec3 cream = tBase * (0.97 + 0.05 * variant);
+  cream = mix(cream, tAcc, faceOdd * 0.22);
+  vec3 rimCol = mix(cream, tAcc, 0.5);
+  vec3 sideCol = tAcc * 0.9;
   vec3 topCol = cream;
   float wrap = 0.55, sheen = 0.18, rimL = 0.2;
   vec3 glow = vec3(0.0);
@@ -488,14 +589,21 @@ void main() {
     // the arrows point in the direction they push
     topCol = mix(C_CONV, vec3(0.9, 1.0, 0.95), ch * 0.85);
     rimCol = C_CONV * 0.8; sideCol = C_CONV * 0.6;
-  } else if (type == 8) {                            // crumble: cracked biscuit
-    float e = cellEdge(vec2(across * 2.6, along * 2.6), 11.0);
+  } else if (type == 8) {                            // crumble: a paler tile crazed with cracks (owner, Dec 21)
+    // two layers of jagged cracks: big plates split by fine hairlines that wander (warped grid)
+    vec2 q = vec2(across, along);
+    vec2 w = vec2(fbm(q * 1.7 + 3.1), fbm(q * 1.7 + 8.4)) - 0.5;
+    float big = cellEdge(q * 2.2 + w * 0.9, 11.0);
+    float fine = cellEdge(q * 5.5 + w * 1.6, 23.0);
     float touched = clamp(v_state, 0.0, 1.0);
-    float crack = smoothstep(0.05 + 0.08 * touched, 0.0, e);
-    topCol = mix(C_CRUMBLE, vec3(0.45, 0.26, 0.15), crack);
-    topCol = mix(topCol, vec3(1.0, 0.85, 0.6), touched * 0.25 * (1.0 - crack));
-    rimCol = C_CRUMBLE * 0.85; sideCol = vec3(0.62, 0.4, 0.24);
-    sheen = 0.06;
+    float crack = max(smoothstep(0.07 + 0.1 * touched, 0.0, big), smoothstep(0.035 + 0.05 * touched, 0.0, fine) * 0.7);
+    vec3 pale = mix(cream, vec3(1.0, 0.98, 0.95), 0.45);
+    vec3 cut = mix(tAcc, vec3(0.2, 0.12, 0.16), 0.55);
+    topCol = mix(pale, cut, crack);
+    topCol *= 0.94 + 0.08 * fbm(q * 3.0);
+    topCol = mix(topCol, vec3(1.0, 0.95, 0.85), touched * 0.2 * (1.0 - crack));
+    rimCol = mix(pale, tAcc, 0.35); sideCol = mix(pale, cut, 0.5);
+    sheen = 0.08;
   } else if (type == 9 || type == 10) {              // beat tiles: A has a ring inset, B a diamond; it shrinks over the beat
     vec3 bc = type == 9 ? C_BEAT_A : C_BEAT_B;
     bool on = v_state >= 1.0;
@@ -532,6 +640,48 @@ void main() {
     sideCol = mix(sideCol, mix(C_DRUM * 0.75, C_DRUM * 0.95, teeth), 0.85);
   }
 
+  if (type == 1) {
+    // each world's plain tiles get a surface of their own (owner, Dec 21: better tile texturing)
+    vec2 q = vec2(across, along);
+    int wi = int(u_worldIx + 0.5);
+    if (wi == 1) {                       // Sunset Candy: a scatter of sugar sprinkles
+      vec2 cq = q * 3.0, cell = floor(cq), f = fract(cq) - 0.5;
+      float h = hash12(cell + 0.37);
+      if (h > 0.6) {
+        float an = hash12(cell + 9.1) * 6.2832;
+        vec2 d = vec2(cos(an), sin(an)), o = (vec2(hash12(cell + 2.2), hash12(cell + 5.3)) - 0.5) * 0.45, pp = f - o;
+        float sd = length(vec2(max(abs(dot(pp, d)) - 0.1, 0.0), dot(pp, vec2(-d.y, d.x)))) - 0.04;
+        vec3 sc = h > 0.9 ? vec3(1.0, 0.42, 0.62) : h > 0.8 ? vec3(0.5, 0.82, 1.0) : h > 0.7 ? vec3(1.0, 0.88, 0.4) : vec3(0.62, 0.92, 0.55);
+        topCol = mix(topCol, sc, rstep(0.012, -0.012, sd) * 0.9 * top);
+      }
+    } else if (wi == 2) {                // Lagoon Dusk: light from the water dancing over the tiles
+      vec2 pp = q * 1.2;
+      vec2 wv = vec2(fbm(pp + t * 0.15), fbm(pp.yx - t * 0.12)) * 2.0;
+      float c = pow(1.0 - abs(sin((pp.x + wv.x) * 3.0 + t * 0.8) * sin((pp.y + wv.y) * 3.0 - t * 0.6)), 7.0);
+      topCol += vec3(0.8, 1.0, 1.0) * c * 0.2 * top;
+    } else if (wi == 3) {                // Aurora Night: frost veins and the odd glint
+      float vein = rstep(0.05, 0.0, cellEdge(q * 3.0, 5.0));
+      topCol = mix(topCol, vec3(0.95, 0.98, 1.0), vein * 0.4 * top);
+      vec2 gc = floor(q * 6.0);
+      float gl = pow(max(0.0, sin(t * 1.7 + hash12(gc) * 40.0)), 60.0) * step(0.82, hash12(gc + 3.0));
+      glow += vec3(0.85, 0.95, 1.0) * gl * 0.7 * top * rstep(0.2, 0.0, length(fract(q * 6.0) - 0.5));
+    } else if (wi == 4) {                // Citrus Noon: peel pores and a pale segment fan
+      vec2 cq = q * 7.0, cell = floor(cq), f = fract(cq) - 0.5;
+      float pore = rstep(0.13, 0.05, length(f - (vec2(hash12(cell), hash12(cell + 4.0)) - 0.5) * 0.5));
+      topCol *= 1.0 - pore * 0.08 * top;
+      float ang = atan(cuv.y, cuv.x);
+      float seg = rstep(0.035, 0.0, abs(fract(ang * 6.0 / 6.2832) - 0.5) - 0.465) * rstep(0.42, 0.28, length(cuv)) * step(0.08, length(cuv));
+      topCol = mix(topCol, vec3(1.0, 0.98, 0.88), seg * 0.4 * top);
+    } else if (wi == 5) {                // Neon Storm: circuit traces with light running along them
+      vec2 cq = q * 2.0, g = fract(cq), cell = floor(cq);
+      float h = hash12(cell);
+      float tr = h > 0.5 ? rstep(0.035, 0.0, abs(g.x - 0.5)) : rstep(0.035, 0.0, abs(g.y - 0.5));
+      float node = rstep(0.1, 0.07, length(g - 0.5)) * step(0.3, h);
+      float pulse = pow(fract((h > 0.5 ? g.y : g.x) - t * 0.7 + h * 3.0), 10.0);
+      topCol = mix(topCol, u_tileAccent * 0.5, (tr * 0.5 + node) * top);
+      glow += u_tileAccent * (tr * pulse * 0.9 + node * 0.25) * top;
+    }
+  }
   vec3 base = mix(topCol, rimCol, rimBand);
   base = mix(base, sideCol, side);
   vec3 col = gummyLight(base, n, vv, wrap, sheen, rimL) + glow;
@@ -546,7 +696,7 @@ void main() {
   if (u_tileStyle.y > 0.0) {
     // glowing edges round each tile's top (plain tiles fully, piece tiles a little)
     float edgeGlow = rimBand * 0.8 + smoothstep(0.9, 1.0, v_edge) * top * 0.7;
-    col += u_tileSeam * u_tileStyle.y * edgeGlow * (type == 0 ? 1.0 : 0.35);
+    col += u_tileSeam * u_tileStyle.y * edgeGlow * (type == 1 ? 1.0 : 0.35);
   }
   // falling crumble pieces fade into the fog
   if (type == 8 && v_state > 1.0) col = mix(col, fogColor(normalize(v_pos - u_eye)), clamp(v_state - 1.0, 0.0, 1.0));
@@ -705,16 +855,41 @@ void main() {
       base = mix(u_featA, u_featB, smoothstep(0.42, 0.5, sp) * (1.0 - smoothstep(0.92, 1.0, sp)));
     }
     else base = mix(u_body, u_belly, smoothstep(0.2, 0.95, v_local.z * 0.6 - v_local.y * 0.55));
-    float dif = clamp((dot(n, l) + 0.8) / 1.8, 0.0, 1.0);
-    vec3 fill = mix(mix(u_below, u_cloudCol, 0.5), u_upper, n.y * 0.5 + 0.5);
-    col = base * (u_sunCol * dif * 0.45 + fill * 0.35 + 0.32);
-    // jelly: inner glow (thicker in the middle), light leaking through the edges facing away from the sun
-    col += u_glow * (0.35 * ndv + 0.12);
-    float back = pow(max(dot(-v, l), 0.0), 2.0);
-    col += mix(base, u_sunCol, 0.35) * fres * (0.35 + 1.1 * back);
-    // two glossy highlights: sun and a soft sky window
-    col += u_sunCol * pow(max(dot(n, normalize(l + v)), 0.0), 70.0) * 0.8;
-    col += vec3(1.0, 0.97, 0.95) * pow(max(dot(n, normalize(v + vec3(-0.35, 0.8, 0.0))), 0.0), 26.0) * 0.32;
+    // Candy-jelly material (Dec 21, after the owner's gel-blob style guide): wrapped light with
+    // blue-violet shadows, light glowing through thin goo, a sharp wet highlight and a second glint,
+    // the sky reflected at grazing angles, a milky see-through pass and a bright candy rim.
+    // Hands and feet fade into an accent: the body's colour turned round the wheel and deepened.
+    const vec3 kk = vec3(0.57735);
+    float ca = cos(0.9), sa = sin(0.9);
+    vec3 accent = (u_body * ca + cross(kk, u_body) * sa + kk * dot(kk, u_body) * (1.0 - ca)) * 0.78;
+    float thin = 0.0;
+    if (v_part == 12.0 || v_part == 13.0) { base = mix(base, accent, 0.85); thin = 0.85; }
+    else if (v_part == 10.0 || v_part == 11.0) { base = mix(base, accent, 0.18); thin = 0.7; }
+    else thin = pow(1.0 - ndv, 1.6) * 0.75;
+    // living goo: faint cloudy swirls drifting slowly inside
+    float tt = u_skyParams.x;
+    float sw = vnoise(v_local.xz * 2.4 + vec2(v_local.y * 1.2, tt * 0.12)) + vnoise(v_local.xy * 3.1 - vec2(tt * 0.1, 0.0));
+    base *= 0.93 + 0.12 * (sw - 1.0) * 1.4;
+    base = max(base, 0.0);
+    float ndl = dot(n, l);
+    float wrap = clamp((ndl + 0.32) / 1.32, 0.0, 1.0);
+    wrap = wrap * wrap * (3.0 - 2.0 * wrap);
+    vec3 hemi = mix(mix(u_below, u_cloudCol, 0.5), mix(u_upper, vec3(1.0), 0.4), n.y * 0.5 + 0.5);
+    vec3 shadowTint = mix(vec3(0.42, 0.5, 0.95), vec3(1.0), wrap);
+    col = base * (hemi * 0.5 + u_sunCol * wrap * 0.92) * shadowTint;
+    col += base * vec3(0.55, 0.95, 1.0) * thin * 0.34;
+    col += base * u_sunCol * pow(clamp(dot(v, -l), 0.0, 1.0), 3.0) * thin * 0.3;
+    vec3 h = normalize(l + v);
+    float nh = max(dot(n, h), 0.0);
+    float spec = pow(nh, 130.0) * 1.5 + pow(nh, 16.0) * 0.12;
+    float spec2 = pow(max(dot(n, normalize(normalize(vec3(-0.5, 0.75, -0.3)) + v)), 0.0), 80.0) * 0.5;
+    col += u_sunCol * spec + vec3(1.0) * spec2;
+    float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    col += skyGradient(reflect(-v, n)) * F * 0.45;
+    float lum = dot(base, vec3(0.3, 0.55, 0.15));
+    col = mix(col, base * 0.85 + col * 0.35, 0.3);                                  // milky, see-through
+    col += mix(base, vec3(1.0), 0.5) * pow(1.0 - ndv, 2.4) * (0.42 + 0.3 * (1.0 - lum));  // candy rim
+    col += base * thin * 0.15 + u_glow * (0.18 * ndv + 0.05);
   }
   o_col = vec4(applyFog(col, v_pos), 1.0);
 }

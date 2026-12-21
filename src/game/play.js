@@ -41,7 +41,7 @@ function makePlay(R, level, charName) {
     prev: snapOf(sim), cur: snapOf(sim), view: null, snap: true,
     blobUp: { x: Math.atan2(sim.p.ny, sim.p.nx), v: 0 },
     blinkT: 2.0, paused: false, look: BLOB_LOOKS[charName] || BLOB_LOOKS.goob,
-    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0, runPh: 0, airV: 0, flailT: 0,
+    onEvent: null, cpTimes: [], speedRatio: 0, moteT: 0, flapT: 0, puffV: 0, curlV: 0, runPh: 0, airV: 0, flailT: 0, flipT: 0, flipDur: 0, flipOn: false, flipA: 0,
   };
   P.view = snapInto(sim, newSnap());
   rendererSetBlob(R, charName);
@@ -119,21 +119,35 @@ function playVisuals(P, dt, alpha) {
   }
   const ux = Math.cos(P.blobUp.x), uy = Math.sin(P.blobUp.x);
   const b = _blob;
-  b.ux = ux; b.uy = uy; b.uz = 0;
-  b.fx = 0; b.fy = 0; b.fz = 1;
-  b.rx = -uy; b.ry = ux; b.rz = 0; // right = fwd x up
-  // squash and stretch
-  b.sy = clamp(1 + v.sq, 0.45, 1.6);
-  // place the mesh so its centre sits on the visual body centre whatever the (eased) orientation
+  // the roll: angle about the blob's right axis, 0 on the ground. No stretching back and forth any
+  // more (owner, Dec 21): the body keeps its shape in the air and rolls once instead.
+  if (P.flipOn && !v.grounded && !v.falling && !v.cling) {
+    P.flipT += dt;
+    const k = clamp(P.flipT / Math.max(0.3, P.flipDur * 0.8), 0, 1);
+    P.flipA = Math.PI * 2 * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  } else {
+    P.flipOn = P.flipOn && !v.grounded && !v.falling;
+    // a roll cut short (a landing on something high, or a fall) turns the rest of the way quickly
+    const rest = P.flipA > Math.PI ? Math.PI * 2 : 0;
+    P.flipA += (rest - P.flipA) * Math.min(1, dt * 18);
+    if (Math.abs(P.flipA - rest) < 1e-3) P.flipA = 0;
+  }
+  const fc = Math.cos(P.flipA), fs = Math.sin(P.flipA);
+  // up' = up cos + fwd sin, fwd' = fwd cos - up sin (fwd is +z)
+  b.ux = ux * fc; b.uy = uy * fc; b.uz = fs;
+  b.fx = -ux * fs; b.fy = -uy * fs; b.fz = fc;
+  b.rx = -uy; b.ry = ux; b.rz = 0; // right = fwd x up (unchanged by the roll)
+  // squash on landing only (critically damped: one soft squash, no wobble)
+  b.sy = clamp(1 + v.sq, 0.6, 1.25);
+  // running: a little hop in each stride instead of a stretch
+  const walkK = v.grounded ? clamp(Math.abs(v.vz) / 6, 0, 1) : 0;
+  const bob = Math.abs(Math.sin(P.runPh)) * 0.07 * walkK;
+  // place the mesh so its centre sits on the visual body centre whatever the orientation
   const cr = TUNE.radius * b.sy, sgn = v.cling ? -1 : 1;
-  const cx = v.x + v.nx * cr * sgn + v.ox, cy = v.y + v.ny * cr * sgn + v.oy;
-  b.ox = cx - ux * cr; b.oy = cy - uy * cr; b.oz = v.z;
-  b.lean = v.lean; b.jigX = v.jigX; b.jigZ = v.jigZ;
-  // stretch along velocity (local frame), volume kept in the shader
-  const lx = v.vl * 0.55, ly = v.grounded ? 0 : v.vh, lz = v.vz * 0.35;
-  const sp = Math.sqrt(lx * lx + ly * ly + lz * lz);
-  const st = clamp(1 + TUNE.stretchPer * sp, 1, TUNE.stretchMax);
-  b.st = st; b.sdx = sp > 1e-3 ? lx / sp : 0; b.sdy = sp > 1e-3 ? ly / sp : 0; b.sdz = sp > 1e-3 ? lz / sp : 1;
+  const cx = v.x + v.nx * (cr + bob) * sgn + v.ox, cy = v.y + v.ny * (cr + bob) * sgn + v.oy;
+  b.ox = cx - b.ux * cr; b.oy = cy - b.uy * cr; b.oz = v.z - b.uz * cr;
+  b.lean = v.lean; b.jigX = v.jigX * 0.5; b.jigZ = v.jigZ * 0.5;
+  b.st = 1; b.sdx = 0; b.sdy = 0; b.sdz = 1;
   b.splat = clamp(-v.sq * 1.6, 0, 1);
   b.wob = 0.012 + Math.min(0.03, Math.abs(v.sqv) * 0.0035);
   P.blinkT -= dt;
@@ -244,18 +258,7 @@ function playEvent(P, e) {
       }
       break;
     }
-    case EV.CHECK: {
-      P.cpTimes[e.a - 1] = R.time;
-      const cp = P.sim.level.checkpoints[e.a - 1];
-      const z = cp.row * ROW_LEN;
-      const C2 = R.world.memDone;
-      for (let i = 0; i < 26; i++) {
-        const ang = rng(i) * Math.PI * 2, rad = 0.6 + rng(i + 40) * 1.8, sp = 1.5 + rng(i + 80) * 3;
-        fxSpawn(R, 2, Math.cos(ang) * rad, Math.sin(ang) * rad, z, Math.cos(ang) * sp, Math.sin(ang) * sp, p.vz * 0.7 + (rng(i + 7) - 0.5) * 3,
-          0, 0, 0, 0.7 + rng(i + 5) * 0.4, 0.12 + rng(i + 2) * 0.1, C2[0], C2[1], C2[2], 0.95);
-      }
-      break;
-    }
+    case EV.CHECK: P.cpTimes[e.a - 1] = R.time; break;
     case EV.PICK: {
       const it = P.sim.level.items[e.a];
       itemWorld(P.sim, it, _evp);
@@ -282,7 +285,7 @@ function playEvent(P, e) {
       for (let i = 0; i < 6; i++) {
         const lat = (rng(i) - 0.5) * 1.2;
         fxSpawn(R, 1, p.x + rx * lat, p.y + ry * lat, (e.a + 0.5) * ROW_LEN + (rng(i + 4) - 0.5), rx * lat + nx * 0.5, ry * lat + ny * 0.5, 0,
-          -nx * 2, -ny * 2, 0, 0.6, 0.3, 0.86, 0.66, 0.45, 0.6);
+          -nx * 2, -ny * 2, 0, 0.6, 0.3, 0.6 + R.world.tileBase[0] * 0.4, 0.6 + R.world.tileBase[1] * 0.4, 0.6 + R.world.tileBase[2] * 0.4, 0.6);
       }
       void P2;
       break;
@@ -300,6 +303,10 @@ function playEvent(P, e) {
       break;
     }
     case EV.JUMP: {
+      // a forward roll through the air, timed to end just before the landing (vh up, then down)
+      const vh = e.a || 8, gu = TUNE.gravUp, gd = TUNE.gravDown, hang = P.sim.char.hang || 1;
+      P.flipDur = (vh / gu + vh / Math.sqrt(gu * gd)) * hang * hang;
+      P.flipT = 0; P.flipOn = true;
       for (let i = 0; i < 3; i++) {
         fxSpawn(R, 0, p.x, p.y, p.z - 0.2, rx * (rng(i) - 0.5) * 2 + nx * 1.2, ry * (rng(i) - 0.5) * 2 + ny * 1.2, p.vz * 0.4,
           -nx * 20, -ny * 20, 0, 0.3, 0.05, L.belly[0], L.belly[1], L.belly[2], 0.9);

@@ -81,6 +81,9 @@ function rendererSetLevel(R, level) {
   const w = worldOf(level);
   R.bendAmp = level.sky && level.sky.bend != null && isFinite(+level.sky.bend) ? +level.sky.bend : BEND_BY_WORLD[w] != null ? BEND_BY_WORLD[w] : 0.5;
   R.bendPhase = hash01(level.rows * 13 + w) * 6.283;
+  // section starts (checkpoints) for the tile hue gradient
+  R.secRows = new Float32Array(8).fill(1e6);
+  level.checkpoints.slice(0, 8).forEach((cp, i) => { R.secRows[i] = cp.row; });
 }
 const BEND_BY_WORLD = [2.5, 3, 4.5, 4, 5, 6.5]; // index 0: menus and dev levels
 
@@ -166,6 +169,7 @@ function setSkyUniforms(R, prog) {
   if (u.u_skyParams3) gl.uniform4f(u.u_skyParams3, W.moon, W.bands, R.flashAz || 0, W.lightning);
   gl.uniform3fv(u.u_eye, R.eye);
   gl.uniform2f(u.u_fog, W.fog[0], W.fog[1]);
+  if (u.u_skyWorld) gl.uniform1f(u.u_skyWorld, W.index || 1);
 }
 
 function rendererResize(R, w, h, dpr) {
@@ -212,6 +216,8 @@ function rendererDraw(R, view) {
   gl.uniform3fv(pt.u.u_tileAccent, R.world.tileAccent);
   gl.uniform3fv(pt.u.u_tileSeam, R.world.tileSeam);
   gl.uniform2fv(pt.u.u_tileStyle, R.world.tileStyle);
+  if (pt.u.u_secRows && R.secRows) gl.uniform4fv(pt.u.u_secRows, R.secRows);
+  if (pt.u.u_worldIx) gl.uniform1f(pt.u.u_worldIx, R.world.index || 1);
   const sim = view.play ? view.play.sim : null;
   let ncr = 0;
   if (sim) {

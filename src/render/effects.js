@@ -192,44 +192,7 @@ function effectsBuild(R, E, P, cam) {
       FXQ[0] = a.x - wx * s0; FXQ[1] = a.y - wy * s0; FXQ[2] = a.z - wz * s0; FXQ[3] = a.x + wx * s0; FXQ[4] = a.y + wy * s0; FXQ[5] = a.z + wz * s0; FXQ[6] = b.x - wx * s1; FXQ[7] = b.y - wy * s1; FXQ[8] = b.z - wz * s1; FXQ[9] = b.x + wx * s1; FXQ[10] = b.y + wy * s1; FXQ[11] = b.z + wz * s1; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = 0.35 * intensity * k0; FXQ[17] = 0.35 * intensity * k1; FXQ[18] = 2; FXQ[19] = L.belly[0]; FXQ[20] = L.belly[1]; FXQ[21] = L.belly[2]; fxQuadQ(E);
     }
   }
-  // --- checkpoint membranes
-  const lv = P.sim.level;
-  const row = Math.floor(v.z / ROW_LEN);
-  for (let ci = 0; ci < lv.checkpoints.length; ci++) {
-    const cp = lv.checkpoints[ci];
-    if (cp.row < row - 3 || cp.row > row + 60) continue;
-    const passed = P.sim.checkpoint > ci;
-    const since = passed ? t - (P.cpTimes[ci] != null ? P.cpTimes[ci] : -99) : 99;
-    if (passed && since > 0.55) continue; // it splatted and is gone
-    const z = cp.row * ROW_LEN;
-    polyAt(_PA, lv, z + 0.01, P.sim.t);
-    const C = _PA.C;
-    const col = passed ? R.world.memDone : R.world.memCol;
-    const fade = passed ? Math.max(0, 1 - since / 0.55) : 1;
-    const burst = passed ? 1 + since * 1.1 : 1; // splats outward when you pass
-    const segs = 3;
-    for (let c = 0; c < C; c++) {
-      const c1 = (c + 1) % C;
-      for (let k = 0; k < segs; k++) {
-        const f0 = k / segs, f1 = (k + 1) / segs;
-        const ax = _PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f0, ay = _PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f0;
-        const bx = _PA.vx[c] + (_PA.vx[c1] - _PA.vx[c]) * f1, by = _PA.vy[c] + (_PA.vy[c1] - _PA.vy[c]) * f1;
-        // inner skin (u 0 at the centre to 0.72) and a thicker goo rim (u 0.72 to 1), wobbling along z
-        const wa = Math.sin(t * 3 + c * 1.3 + k) * 0.08, wb = Math.sin(t * 3 + c * 1.3 + k + 1) * 0.08;
-        const ri = 0.72, bs = burst, zc = z + Math.sin(t * 2.1) * 0.2;
-        FXV[4] = 0; FXV[5] = 0.9 * fade * fade; FXV[6] = 3; FXV[7] = col[0]; FXV[8] = col[1]; FXV[9] = col[2];
-        FXV[0] = 0; FXV[1] = 0; FXV[2] = zc; FXV[3] = 0; fxPut(E);
-        FXV[0] = ax * ri * bs; FXV[1] = ay * ri * bs; FXV[2] = z + wa * 2; FXV[3] = ri; fxPut(E);
-        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
-        FXV[0] = ax * ri * bs; FXV[1] = ay * ri * bs; FXV[2] = z + wa * 2; FXV[3] = ri; fxPut(E);
-        FXV[0] = ax * bs; FXV[1] = ay * bs; FXV[2] = z + wa; FXV[3] = 1; fxPut(E);
-        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
-        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
-        FXV[0] = ax * bs; FXV[1] = ay * bs; FXV[2] = z + wa; FXV[3] = 1; fxPut(E);
-        FXV[0] = bx * bs; FXV[1] = by * bs; FXV[2] = z + wb; FXV[3] = 1; fxPut(E);
-      }
-    }
-  }
+  // (checkpoints have no gate any more: each section has its own tile hue, blended into the next)
   buildFinish(R, E, P);
   buildHints(R, E, P);
 }
@@ -279,14 +242,15 @@ function buildHints(R, E, P) {
     polyAt(_PA, lv, z, sim.t);
     // on the player's current face, centred in their lane
     const c = Math.min(sim.p.c, _PA.C - 1);
-    polyPoint(_PA, c, _PA.L[c] / 2, 0.07, _hp);
+    // hovering clear of the tile domes (they rise 0.05 above the floor, and the bend can lift them)
+    polyPoint(_PA, c, _PA.L[c] / 2, 0.32, _hp);
     const nx = _PA.nx[c], ny = _PA.ny[c], rx = -ny, ry = nx;
     const col = R.world.memDone;
     if (k === HINTS.left || k === HINTS.right) {
       const s = 1.05;
       FXQ[0] = _hp.x - rx * s; FXQ[1] = _hp.y - ry * s; FXQ[2] = z - s; FXQ[3] = _hp.x + rx * s; FXQ[4] = _hp.y + ry * s; FXQ[5] = z - s; FXQ[6] = _hp.x - rx * s; FXQ[7] = _hp.y - ry * s; FXQ[8] = z + s; FXQ[9] = _hp.x + rx * s; FXQ[10] = _hp.y + ry * s; FXQ[11] = z + s; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     } else {
-      const s = 0.9, lift = 0.4 + 0.08 * Math.sin(t * 3);
+      const s = 0.9, lift = 0.5 + 0.08 * Math.sin(t * 3);
       const bx = _hp.x + nx * lift, by = _hp.y + ny * lift;
       FXQ[0] = bx - rx * s; FXQ[1] = by - ry * s; FXQ[2] = z; FXQ[3] = bx + rx * s; FXQ[4] = by + ry * s; FXQ[5] = z; FXQ[6] = bx - rx * s + nx * 2 * s; FXQ[7] = by - ry * s + ny * 2 * s; FXQ[8] = z; FXQ[9] = bx + rx * s + nx * 2 * s; FXQ[10] = by + ry * s + ny * 2 * s; FXQ[11] = z; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     }

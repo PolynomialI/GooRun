@@ -22,7 +22,6 @@ const ICON = {
   sound: '<path d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/>',
   home: '<path d="M3 11l9-8 9 8M6 9v11h12V9"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   gem: '<path d="M6 3h12l4 6-10 12L2 9z"/>',
   next: '<path d="M5 5v14l9-7zM13 5v14l9-7z"/>',
   star: '<path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z"/>',
@@ -31,8 +30,11 @@ const ICON = {
   infinity: '<path d="M7 8.5a3.5 3.5 0 1 0 0 7c2.5 0 3.5-2 5-3.5s2.5-3.5 5-3.5a3.5 3.5 0 1 1 0 7c-2.5 0-3.5-2-5-3.5S9.5 8.5 7 8.5z"/>',
   dist: '<path d="M4 17l4-10 4 6 3-4 5 8z"/>',
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+  qLow: '<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/>',
+  qAuto: '<path d="M12 7.2l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5z"/><path d="M20 8.5A9 9 0 1 0 21 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M22.8 4.8l-1.4 5.2-5-1.8z"/>',
+  qHigh: '<path d="M8.5 1.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9zM17.5 10l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4zM8 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>',
 };
-const STROKE_ICONS = new Set(['left', 'right', 'up', 'down', 'check', 'sound', 'home', 'close', 'trash', 'music', 'flag', 'fall', 'infinity']);
+const STROKE_ICONS = new Set(['left', 'right', 'up', 'down', 'check', 'sound', 'home', 'close', 'music', 'flag', 'fall', 'infinity']);
 function icon(name, cls) {
   const st = STROKE_ICONS.has(name) ? 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"';
   return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" ${st}>${ICON[name]}</svg>`;
@@ -61,11 +63,24 @@ const BLOB_COLOURS = {
   snail: [['#c8e0ff', '#eef6ff'], ['#d8ffa8', '#f4ffe6'], ['#ffd27a', '#fff2d0']],
 };
 const WORLD_TINTS = ['#ff9cc2', '#59d3c9', '#7aa7ff', '#ffd24a', '#d65cff'];
+// goo colours for the level and world picks: [highlight, body, shadow]
+const LEVEL_GOO = [
+  ['#c4f78c', '#5cc23f', '#3a8a26'], ['#ffb8d8', '#f0609c', '#b23a70'], ['#aee6ff', '#3aa8e8', '#1f6fa8'], ['#ffd09a', '#f58a3a', '#b55a1c'],
+  ['#dcb4ff', '#9a5ce8', '#6a35a8'], ['#a8f7e4', '#2fc2a3', '#1d8270'], ['#fff3a6', '#eebb22', '#a8800c'], ['#ffa8a8', '#e8434f', '#a8262f'],
+];
+const WORLD_GOO = [LEVEL_GOO[1], LEVEL_GOO[5], LEVEL_GOO[2], LEVEL_GOO[6], LEVEL_GOO[4]];
+function gooColour(el, c) { el.style.setProperty('--c1', c[0]); el.style.setProperty('--c2', c[1]); el.style.setProperty('--c3', c[2]); }
 
 const UI_CSS = `
-#ui { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; font-weight: 800; color: #fff; -webkit-tap-highlight-color: transparent; }
-#ui .scr { position: absolute; inset: 0; display: none; }
-#ui .scr.on { display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; font-family: "Goo", ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; font-weight: 700; color: #fff; -webkit-tap-highlight-color: transparent; }
+#ui .scr { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s linear .2s; }
+#ui .scr.on { visibility: visible; opacity: 1; transition: opacity .2s ease; }
+#ui .scr:not(.on), #ui .scr:not(.on) * { pointer-events: none !important; } /* a screen fading out takes no taps */
+/* menus come in with a little springy pop and go out with a fade (owner, Dec 21) */
+#ui .scr .panel, #ui .scr .home-title, #ui .scr .home-play { transition: transform .32s cubic-bezier(.3,1.5,.5,1); transform: scale(.9) translateY(.5em); }
+#ui .scr.on .panel, #ui .scr.on .home-title, #ui .scr.on .home-play { transform: none; }
+#ui .scr .corner-tl, #ui .scr .corner-tr { transition: transform .3s ease; transform: translateY(-.6em); }
+#ui .scr.on .corner-tl, #ui .scr.on .corner-tr { transform: none; }
 #ui .ic { width: 1em; height: 1em; display: block; }
 #ui button { pointer-events: auto; font: inherit; color: #fff; border: 0; cursor: pointer; outline: none; display: flex; align-items: center; justify-content: center; gap: .3em;
   background: linear-gradient(#ff8fbd, #e2558f); border-radius: 999px; box-shadow: 0 .18em 0 #a8336a, 0 .3em .6em rgba(80,20,60,.35), inset 0 .12em .1em rgba(255,255,255,.45);
@@ -88,9 +103,9 @@ const UI_CSS = `
 #ui button[disabled] { filter: grayscale(.8) brightness(.85); cursor: default; }
 #ui .panel { pointer-events: auto; background: linear-gradient(rgba(255,244,250,.92), rgba(255,226,238,.92)); color: #8b3a66; border-radius: 1.2em; box-shadow: 0 .4em 1.4em rgba(60,10,50,.35), inset 0 .15em .2em #fff; }
 #ui .row { display: flex; align-items: center; justify-content: center; gap: .7em; }
-#ui .pill { display: inline-flex; align-items: center; gap: .3em; background: rgba(60,20,60,.42); border-radius: 999px; padding: .25em .7em; backdrop-filter: blur(4px); }
+#ui .pill { display: inline-flex; align-items: center; gap: .3em; background: rgba(60,20,60,.42); border-radius: 999px; padding: .22em .75em; backdrop-filter: blur(4px); font-size: 1.08em; letter-spacing: .02em; }
 #ui .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(60,20,60,.15), rgba(40,10,40,.55)); pointer-events: auto; }
-#ui .title { font-size: calc(var(--s) * 2.9); white-space: nowrap; letter-spacing: .02em; color: #fff; text-shadow: 0 .06em 0 #d14d86, 0 .12em 0 #a8336a, 0 .25em .5em rgba(60,10,50,.5); line-height: .95; text-align: center; }
+#ui .title { font-size: calc(var(--s) * 3.1); white-space: nowrap; letter-spacing: .02em; color: #fff; text-shadow: 0 .06em 0 #d14d86, 0 .12em 0 #a8336a, 0 .25em .5em rgba(60,10,50,.5); line-height: .95; text-align: center; }
 #ui .title b { color: #a6f06a; text-shadow: 0 .06em 0 #5cb83a, 0 .12em 0 #3d8a25, 0 .25em .5em rgba(20,60,20,.4); }
 #ui .gold { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .dim { opacity: .3; }
@@ -99,6 +114,21 @@ const UI_CSS = `
 #ui .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9em 1.1em; }
 #ui .lvl { display: flex; flex-direction: column; align-items: center; gap: .2em; }
 #ui .lvl button { width: 2.5em; height: 2.5em; font-size: calc(var(--s) * 1.05); }
+/* level picks are goo blobs, each its own colour, wobbling out of step with each other */
+#ui button.goo { --c1: #9ff06a; --c2: #4fb43a; --c3: #2f7d22; width: 2.7em; height: 2.5em; font-size: calc(var(--s) * 1.12); position: relative;
+  border-radius: 52% 48% 46% 54% / 56% 50% 50% 44%;
+  background: radial-gradient(ellipse 30% 22% at 33% 26%, rgba(255,255,255,.85), rgba(255,255,255,0) 100%), radial-gradient(circle at 50% 30%, var(--c1), var(--c2) 78%);
+  box-shadow: 0 .2em 0 var(--c3), 0 .38em .6em rgba(60,20,50,.35), inset 0 -.3em .4em rgba(0,0,0,.14), inset 0 .1em .15em rgba(255,255,255,.55);
+  text-shadow: 0 .07em 0 var(--c3), 0 0 .2em rgba(0,0,0,.15); animation: goowob 3.2s ease-in-out infinite; }
+#ui button.goo::after { content: ''; position: absolute; left: 24%; bottom: -.2em; width: .42em; height: .5em; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: var(--c2); box-shadow: 0 .12em 0 var(--c3); }
+#ui button.goo::before { content: ''; position: absolute; right: 18%; top: 16%; width: .22em; height: .22em; border-radius: 50%; background: rgba(255,255,255,.7); }
+#ui button.goo:active, #ui button.goo.down { transform: translateY(.12em) scale(.94, .9); box-shadow: 0 .07em 0 var(--c3), 0 .15em .3em rgba(60,20,50,.3), inset 0 -.3em .4em rgba(0,0,0,.14); }
+#ui button.goo[disabled] { --c1: #e6d8e0; --c2: #b9a3b4; --c3: #8a7287; filter: none; color: #fff8; animation: none; }
+#ui button.goo.done { box-shadow: 0 .2em 0 var(--c3), 0 0 0 .14em #fff8, 0 .38em .6em rgba(60,20,50,.35), inset 0 -.3em .4em rgba(0,0,0,.14); }
+#ui button.goo.next { animation: goowob 3.2s ease-in-out infinite, goopulse 1.1s ease-in-out infinite; }
+#ui .worlds button.goo { width: 2.4em; height: 2.25em; font-size: var(--s); }
+@keyframes goowob { 0%, 100% { border-radius: 52% 48% 46% 54% / 56% 50% 50% 44%; } 33% { border-radius: 46% 54% 52% 48% / 49% 56% 44% 51%; } 66% { border-radius: 55% 45% 49% 51% / 52% 45% 55% 48%; } }
+@keyframes goopulse { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
 #ui .lvl .g { display: flex; gap: .12em; font-size: calc(var(--s) * .72); color: #8b3a66; }
 #ui .swatch { width: 1.6em; height: 1.6em; border-radius: 50%; font-size: var(--s); box-shadow: 0 .12em 0 rgba(0,0,0,.25), inset 0 .1em .1em rgba(255,255,255,.6); }
 #ui .swatch.sel { outline: .16em solid #fff; outline-offset: .1em; }
@@ -113,16 +143,17 @@ const UI_CSS = `
 #ui .st .cond .dim { opacity: .3; }
 #ui .lvl .g .on { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .new { font-size: calc(var(--s) * .9); color: #fff; background: #59c24a; border-radius: 999px; padding: .15em .6em; box-shadow: 0 .12em 0 #3d8a25; }
-#ui .hud-tl { position: absolute; left: calc(.6em + env(safe-area-inset-left)); top: .6em; display: flex; gap: .4em; font-size: calc(var(--s) * .8); }
+#ui .hud-tl { position: absolute; left: calc(.6em + env(safe-area-inset-left)); top: .6em; display: flex; gap: .4em; font-size: calc(var(--s) * .9); }
 #ui .hud-tr { position: absolute; right: calc(.6em + env(safe-area-inset-right)); top: .6em; font-size: calc(var(--s) * .8); }
 #ui .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9em; font-size: var(--s); }
 #ui .corner-tl { position: absolute; left: calc(.8em + env(safe-area-inset-left)); top: .8em; font-size: var(--s); }
 #ui .corner-tr { position: absolute; right: calc(.8em + env(safe-area-inset-right)); top: .8em; font-size: var(--s); display: flex; gap: .5em; }
 #ui .corner-bl { position: absolute; left: calc(.8em + env(safe-area-inset-left)); bottom: .8em; font-size: var(--s); }
 #ui .corner-br { position: absolute; right: calc(.8em + env(safe-area-inset-right)); bottom: .8em; font-size: var(--s); }
-#ui .blobname { font-size: calc(var(--s) * 1.5); text-shadow: 0 .08em 0 rgba(120,20,70,.6), 0 .2em .4em rgba(60,10,50,.4); }
+#ui .blobname { font-size: calc(var(--s) * 1.7); letter-spacing: .02em; text-shadow: 0 .08em 0 rgba(120,20,70,.6), 0 .2em .4em rgba(60,10,50,.4); }
 #ui .cost { font-size: calc(var(--s) * 1.1); }
-#ui .abil { width: 2.2em; height: 2.2em; font-size: var(--s); color: #fff; background: rgba(60,20,60,.4); border-radius: 50%; padding: .35em; box-sizing: border-box; }
+#ui .abil { width: 2.2em; height: 2.2em; font-size: var(--s); color: #fff; background: rgba(60,20,60,.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+#ui .abil .ic { width: 1.35em; height: 1.35em; }
 #ui .badge { position: absolute; right: -.35em; top: -.35em; width: 1.25em; height: 1.25em; font-size: .7em; border-radius: 50%; background: #fff; color: #e2558f; display: flex; align-items: center; justify-content: center; box-shadow: 0 .08em .2em rgba(60,10,50,.4); }
 #ui .badge .ic { width: .8em; height: .8em; }
 #ui button.round { position: relative; }
@@ -191,12 +222,11 @@ function makeUI(G) {
   // ---- pause
   scr('pause', `
     <div class="shade"></div>
-    <div class="center"><div class="panel row" style="padding:1em 1.4em;gap:.8em">
-      <button class="big" data-a="resume">${icon('play')}</button>
-      <div style="display:flex;flex-direction:column;gap:.6em">
-        <div class="row"><button class="round cream" data-a="restart">${icon('restart')}</button><button class="round cream" data-a="map">${icon('map')}</button></div>
-        <div class="row"><button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" aria-label="skip">${icon('skip')}<span class="badge" data-v="skipad">${icon('ad')}</span></button></div>
-      </div></div></div>`);
+    <div class="center"><div class="panel row" style="padding:.55em .8em;gap:.55em">
+      <button class="round cream" data-a="restart">${icon('restart')}</button><button class="round cream" data-a="map">${icon('map')}</button>
+      <button class="big" data-a="resume" style="font-size:calc(var(--s)*.85)">${icon('play')}</button>
+      <button class="round cream" data-a="settings">${icon('gear')}</button><button class="round cream" data-a="skip" aria-label="skip">${icon('skip')}<span class="badge" data-v="skipad">${icon('ad')}</span></button>
+    </div></div>`);
   on($('[data-a=resume]', U.screens.pause), () => G.pause(false));
   on($('[data-a=restart]', U.screens.pause), () => G.restart());
   on($('[data-a=map]', U.screens.pause), () => G.goMap());
@@ -249,21 +279,15 @@ function makeUI(G) {
   // ---- settings (an overlay on whatever screen is showing)
   scr('settings', `
     <div class="shade"></div>
-    <div class="center"><div class="panel" style="padding:1em 1.4em;display:flex;flex-direction:column;gap:.8em;align-items:stretch">
-      <div class="row" style="justify-content:space-between">${icon('music')}<input type="range" min="0" max="1" step="0.05" data-v="music"></div>
-      <div class="row" style="justify-content:space-between">${icon('sound')}<input type="range" min="0" max="1" step="0.05" data-v="sfx"></div>
-      <div class="row" data-v="quality" style="justify-content:space-between"></div>
-      <div class="row" style="justify-content:space-between"><button class="round cream" data-a="reset" aria-label="erase progress">${icon('trash')}</button><button class="round" data-a="close">${icon('check')}</button></div>
+    <div class="center"><div class="panel" style="padding:.75em 1em;display:grid;grid-template-columns:auto auto;gap:.55em .7em;align-items:center">
+      <span style="font-size:1.2em">${icon('music')}</span><input type="range" min="0" max="1" step="0.05" data-v="music">
+      <span style="font-size:1.2em">${icon('sound')}</span><input type="range" min="0" max="1" step="0.05" data-v="sfx">
+      <div class="row" data-v="quality" style="grid-column:1/3;gap:.5em"></div>
+      <div class="row" style="grid-column:1/3"><button class="round" data-a="close">${icon('check')}</button></div>
     </div></div>`);
   on($('[data-a=close]', U.screens.settings), () => U.hideSettings());
   $('[data-v=music]', U.screens.settings).addEventListener('input', (e) => { G.save.settings.music = +e.target.value; G.applySettings(); });
   $('[data-v=sfx]', U.screens.settings).addEventListener('input', (e) => { G.save.settings.sfx = +e.target.value; G.applySettings(); G.audioTap && G.audioTap(); });
-  // erase progress: hold the button for 1.5 s (it fills while held)
-  const reset = $('[data-a=reset]', U.screens.settings);
-  let holdT = null;
-  reset.addEventListener('pointerdown', () => { reset.style.transition = 'background 1.5s linear'; reset.style.background = '#e2558f'; holdT = setTimeout(() => { G.eraseProgress(); reset.style.background = ''; }, 1500); });
-  const cancelHold = () => { clearTimeout(holdT); reset.style.transition = ''; reset.style.background = ''; };
-  reset.addEventListener('pointerup', cancelHold); reset.addEventListener('pointerleave', cancelHold);
 
   U.set = (sel, v, el) => { const n = (el || root).querySelectorAll(`[data-v=${sel}]`); n.forEach((x) => { x.textContent = v; }); };
 
@@ -279,10 +303,12 @@ function makeUI(G) {
     $('[data-v=music]', el).value = s.music; $('[data-v=sfx]', el).value = s.sfx;
     const q = $('[data-v=quality]', el);
     q.innerHTML = '';
-    // quality: 1, 2 or 3 bars (low / auto / high)
-    [['low', 1], ['auto', 2], ['high', 3]].forEach(([k, n]) => {
+    // graphics quality: one sparkle (low: fastest), sparkle in a circling arrow (auto: drops the
+    // quality when frames run slow), three sparkles (high: sharpest)
+    [['low', 'qLow'], ['auto', 'qAuto'], ['high', 'qHigh']].forEach(([k, ic]) => {
       const b = document.createElement('button'); b.className = 'round ' + (s.quality === k ? '' : 'cream');
-      b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="currentColor">${[0, 1, 2].map((i) => `<rect x="${4 + i * 6}" y="${16 - i * 5}" width="4" height="${4 + i * 5}" rx="1" opacity="${i < n ? 1 : 0.25}"/>`).join('')}</svg>`;
+      b.setAttribute('aria-label', 'quality ' + k);
+      b.innerHTML = icon(ic);
       on(b, () => { s.quality = k; G.applySettings(); U.showSettings(); });
       q.appendChild(b);
     });
@@ -312,19 +338,26 @@ function makeUI(G) {
     for (let w = 1; w <= WORLDS_N; w++) {
       const open = levelUnlocked(s, `w${w}/1`) && G.hasLevel(`w${w}/1`);
       const b = document.createElement('button');
-      b.className = 'round' + (w === U.mapWorld ? '' : ' cream');
-      b.style.background = w === U.mapWorld ? `linear-gradient(${WORLD_TINTS[w - 1]}, #e2558f)` : '';
+      b.className = 'goo' + (w === U.mapWorld ? ' done' : '');
+      if (open) gooColour(b, WORLD_GOO[w - 1]);
+      if (w !== U.mapWorld) { b.style.opacity = '.78'; b.style.scale = '.88'; }
+      b.style.animationDelay = `${-w * 0.7}s`;
       b.innerHTML = open ? `<span>${w}</span>` : icon('lock');
       b.disabled = !open;
       on(b, () => { U.mapWorld = w; U.buildMap(); G.mapPreview(w); });
       wEl.appendChild(b);
     }
+    let nextSet = false;
     for (let n = 1; n <= LEVELS_PER_WORLD; n++) {
       const name = `w${U.mapWorld}/${n}`, L = s.levels[name];
       const open = levelUnlocked(s, name) && G.hasLevel(name);
+      const done = !!(L && (L.done || L.skipped));
       const d = document.createElement('div'); d.className = 'lvl';
       const b = document.createElement('button');
-      b.className = 'round' + (L && (L.done || L.skipped) ? ' cream' : '');
+      b.className = 'goo' + (done ? ' done' : '');
+      if (open && !done && !nextSet) { b.classList.add('next'); nextSet = true; }
+      if (open) gooColour(b, LEVEL_GOO[(n - 1 + (U.mapWorld - 1) * 3) % LEVEL_GOO.length]);
+      b.style.animationDelay = `${-((n * 1.37) % 3.2)}s`;
       b.innerHTML = open ? `<span>${n}</span>` : icon('lock');
       b.disabled = !open;
       on(b, () => G.startLevel(name));
