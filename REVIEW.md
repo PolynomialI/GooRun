@@ -42,6 +42,11 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 21, pass 4 (goo bodies)**
+- Closet shots of all 8 at 1100×720 (front and three-quarter), screens at both sizes, side and chase shots of a jump.
+- First try had no neck: the chest and head overlapped too much → chest lowered, head blend k 0.16 → 0.1. Snail shell was hidden inside the foot → body frame enlarged. In the air the long arms spread into a T → arms reach forward, legs tuck. At 640×360 the slimmer body was hard to see → drawn 1.15× bigger (visual only).
+- Cost: about 4k more triangles; JS frame time unchanged (median 0.1 ms).
+
 **Dec 21, pass 3 (owner's overhaul list, PLAN §11.5)**
 - Jump 1.35 u / 0.6 s with short hop → 2.3 u / 1.01 s, fixed. Windows (10.5 u/s): 3 rows 0.66 s, 4 rows 0.51, 5 rows 0.36, 6 rows 0.21. Breaks widened (+1 or +2 rows, max 5) and given sideways steps; autoprove found 39/40 levels fine at once; w4/4's beat lane could not be timed → crumble lane beside it.
 - Square tunnels → hexagons (strict validator error); square↔hex morphs → hex↔round12. Movers crossed faces in hex → rule relaxed to shapes under 6 faces.

@@ -169,7 +169,7 @@ function playVisuals(P, dt, alpha) {
 }
 
 // Arms and legs (shader parts 10–13). On the ground the legs run in step with the distance covered
-// and the arms swing against them; in the air the blob leaps with its arms thrown up; falling into
+// and the arms swing against them; in the air it tucks and reaches forward as it rolls; falling into
 // the void it flails. Ground and air poses blend over ~0.1 s, so take-offs and landings never snap.
 const LIMB = { stride: 2.2, leg: 0.8, arm: 0.7 };
 function limbPose(P, b, v, dt) {
@@ -184,14 +184,15 @@ function limbPose(P, b, v, dt) {
   let legL = LIMB.leg * walk * s, legR = -LIMB.leg * walk * s;
   let armL = -LIMB.arm * walk * s + idle, armR = LIMB.arm * walk * s - idle;
   let armOut = 0.22 + 0.06 * walk, legOut = 0.04 + b.splat * 0.35;
-  // air: a leap (front leg reaching, back leg trailing, arms up) that eases into a drop with the
-  // arms out for balance as the blob comes down
+  // air: legs tucked, arms reaching forward through the roll
   const up = clamp(v.vh / 8, -1, 1);
   P.flailT += dt;
   const fl = v.falling ? 1 : 0, wig = Math.sin(P.flailT * 16);
-  const aLegL = 0.75 * Math.max(0, up) + 0.2, aLegR = -0.55 * Math.max(0, up) + 0.15 + fl * wig * 0.5;
-  const aArmL = 0.35 + fl * wig * 0.5, aArmR = 0.35 - fl * wig * 0.5;
-  const aOut = 1.05 + 0.45 * Math.max(0, up) + fl * 0.6;
+  // (Dec 21: with long arms and the forward roll, the arms reach forward and stay close instead of
+  // spreading wide; legs tuck up under the body)
+  const aLegL = 0.55 + 0.3 * Math.max(0, up), aLegR = 0.35 + 0.2 * Math.max(0, up) + fl * wig * 0.5;
+  const aArmL = 0.95 + fl * wig * 0.5, aArmR = 0.95 - fl * wig * 0.5;
+  const aOut = 0.38 + 0.15 * Math.max(0, up) + fl * 0.8;
   legL = legL * g + aLegL * P.airV; legR = legR * g + aLegR * P.airV;
   armL = armL * g + aArmL * P.airV; armR = armR * g + aArmR * P.airV;
   armOut = armOut * g + aOut * P.airV; legOut = legOut * g + 0.12 * P.airV;

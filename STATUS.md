@@ -55,6 +55,7 @@ _Last updated: 2026-12-21, the owner's overhaul list (higher fixed jump, no squa
   - A hole in a wall is no longer a wall: steering out through it falls (with the 1 s jump the old rule let a blob ride round the tunnel to any face). The 7 blob-only side routes were rebuilt to the new reach numbers.
   - The blob rolls forward once through each jump instead of stretching; checkpoints no longer flash or chime, sections shade into each other by colour instead.
   - Seven music tracks (menu bounce, pop, lo-fi, dream, house, synthwave, and a hype track with a drop on each world's levels 4 and 8 and in endless); fewer and softer achievement sounds.
+  - Goo bodies: every blob is a head melted onto a body with legs, arms and round fists, after the owner's gel references, instead of one ball.
   - Jelly blob material, per-world tile textures, a pale cracked crumble tile, sky showpieces per world, a rounder bigger font (Fredoka, OFL), goo-blob level buttons, smaller pause and settings boxes, sparkle quality icons, the erase button removed, fading screens, the closet icon centred, tutorial arrows lifted off the floor.
 
 ## What was checked and how

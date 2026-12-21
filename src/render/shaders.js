@@ -718,7 +718,8 @@ uniform vec4 u_stretch;               // xyz: local stretch dir, w: stretch fact
 uniform vec4 u_wobble;                // x: time, y: amplitude, z: landing splat (0..1), w: blink
 uniform vec2 u_look;
 uniform vec4 u_anim;                  // x: flap angle, y: puff (0..1), z: time, w: arm curl
-uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it), y: body centre height
+uniform vec4 u_anim2;                 // x: eye centre height (blinks close towards it), y: body centre height, zw: body half-width, half-height
+uniform vec4 u_joints;                // hip x, hip y, shoulder x, shoulder y
 uniform vec4 u_limbs;                 // fore/aft swing (rad, + forward): left leg, right leg, left arm, right arm
 uniform vec4 u_limbs2;                // x: arms raised outward (rad), y: legs spread outward (rad)
 out vec3 v_pos;
@@ -738,28 +739,28 @@ vec3 limb(vec3 p, vec3 pivot, float fore, float side) {
 
 // Character parts that move on their own: legs and arms swing, wings flap, spikes pop out, arms wiggle.
 vec3 partMove(vec3 p, float part) {
-  float cy = u_anim2.y; // body centre (0, or raised when the blob has legs)
+  float cy = u_anim2.y; // body centre
   if (part >= 10.0) {
     float sx = sign(p.x);
     bool left = sx < 0.0;
-    if (part == 10.0 || part == 12.0) return limb(p, vec3(sx * 0.3, -0.38, 0.0), left ? u_limbs.x : u_limbs.y, sx * u_limbs2.y);
-    return limb(p, vec3(sx * 0.68, 0.1, 0.02), left ? u_limbs.z : u_limbs.w, sx * u_limbs2.x);
+    if (part == 10.0 || part == 12.0) return limb(p, vec3(sx * u_joints.x, u_joints.y, 0.0), left ? u_limbs.x : u_limbs.y, sx * u_limbs2.y);
+    return limb(p, vec3(sx * u_joints.z, u_joints.w, 0.0), left ? u_limbs.z : u_limbs.w, sx * u_limbs2.x);
   }
   if (part == 6.0) {
     // rotate about a hinge at the body's side, around the forward axis
     float sx = sign(p.x);
-    vec2 hinge = vec2(sx * 0.7, 0.1 + cy);
+    vec2 hinge = vec2(sx * 0.7 * u_anim2.z, cy + 0.1 * u_anim2.w);
     float a = sx * u_anim.x;
     vec2 q = p.xy - hinge;
     p.xy = hinge + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
   } else if (part == 7.0) {
     vec3 c3 = vec3(0.0, cy, 0.0);
     float L = length(p - c3);
-    float R0 = cy > 0.0 ? 0.82 : 1.0; // body radius the spikes grow from
+    float R0 = u_anim2.z * 0.92; // body radius the spikes grow from
     p = c3 + (p - c3) / L * (R0 + (L - R0) * (0.35 + 0.9 * u_anim.y));
   } else if (part == 8.0) {
     float a = atan(p.z, p.x);
-    float k = clamp(-p.y - 0.55, 0.0, 1.0);
+    float k = clamp(-(p.y - cy) / u_anim2.w - 0.55, 0.0, 1.0);
     p.xz += vec2(cos(a), sin(a)) * k * (0.12 * sin(u_anim.z * 7.0 + a * 3.0) + 0.25 * u_anim.w);
     p.y += k * 0.2 * u_anim.w;
   }
@@ -814,7 +815,7 @@ void main() {
   v_nrm = u_right * n.x + u_up * n.y + u_fwd * n.z;
   v_part = a_part;
   // the belly and shell patterns are laid out on the unscaled round body
-  v_local = u_anim2.y > 0.0 ? (a_pos - vec3(0.0, u_anim2.y, 0.0)) / vec3(0.86, 0.74, 0.84) : a_pos;
+  v_local = (a_pos - vec3(0.0, u_anim2.y, 0.0)) / u_anim2.zwz;
   gl_Position = u_viewProj * vec4(bendWorld(wp), 1.0);
 }
 `;

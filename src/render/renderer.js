@@ -68,7 +68,7 @@ function rendererSetBlob(R, charName) {
   R.blobCount = m.index.length;
   R.blobIndexType = m.index instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
   gl.bindVertexArray(null);
-  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7; R.blobReshaped = !!m.reshaped;
+  R.blobChar = charName; R.blobEyeY = m.eyeY || 0.7; R.blobTrunk = m.trunk; R.blobJoints = m.joints;
 }
 
 function rendererSetLevel(R, level) {
@@ -313,6 +313,9 @@ function moverCorner(P, a, D, o, z) {
   D[o] = P.vx[i] + (P.vx[j] - P.vx[i]) * f; D[o + 1] = P.vy[i] + (P.vy[j] - P.vy[i]) * f; D[o + 2] = z;
 }
 
+// The goo body (head on a body, legs, arms) is slimmer than the old ball, so it is drawn a little
+// bigger to read as well from the chase camera at 640x360 (visual only; physics keep TUNE.radius).
+const BLOB_DRAW_SCALE = 1.15;
 function drawBlob(R, b) {
   const gl = R.gl, p = R.pBlob, u = p.u;
   gl.useProgram(p.prog);
@@ -322,13 +325,14 @@ function drawBlob(R, b) {
   gl.uniform3f(u.u_right, b.rx, b.ry, b.rz);
   gl.uniform3f(u.u_up, b.ux, b.uy, b.uz);
   gl.uniform3f(u.u_fwd, b.fx, b.fy, b.fz);
-  gl.uniform1f(u.u_radius, TUNE.radius);
+  gl.uniform1f(u.u_radius, TUNE.radius * BLOB_DRAW_SCALE);
   gl.uniform4f(u.u_squash, b.sy, b.lean, b.jigX, b.jigZ);
   gl.uniform4f(u.u_stretch, b.sdx, b.sdy, b.sdz, b.st);
   gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);
   gl.uniform2f(u.u_look, b.lookX, b.lookY);
   gl.uniform4f(u.u_anim, b.flap || 0, b.puff || 0, R.time, b.curl || 0);
-  gl.uniform4f(u.u_anim2, R.blobEyeY, R.blobReshaped ? BODY_LIFT : 0, 0, 0);
+  gl.uniform4f(u.u_anim2, R.blobEyeY, R.blobTrunk[0], R.blobTrunk[1], R.blobTrunk[2]);
+  gl.uniform4f(u.u_joints, R.blobJoints[0], R.blobJoints[1], R.blobJoints[2], R.blobJoints[3]);
   gl.uniform4f(u.u_limbs, b.legL || 0, b.legR || 0, b.armL || 0, b.armR || 0);
   gl.uniform4f(u.u_limbs2, b.armOut || 0, b.legOut || 0, 0, 0);
   gl.uniform3fv(u.u_body, b.body); gl.uniform3fv(u.u_belly, b.belly);

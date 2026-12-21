@@ -103,8 +103,8 @@ function icosphere(sub) {
 
 // Mesh builder that merges parts into one interleaved buffer [x,y,z, nx,ny,nz, part].
 function makeMeshBuilder() {
-  const data = [], index = [];
-  return {
+  const data = [], index = [], prims = [];
+  const mb = {
     // sphere/ellipsoid part: centre c, radii r (vec3), optional orientation basis (3 unit vectors)
     ellipsoid(c, r, part, sub, basis) {
       const ico = icosphere(sub == null ? 2 : sub);
@@ -244,8 +244,55 @@ function makeMeshBuilder() {
       }
       return this;
     },
-    build() { return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(index) : new Uint16Array(index) }; },
+    // push raw vertices [x,y,z, nx,ny,nz, part] and triangles (indices relative to the first new vertex)
+    raw(verts, tris) {
+      const base = data.length / 7;
+      for (const v of verts) data.push(v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
+      for (const t of tris) index.push(base + t[0], base + t[1], base + t[2]);
+      return this;
+    },
+    // the shapes added so far, one entry per call: vertex and index ranges
+    prims,
+    data,
+    // leave a shape out of the mesh (its vertices stay, unused)
+    omit(pr) { pr.dropped = true; return this; },
+    // move every vertex of each shape (outermost call only) by fn(x, y, z, prim) -> {p:[x,y,z], s:[sx,sy,sz]}
+    // where s is the local scale used to fix the normals
+    remap(fn) {
+      const done = new Uint8Array(data.length / 7);
+      const list = prims.filter((q) => !q.dropped).sort((a, b) => (b.v1 - b.v0) - (a.v1 - a.v0));
+      for (const pr of list) {
+        let cx = 0, cy = 0, cz = 0, n = 0;
+        for (let v = pr.v0; v < pr.v1; v++) { if (done[v]) continue; cx += data[v * 7]; cy += data[v * 7 + 1]; cz += data[v * 7 + 2]; n++; }
+        if (!n) continue;
+        const m = fn([cx / n, cy / n, cz / n], pr);
+        for (let v = pr.v0; v < pr.v1; v++) {
+          if (done[v]) continue; done[v] = 1;
+          const i = v * 7;
+          data[i] = m.o[0] + data[i] * m.s[0]; data[i + 1] = m.o[1] + data[i + 1] * m.s[1]; data[i + 2] = m.o[2] + data[i + 2] * m.s[2];
+          const nx = data[i + 3] / m.s[0], ny = data[i + 4] / m.s[1], nz = data[i + 5] / m.s[2], l = Math.hypot(nx, ny, nz) || 1;
+          data[i + 3] = nx / l; data[i + 4] = ny / l; data[i + 5] = nz / l;
+        }
+      }
+      return this;
+    },
+    build() {
+      let idx = index;
+      const gone = prims.filter((q) => q.dropped);
+      if (gone.length) {
+        const keep = new Uint8Array(index.length).fill(1);
+        for (const q of gone) for (let i = q.i0; i < q.i1; i++) keep[i] = 0;
+        idx = index.filter((_, i) => keep[i]);
+      }
+      return { data: new Float32Array(data), index: data.length / 7 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx) };
+    },
   };
+  // record each shape's ranges (a shape made of others, like a capped cylinder, records them too)
+  for (const k of ['ellipsoid', 'pill', 'cone', 'drop', 'torus', 'cylinder', 'box', 'raw']) {
+    const f = mb[k];
+    mb[k] = function (...a) { const v0 = data.length / 7, i0 = index.length; f.apply(this, a); prims.push({ kind: k, v0, v1: data.length / 7, i0, i1: index.length }); return this; };
+  }
+  return mb;
 }
 
 function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
@@ -361,35 +408,112 @@ function buildBlobMesh(charName) {
       mb.cone([0, 0.84, -0.22], [0, 0.75, -1], 0.46, 0.25, 0, 14);
   }
   void n3;
-  // Chubby arms and legs (owner's request, Dec 20). The round body shrinks and sits higher so stubby
-  // legs carry it, and the feet still touch the ground at y = -1 (the physics contact point).
-  // Octopus walks on its own arms and the snail glides on its foot, so they keep their shapes;
-  // the bat's wings and the penguin's flippers are its arms.
-  const L = BLOB_LIMBS[charName] || BLOB_LIMBS.goob;
-  if (L.reshape) {
-    mb.reshape(0, BODY_SCALE, [0, BODY_LIFT, 0]);
-    mb.eyeY = mb.eyeY * BODY_SCALE[1] + BODY_LIFT;
+  // Goo bodies (owner's request, Dec 21, after the gel references): a round head melted onto a
+  // pear-shaped body, legs under it and arms ending in big round fists. The old round body is
+  // dropped; its features move onto the new head (anything high up or on the face) or the body.
+  const G = GOO_BODY[charName] || GOO_BODY.goob;
+  const pr0 = mb.prims[0];          // the old round body is always the first shape
+  mb.omit(pr0);
+  mb.remap((c, pr) => {
+    const head = G.headOf ? G.headOf(c, pr) : (c[1] > 0.45 || c[2] > 0.5);
+    return head ? { o: G.H, s: [G.rh, G.rh, G.rh] } : { o: [0, G.T[1], 0], s: G.R };
+  });
+  mb.eyeY = G.H[1] + mb.eyeY * G.rh;
+  gooTrunk(mb, G.shapes, G.centre || [0, G.T[1], 0]);
+  const J = G.joints;
+  if (G.legs) for (const sx of [-1, 1]) {
+    // a leg from the hip, a touch wider at the top; a round foot that pokes forward
+    mb.pill([sx * J[0] * 1.05, -0.86, 0.02], [sx * J[0], J[1], 0.0], 0.13, 0.16, 10, 2);
+    mb.ellipsoid([sx * J[0] * 1.08, -0.9, 0.09], [0.15, 0.1, 0.21], 12, 2);
   }
-  if (L.legs) for (const sx of [-1, 1]) {
-    // thigh-to-ankle pill, fat at the hip; a round foot that pokes forward
-    mb.pill([sx * 0.33, -0.78, 0.02], [sx * 0.3, -0.36, 0.0], 0.21, 0.25, 10, 2);
-    mb.ellipsoid([sx * 0.35, -0.87, 0.12], [0.23, 0.14, 0.29], 12, 2);
-  }
-  if (L.arms) for (const sx of [-1, 1]) {
-    // shoulder-to-wrist pill hanging a little out from the body; a round hand
-    mb.pill([sx * 0.68, 0.1, 0.02], [sx * 0.97, -0.26, 0.08], 0.21, 0.17, 11, 2);
-    mb.ellipsoid([sx * 1.02, -0.36, 0.1], [0.19, 0.18, 0.18], 13, 2);
+  if (G.arms) for (const sx of [-1, 1]) {
+    // upper arm and forearm hanging from the shoulder, thinning towards a big round fist
+    const sh = [sx * J[2], J[3], 0.0], el = [sx * (J[2] + 0.1), J[3] - 0.3, 0.03], fi = [sx * (J[2] + 0.13), J[3] - 0.56, 0.1];
+    mb.pill(sh, el, 0.11, 0.1, 11, 2);
+    mb.pill(el, fi, 0.1, 0.09, 11, 2);
+    mb.ellipsoid(fi, [0.155, 0.15, 0.155], 13, 2);
   }
   const out = mb.build();
   out.eyeY = mb.eyeY;
-  out.reshaped = !!L.reshape;
+  out.trunk = [G.T[1], G.R[0], G.R[1]];
+  out.joints = J;
   return out;
 }
-// The round body is drawn this much smaller and this much higher when the blob has legs.
-const BODY_SCALE = [0.86, 0.74, 0.84], BODY_LIFT = 0.24;
-const BLOB_LIMBS = {
-  goob: { reshape: true, legs: true, arms: true }, frog: { reshape: true, legs: true, arms: true },
-  fox: { reshape: true, legs: true, arms: true }, puffer: { reshape: true, legs: true, arms: true },
-  penguin: { reshape: true, legs: true, arms: false }, bat: { reshape: true, legs: true, arms: false },
-  octopus: { reshape: false, legs: false, arms: false }, snail: { reshape: false, legs: false, arms: true },
+
+// Smooth union (polynomial smooth minimum): where two shapes meet they flow into each other.
+function smin(a, b, k) {
+  if (k <= 0) return Math.min(a, b);
+  const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k));
+  return b + (a - b) * h - k * h * (1 - h);
+}
+
+// One smooth goo surface from ellipsoids melted together (each shape's k is its blend with the ones
+// before it). Built by casting a ray from a point inside along each direction of an icosphere and
+// finding where the blended distance field crosses zero; normals come from the field's gradient.
+function gooTrunk(mb, shapes, centre) {
+  const sdf = (x, y, z) => {
+    let d = 1e9;
+    for (let i = 0; i < shapes.length; i++) {
+      const s = shapes[i];
+      const qx = (x - s.c[0]) / s.r[0], qy = (y - s.c[1]) / s.r[1], qz = (z - s.c[2]) / s.r[2];
+      const k0 = Math.hypot(qx, qy, qz), k1 = Math.hypot(qx / s.r[0], qy / s.r[1], qz / s.r[2]);
+      const e = k1 > 1e-6 ? k0 * (k0 - 1) / k1 : -Math.min(s.r[0], s.r[1], s.r[2]);
+      d = i ? smin(d, e, s.k || 0) : e;
+    }
+    return d;
+  };
+  const ico = icosphere(4), verts = [];
+  for (const [dx, dy, dz] of ico.pos) {
+    let t = 0, lo = 0;
+    while (t < 2.5 && sdf(centre[0] + dx * t, centre[1] + dy * t, centre[2] + dz * t) < 0) { lo = t; t += 0.02; }
+    let hi = t;
+    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (sdf(centre[0] + dx * m, centre[1] + dy * m, centre[2] + dz * m) < 0) lo = m; else hi = m; }
+    const x = centre[0] + dx * lo, y = centre[1] + dy * lo, z = centre[2] + dz * lo, e = 0.002;
+    const n = norm3([sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)]);
+    verts.push([x, y, z, n[0], n[1], n[2], 0]);
+  }
+  mb.raw(verts, ico.tris);
+}
+
+// Each blob's goo body, in its local space (feet at y = -1, about 2 tall). shapes: pelvis, chest, head
+// and any extra lumps, melted together with blend k. H/rh: where the old face features go (the head);
+// T/R: where the body features go (a box round the body, so tails, wings and shells land on it).
+// joints: hip x, hip y, shoulder x, shoulder y (the vertex shader swings legs and arms about them).
+const GOO_BODY = {
+  goob: {
+    shapes: [{ c: [0, -0.18, 0], r: [0.4, 0.36, 0.37] }, { c: [0, 0.14, 0], r: [0.44, 0.32, 0.37], k: 0.2 }, { c: [0, 0.66, 0.04], r: [0.31, 0.3, 0.3], k: 0.1 }],
+    H: [0, 0.66, 0.04], rh: 0.31, T: [0, 0.02, 0], R: [0.45, 0.45, 0.4], joints: [0.2, -0.36, 0.37, 0.33], legs: true, arms: true,
+  },
+  frog: { // squat and wide, the head a wide flat dome straight on the shoulders
+    shapes: [{ c: [0, -0.2, 0], r: [0.48, 0.36, 0.42] }, { c: [0, 0.12, 0], r: [0.53, 0.32, 0.43], k: 0.24 }, { c: [0, 0.44, 0.05], r: [0.47, 0.3, 0.4], k: 0.22 }],
+    H: [0, 0.4, 0.05], rh: 0.44, T: [0, -0.04, 0], R: [0.5, 0.42, 0.44], joints: [0.25, -0.4, 0.45, 0.2], legs: true, arms: true,
+  },
+  fox: {
+    shapes: [{ c: [0, -0.18, 0], r: [0.37, 0.36, 0.36] }, { c: [0, 0.12, 0], r: [0.41, 0.31, 0.35], k: 0.2 }, { c: [0, 0.63, 0.05], r: [0.33, 0.31, 0.32], k: 0.1 }],
+    H: [0, 0.63, 0.05], rh: 0.33, T: [0, 0.0, 0], R: [0.42, 0.42, 0.4], joints: [0.19, -0.38, 0.35, 0.3], legs: true, arms: true,
+  },
+  puffer: { // a round belly that puffs up, a small head melted on top
+    shapes: [{ c: [0, -0.08, 0], r: [0.55, 0.52, 0.52] }, { c: [0, 0.6, 0.06], r: [0.32, 0.3, 0.31], k: 0.2 }],
+    H: [0, 0.6, 0.06], rh: 0.32, T: [0, -0.08, 0], R: [0.55, 0.52, 0.52], joints: [0.22, -0.45, 0.47, 0.18], legs: true, arms: true,
+    headOf: (c, pr) => pr.kind !== 'cone' && (c[1] > 0.45 || c[2] > 0.5),
+  },
+  penguin: { // a tall egg
+    shapes: [{ c: [0, -0.14, 0], r: [0.44, 0.42, 0.4] }, { c: [0, 0.22, 0], r: [0.4, 0.38, 0.37], k: 0.24 }, { c: [0, 0.64, 0.03], r: [0.32, 0.31, 0.31], k: 0.2 }],
+    H: [0, 0.64, 0.03], rh: 0.32, T: [0, 0.04, 0], R: [0.44, 0.5, 0.4], joints: [0.2, -0.4, 0.38, 0.32], legs: true, arms: false,
+  },
+  bat: { // a small body under a big round head
+    shapes: [{ c: [0, -0.22, 0], r: [0.33, 0.32, 0.31] }, { c: [0, 0.06, 0], r: [0.36, 0.28, 0.31], k: 0.18 }, { c: [0, 0.58, 0.04], r: [0.38, 0.36, 0.36], k: 0.1 }],
+    H: [0, 0.58, 0.04], rh: 0.38, T: [0, 0.05, 0], R: [0.38, 0.4, 0.34], joints: [0.17, -0.42, 0.33, 0.2], legs: true, arms: false,
+  },
+  octopus: { // a tall soft mantle over a rounder face; arms round the bottom
+    shapes: [{ c: [0, -0.4, 0.05], r: [0.56, 0.44, 0.52] }, { c: [0, 0.22, -0.12], r: [0.5, 0.62, 0.52], k: 0.26 }],
+    H: [0, -0.18, 0.12], rh: 0.56, T: [0, -0.15, 0], R: [0.58, 0.82, 0.58], joints: [0, 0, 0, 0], legs: false, arms: false,
+    headOf: (c) => c[2] > 0.5 || (c[1] > 0.45 && c[2] > 0.1),
+  },
+  snail: { // a long low foot, a head rising at the front, the shell on its back
+    shapes: [{ c: [0, -0.74, 0.05], r: [0.5, 0.26, 0.95] }, { c: [0, -0.22, 0.48], r: [0.34, 0.36, 0.32], k: 0.26 }],
+    centre: [0, -0.6, 0.2],
+    H: [0, -0.18, 0.48], rh: 0.36, T: [0, -0.35, 0], R: [0.75, 0.75, 0.75], joints: [0.34, -0.4, 0.34, -0.2], legs: false, arms: false,
+    headOf: (c) => c[1] > 0.2 && c[2] > 0.1,
+  },
 };
