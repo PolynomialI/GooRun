@@ -1,10 +1,16 @@
-portal kind stub; outside requests: []
+portal kind crazygames; outside requests: ["https://sdk.crazygames.com/crazygames-sdk-v3.js"]
 ok: loading screen removed
-ok: plain build: stub adapter, zero outside requests
+ok: crazygames SDK found
+ok: loading done reported once: init,loadingStart,loaded
 ok: results screen
-ok: double drops offer hidden
+ok: double drops offer shown
+ok: rewarded double drops: 17 -> 34
 ok: still on results (the tap during the ad did nothing)
 ok: next level started after the break
 ok: input back after the break
 ok: skip moved on to w1/3
-adapter log: init stub | loadingDone | gameplayStart | gameplayStop | midgame ended no reward | gameplayStart | gameplayStop | gameplayStart | gameplayStop
+adapter log: init crazygames | loadingDone | gameplayStart | gameplayStop | rewarded started | rewarded ended rewarded | midgame started | midgame ended no reward | gameplayStart | gameplayStop | rewarded started | rewarded ended rewarded | gameplayStart | gameplayStop
+sdk calls: init, loadingStart, loaded, start, stop, rewarded, muted ad input false cover true, break, muted ad input false cover true, start, stop, rewarded, muted ad input false cover true, start, stop
+ok: gameplay start/stop alternate: start,stop,start,stop,start,stop
+ok: every ad: sound muted, input blocked, taps covered: muted ad input false cover true / muted ad input false cover true / muted ad input false cover true
+ok: break comes between the two rewarded ads
