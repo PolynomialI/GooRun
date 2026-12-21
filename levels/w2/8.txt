@@ -16,7 +16,7 @@ pattern hx
 ## ## ## ## ## ##
 
 // generated stretch (round12): was run open x20
-!gen rows=20 seed=2297 fill=0.22 width=2 wiggle=0.52 gaps=0.49 maxgap=3 scale=3 drops=4
+!gen rows=20 seed=2297 fill=0.22 width=2 wiggle=0.52 gaps=0.49 maxgap=3 scale=3 drops=2
 #o# ### ### ###  x4
 
 // warm-up: a current, a hole, goo and a gap
@@ -113,7 +113,7 @@ run ring
 ############  x2
 !morph round12 6
 ############  x6
-!gen rows=80 seed=291 fill=0.34 width=2 wiggle=0.65 gaps=0.63 maxgap=3 scale=2.5 drops=4
+!gen rows=80 seed=291 fill=0.34 width=2 wiggle=0.65 gaps=0.63 maxgap=3 scale=2.5 drops=2
 !morph square 6
 ############  x6
 !finish

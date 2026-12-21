@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (pent): was run open x24
-!gen rows=24 seed=4112 fill=0.44 width=1 wiggle=0.66 gaps=0.64 maxgap=3 scale=2 drops=4
+!gen rows=24 seed=4112 fill=0.44 width=1 wiggle=0.66 gaps=0.64 maxgap=3 scale=2 drops=2
 #o# ### ### ###  x4
 // one shuttle over the sky
 mmm ... ... ...  x8
@@ -96,7 +96,7 @@ mmm ... ... ...  x10
 ############  x2
 !morph hex 6
 ############  x6
-!gen rows=60 seed=436 fill=0.33 width=1 wiggle=0.78 gaps=0.77 maxgap=3 scale=2 drops=4
+!gen rows=60 seed=436 fill=0.33 width=1 wiggle=0.78 gaps=0.77 maxgap=3 scale=2 drops=2
 !morph square 6
 ############  x6
 !finish

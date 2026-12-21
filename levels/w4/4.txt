@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (pent): was run open x24
-!gen rows=24 seed=4149 fill=0.44 width=1 wiggle=0.68 gaps=0.66 maxgap=3 scale=3 drops=4
+!gen rows=24 seed=4149 fill=0.44 width=1 wiggle=0.68 gaps=0.66 maxgap=3 scale=3 drops=2
 #o# ### ### ###  x4
 AAA ### ### ###  x4
 run open x4
@@ -105,7 +105,7 @@ ABA ### ### ###  x8
 ############  x3
 ............
 !shape pent
-!gen rows=64 seed=447 fill=0.32 width=1 wiggle=0.8 gaps=0.79 maxgap=3 scale=2.5 drops=4
+!gen rows=64 seed=447 fill=0.32 width=1 wiggle=0.8 gaps=0.79 maxgap=3 scale=2.5 drops=2
 ..........
 !shape square
 ############  x4

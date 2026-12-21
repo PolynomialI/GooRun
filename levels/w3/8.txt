@@ -116,7 +116,7 @@ run ice x4
 ############  x3
 ............
 !shape round16
-!gen rows=80 seed=391 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=3 scale=2.5 drops=4 skin=*
+!gen rows=80 seed=391 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=3 scale=2.5 drops=2 skin=*
 ................
 !shape square
 ############  x4

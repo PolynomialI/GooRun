@@ -16,7 +16,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3075 fill=0.51 width=2 wiggle=0.54 gaps=0.51 maxgap=3 scale=3.5 drops=4
+!gen rows=20 seed=3075 fill=0.51 width=2 wiggle=0.54 gaps=0.51 maxgap=3 scale=3.5 drops=2
 #o# ### ### ###  x4
 
 // crumble with ice on either side
@@ -100,7 +100,7 @@ run open x6
 ############  x3
 ............
 !shape round16
-!gen rows=56 seed=325 fill=0.4 width=2 wiggle=0.65 gaps=0.63 maxgap=3 scale=3.5 drops=4 skin=*
+!gen rows=56 seed=325 fill=0.4 width=2 wiggle=0.65 gaps=0.63 maxgap=3 scale=3.5 drops=2 skin=*
 ................
 !shape square
 ############  x4

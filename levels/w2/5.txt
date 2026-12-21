@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (round12): was run open x20
-!gen rows=20 seed=2186 fill=0.24 width=2 wiggle=0.47 gaps=0.44 maxgap=2 scale=2.5 drops=4
+!gen rows=20 seed=2186 fill=0.24 width=2 wiggle=0.47 gaps=0.44 maxgap=2 scale=2.5 drops=2
 #o# ### ### ###  x4
 
 // warm up: the two kinds of beat tile take turns
@@ -102,7 +102,7 @@ run ring
 ############  x3
 ............
 !shape oct
-!gen rows=68 seed=258 fill=0.37 width=2 wiggle=0.6 gaps=0.57 maxgap=3 scale=3 drops=4 spiral=1.5
+!gen rows=68 seed=258 fill=0.37 width=2 wiggle=0.6 gaps=0.57 maxgap=3 scale=3 drops=2 spiral=1.5
 ................
 !shape square
 ############  x4

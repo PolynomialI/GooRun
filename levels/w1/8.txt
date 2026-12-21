@@ -80,7 +80,8 @@ run open x6
 !spot snail
 #.. ... ..o ...  x10
 !endspot
-!gen rows=8 seed=5943 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
+#.. ... ... ...  x3   // no way up to the strip from the stretch after it
+!gen rows=5 seed=5943 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 
 // bend into a hexagon, fork on its upper walls
 !morph hex 8

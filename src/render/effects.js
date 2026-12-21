@@ -100,17 +100,29 @@ function makeEffects(R) {
   return E;
 }
 
-function fxV(E, x, y, z, u, v, a, kind, r, g, b) {
+// Vertices go in through scratch arrays (FXV: x y z u v a kind r g b; FXQ: four corners, u/v
+// ranges, two alphas, kind, colour) rather than as arguments: a call with many float arguments
+// that V8 doesn't inline boxes each one, which was 7–18 kB of garbage a frame (PLAN §11.4).
+const FXV = new Float64Array(10), FXQ = new Float64Array(22);
+function fxPut(E) {
   if (E.n >= FX_MAX_VERTS) return;
   const o = E.n * 10, D = E.data;
-  D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = u; D[o + 4] = v; D[o + 5] = a; D[o + 6] = kind;
-  D[o + 7] = r; D[o + 8] = g; D[o + 9] = b;
+  for (let i = 0; i < 10; i++) D[o + i] = FXV[i];
   E.n++;
 }
-// quad as two triangles: p0..p3 with (u,v) corners
-function fxQuad(E, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ua, ub, va, vb, aA, aB, kind, r, g, b) {
-  fxV(E, ax, ay, az, ua, va, aA, kind, r, g, b); fxV(E, bx, by, bz, ub, va, aA, kind, r, g, b); fxV(E, cx, cy, cz, ua, vb, aB, kind, r, g, b);
-  fxV(E, bx, by, bz, ub, va, aA, kind, r, g, b); fxV(E, dx, dy, dz, ub, vb, aB, kind, r, g, b); fxV(E, cx, cy, cz, ua, vb, aB, kind, r, g, b);
+// quad as two triangles: corners a b c d (FXQ 0..11), u range 12..13, v range 14..15, alphas 16..17
+// (a/b side, c/d side), kind 18, colour 19..21
+const FXQ_ORDER = [0, 0, 0, 1, 1, 0, 2, 0, 1, 1, 1, 0, 3, 1, 1, 2, 0, 1]; // corner, u side, v side
+function fxQuadQ(E) {
+  for (let k = 0; k < 6; k++) {
+    if (E.n >= FX_MAX_VERTS) return;
+    const c = FXQ_ORDER[k * 3], o = E.n * 10, D = E.data;
+    D[o] = FXQ[c * 3]; D[o + 1] = FXQ[c * 3 + 1]; D[o + 2] = FXQ[c * 3 + 2];
+    D[o + 3] = FXQ[12 + FXQ_ORDER[k * 3 + 1]]; D[o + 4] = FXQ[14 + FXQ_ORDER[k * 3 + 2]];
+    D[o + 5] = FXQ[16 + FXQ_ORDER[k * 3 + 2]]; D[o + 6] = FXQ[18];
+    D[o + 7] = FXQ[19]; D[o + 8] = FXQ[20]; D[o + 9] = FXQ[21];
+    E.n++;
+  }
 }
 
 // Record the trail and streak from the interpolated player view.
@@ -143,7 +155,7 @@ function effectsBuild(R, E, P, cam) {
     const s = TUNE.radius * (1.05 + v.h * 0.25), a = 0.32 * Math.max(0, 1 - v.h / 2.6);
     const rx = -v.ny * s, ry = v.nx * s; // lateral axis on the floor
     const z0 = v.z - s, z1 = v.z + s;
-    fxQuad(E, gx - rx, gy - ry, z0, gx + rx, gy + ry, z0, gx - rx, gy - ry, z1, gx + rx, gy + ry, z1, -1, 1, 0, 1, a, a, 0, 0.35, 0.18, 0.3);
+    FXQ[0] = gx - rx; FXQ[1] = gy - ry; FXQ[2] = z0; FXQ[3] = gx + rx; FXQ[4] = gy + ry; FXQ[5] = z0; FXQ[6] = gx - rx; FXQ[7] = gy - ry; FXQ[8] = z1; FXQ[9] = gx + rx; FXQ[10] = gy + ry; FXQ[11] = z1; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 0; FXQ[19] = 0.35; FXQ[20] = 0.18; FXQ[21] = 0.3; fxQuadQ(E);
   }
   // --- goo trail: ribbon through recorded ground points, newest first
   const life = 0.6;
@@ -158,12 +170,7 @@ function effectsBuild(R, E, P, cam) {
       const a0 = 0.2 * k0 * k0, a1 = 0.2 * k1 * k1;
       const lx0 = -prev.ny, ly0 = prev.nx, lx1 = -p.ny, ly1 = p.nx;
       const o0 = 0.062, o1 = 0.062; // tile tops dome up to +0.05 above the physics plane
-      fxQuad(E,
-        prev.x - lx0 * w0 + prev.nx * o0, prev.y - ly0 * w0 + prev.ny * o0, prev.z,
-        prev.x + lx0 * w0 + prev.nx * o0, prev.y + ly0 * w0 + prev.ny * o0, prev.z,
-        p.x - lx1 * w1 + p.nx * o1, p.y - ly1 * w1 + p.ny * o1, p.z,
-        p.x + lx1 * w1 + p.nx * o1, p.y + ly1 * w1 + p.ny * o1, p.z,
-        -1, 1, 0, 1, a0, a1, 1, L.body[0] * 0.85, L.body[1] * 0.9, L.body[2] * 0.85);
+      FXQ[0] = prev.x - lx0 * w0 + prev.nx * o0; FXQ[1] = prev.y - ly0 * w0 + prev.ny * o0; FXQ[2] = prev.z; FXQ[3] = prev.x + lx0 * w0 + prev.nx * o0; FXQ[4] = prev.y + ly0 * w0 + prev.ny * o0; FXQ[5] = prev.z; FXQ[6] = p.x - lx1 * w1 + p.nx * o1; FXQ[7] = p.y - ly1 * w1 + p.ny * o1; FXQ[8] = p.z; FXQ[9] = p.x + lx1 * w1 + p.nx * o1; FXQ[10] = p.y + ly1 * w1 + p.ny * o1; FXQ[11] = p.z; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a0; FXQ[17] = a1; FXQ[18] = 1; FXQ[19] = L.body[0] * 0.85; FXQ[20] = L.body[1] * 0.9; FXQ[21] = L.body[2] * 0.85; fxQuadQ(E);
     }
     prev = p;
   }
@@ -182,9 +189,7 @@ function effectsBuild(R, E, P, cam) {
       const k0 = 1 - i / E.streak.length, k1 = 1 - (i + 1) / E.streak.length;
       const s0 = TUNE.radius * 0.8 * k0, s1 = TUNE.radius * 0.8 * k1;
       wx /= wl; wy /= wl; wz /= wl;
-      fxQuad(E, a.x - wx * s0, a.y - wy * s0, a.z - wz * s0, a.x + wx * s0, a.y + wy * s0, a.z + wz * s0,
-        b.x - wx * s1, b.y - wy * s1, b.z - wz * s1, b.x + wx * s1, b.y + wy * s1, b.z + wz * s1,
-        -1, 1, 0, 1, 0.35 * intensity * k0, 0.35 * intensity * k1, 2, L.belly[0], L.belly[1], L.belly[2]);
+      FXQ[0] = a.x - wx * s0; FXQ[1] = a.y - wy * s0; FXQ[2] = a.z - wz * s0; FXQ[3] = a.x + wx * s0; FXQ[4] = a.y + wy * s0; FXQ[5] = a.z + wz * s0; FXQ[6] = b.x - wx * s1; FXQ[7] = b.y - wy * s1; FXQ[8] = b.z - wz * s1; FXQ[9] = b.x + wx * s1; FXQ[10] = b.y + wy * s1; FXQ[11] = b.z + wz * s1; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = 0.35 * intensity * k0; FXQ[17] = 0.35 * intensity * k1; FXQ[18] = 2; FXQ[19] = L.belly[0]; FXQ[20] = L.belly[1]; FXQ[21] = L.belly[2]; fxQuadQ(E);
     }
   }
   // --- checkpoint membranes
@@ -212,17 +217,16 @@ function effectsBuild(R, E, P, cam) {
         // inner skin (u 0 at the centre to 0.72) and a thicker goo rim (u 0.72 to 1), wobbling along z
         const wa = Math.sin(t * 3 + c * 1.3 + k) * 0.08, wb = Math.sin(t * 3 + c * 1.3 + k + 1) * 0.08;
         const ri = 0.72, bs = burst, zc = z + Math.sin(t * 2.1) * 0.2;
-        const fa = 0.9 * fade * fade;
-        const r0 = col[0], g0 = col[1], b0 = col[2];
-        fxV(E, 0, 0, zc, 0, 0, fa, 3, r0, g0, b0);
-        fxV(E, ax * ri * bs, ay * ri * bs, z + wa * 2, ri, 0, fa, 3, r0, g0, b0);
-        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
-        fxV(E, ax * ri * bs, ay * ri * bs, z + wa * 2, ri, 0, fa, 3, r0, g0, b0);
-        fxV(E, ax * bs, ay * bs, z + wa, 1, 0, fa, 3, r0, g0, b0);
-        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
-        fxV(E, bx * ri * bs, by * ri * bs, z + wb * 2, ri, 0, fa, 3, r0, g0, b0);
-        fxV(E, ax * bs, ay * bs, z + wa, 1, 0, fa, 3, r0, g0, b0);
-        fxV(E, bx * bs, by * bs, z + wb, 1, 0, fa, 3, r0, g0, b0);
+        FXV[4] = 0; FXV[5] = 0.9 * fade * fade; FXV[6] = 3; FXV[7] = col[0]; FXV[8] = col[1]; FXV[9] = col[2];
+        FXV[0] = 0; FXV[1] = 0; FXV[2] = zc; FXV[3] = 0; fxPut(E);
+        FXV[0] = ax * ri * bs; FXV[1] = ay * ri * bs; FXV[2] = z + wa * 2; FXV[3] = ri; fxPut(E);
+        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
+        FXV[0] = ax * ri * bs; FXV[1] = ay * ri * bs; FXV[2] = z + wa * 2; FXV[3] = ri; fxPut(E);
+        FXV[0] = ax * bs; FXV[1] = ay * bs; FXV[2] = z + wa; FXV[3] = 1; fxPut(E);
+        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
+        FXV[0] = bx * ri * bs; FXV[1] = by * ri * bs; FXV[2] = z + wb * 2; FXV[3] = ri; fxPut(E);
+        FXV[0] = ax * bs; FXV[1] = ay * bs; FXV[2] = z + wa; FXV[3] = 1; fxPut(E);
+        FXV[0] = bx * bs; FXV[1] = by * bs; FXV[2] = z + wb; FXV[3] = 1; fxPut(E);
       }
     }
   }
@@ -252,8 +256,8 @@ function buildFinish(R, E, P) {
       const wa = Math.sin(t * 2.4 + (c + f0) * 1.7) * 0.15, wb = Math.sin(t * 2.4 + (c + f1) * 1.7) * 0.15;
       const ri = 0.82;
       // inner disc (fan) and the rim band
-      fxV(E, 0, 0, z, 0, va, fade, 4, 1, 1, 1); fxV(E, ax * ri, ay * ri, z + wa, ri, va, fade, 4, 1, 1, 1); fxV(E, bx * ri, by * ri, z + wb, ri, vb, fade, 4, 1, 1, 1);
-      fxQuad(E, ax * ri, ay * ri, z + wa, bx * ri, by * ri, z + wb, ax, ay, z, bx, by, z, ri, ri, va, vb, fade, fade, 4, 1, 1, 1);
+      FXV[0] = 0; FXV[1] = 0; FXV[2] = z; FXV[3] = 0; FXV[4] = va; FXV[5] = fade; FXV[6] = 4; FXV[7] = 1; FXV[8] = 1; FXV[9] = 1; fxPut(E); FXV[0] = ax * ri; FXV[1] = ay * ri; FXV[2] = z + wa; FXV[3] = ri; FXV[4] = va; FXV[5] = fade; FXV[6] = 4; FXV[7] = 1; FXV[8] = 1; FXV[9] = 1; fxPut(E); FXV[0] = bx * ri; FXV[1] = by * ri; FXV[2] = z + wb; FXV[3] = ri; FXV[4] = vb; FXV[5] = fade; FXV[6] = 4; FXV[7] = 1; FXV[8] = 1; FXV[9] = 1; fxPut(E);
+      FXQ[0] = ax * ri; FXQ[1] = ay * ri; FXQ[2] = z + wa; FXQ[3] = bx * ri; FXQ[4] = by * ri; FXQ[5] = z + wb; FXQ[6] = ax; FXQ[7] = ay; FXQ[8] = z; FXQ[9] = bx; FXQ[10] = by; FXQ[11] = z; FXQ[12] = ri; FXQ[13] = ri; FXQ[14] = va; FXQ[15] = vb; FXQ[16] = fade; FXQ[17] = fade; FXQ[18] = 4; FXQ[19] = 1; FXQ[20] = 1; FXQ[21] = 1; fxQuadQ(E);
     }
   }
 }
@@ -280,13 +284,11 @@ function buildHints(R, E, P) {
     const col = R.world.memDone;
     if (k === HINTS.left || k === HINTS.right) {
       const s = 1.05;
-      fxQuad(E, _hp.x - rx * s, _hp.y - ry * s, z - s, _hp.x + rx * s, _hp.y + ry * s, z - s,
-        _hp.x - rx * s, _hp.y - ry * s, z + s, _hp.x + rx * s, _hp.y + ry * s, z + s, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);
+      FXQ[0] = _hp.x - rx * s; FXQ[1] = _hp.y - ry * s; FXQ[2] = z - s; FXQ[3] = _hp.x + rx * s; FXQ[4] = _hp.y + ry * s; FXQ[5] = z - s; FXQ[6] = _hp.x - rx * s; FXQ[7] = _hp.y - ry * s; FXQ[8] = z + s; FXQ[9] = _hp.x + rx * s; FXQ[10] = _hp.y + ry * s; FXQ[11] = z + s; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     } else {
       const s = 0.9, lift = 0.4 + 0.08 * Math.sin(t * 3);
       const bx = _hp.x + nx * lift, by = _hp.y + ny * lift;
-      fxQuad(E, bx - rx * s, by - ry * s, z, bx + rx * s, by + ry * s, z,
-        bx - rx * s + nx * 2 * s, by - ry * s + ny * 2 * s, z, bx + rx * s + nx * 2 * s, by + ry * s + ny * 2 * s, z, -1, 1, 0, 1, a, a, 10 + k, col[0], col[1], col[2]);
+      FXQ[0] = bx - rx * s; FXQ[1] = by - ry * s; FXQ[2] = z; FXQ[3] = bx + rx * s; FXQ[4] = by + ry * s; FXQ[5] = z; FXQ[6] = bx - rx * s + nx * 2 * s; FXQ[7] = by - ry * s + ny * 2 * s; FXQ[8] = z; FXQ[9] = bx + rx * s + nx * 2 * s; FXQ[10] = by + ry * s + ny * 2 * s; FXQ[11] = z; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     }
   }
 }

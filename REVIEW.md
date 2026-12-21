@@ -41,3 +41,14 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
+
+**Dec 21, pass 2 (after the generator rework)**
+- Maps (`shots/maps/`): the hand-made parts still had long flat blocks; World 2 level 3 had 154 of 395 rows fully plain. Added `wear` (PLAN §6.1): a noise pattern of straight-jump holes in plain run-ups, never next to a set piece. 0–6.5% of a level's tiles worn (most in levels whose run-ups the generator rework had not already replaced: World 4 levels 2 and 6, World 5 levels 2, 6 and 8).
+- Difficulty (`tools/difficulty.mjs`, score = open % + narrow % + jumps/min ÷ 2): World 2 scored 47 against World 1's 44 and World 5 64 against World 4's 66. Wore later worlds harder (fill 0.9 → 0.56, 3-row holes from mid World 3) and thinned World 2 and 5 generated stretches by 0.06. Now World 1 level 1 scores 30 (easiest), World 5 level 8 72 (hardest); world means 44 / 48 / 55 / 66 / 64, so World 5 still averages a little under World 4 (its hazards are beat tiles and pads the score doesn't count).
+- Drops: 14 levels had 31–53 drops against World 1's 62–93; denser drops on their generated routes (layout unchanged, checked tile by tile): now 51–91.
+- Shots: Lagoon floor read grey (mint under the violet fill) → pool-aqua tiles; Citrus lime tiles hid the green blob → lemon tiles with orange edges; in an outer lane the near wall filled about 45% of the screen → the camera's eye moves 35% of the way to the face's middle (still looks at the blob).
+- Checked and left: crumble stays biscuit-brown in every world (it is a warning colour players learn); UI already shows icons and numbers only (the remaining words are the game's name and blob names).
+- Endless: generated stretches now appear after 30% of chunks, harder with the tier, often in a hexagon or round tunnel.
+
+**Dec 20, pass 1 (generator)**
+- Built `!gen`, reworked all 40 levels (PLAN §6.1), bent world (PLAN §7.6), menu showcase level; removed hover tooltips.

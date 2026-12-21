@@ -92,7 +92,7 @@ mm ## ## mm ##  x8
 ##########  x3
 ..........
 !shape oct
-!gen rows=56 seed=525 fill=0.22 width=1 wiggle=0.87 gaps=0.87 maxgap=3 scale=3.5 drops=4
+!gen rows=56 seed=525 fill=0.22 width=1 wiggle=0.87 gaps=0.87 maxgap=3 scale=3.5 drops=2
 ................
 !shape pent
 ##########  x4

@@ -101,7 +101,7 @@ run sq x8
 ############  x3
 ............
 !shape oct
-!gen rows=60 seed=336 fill=0.39 width=2 wiggle=0.67 gaps=0.65 maxgap=3 scale=2 drops=4 skin=*
+!gen rows=60 seed=336 fill=0.39 width=2 wiggle=0.67 gaps=0.65 maxgap=3 scale=2 drops=2 skin=*
 ................
 !shape square
 ############  x4

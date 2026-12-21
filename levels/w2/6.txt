@@ -99,7 +99,7 @@ run sq x8
 ############  x2
 !morph round12 6
 ############  x6
-!gen rows=72 seed=269 fill=0.36 width=2 wiggle=0.62 gaps=0.59 maxgap=3 scale=3.5 drops=4
+!gen rows=72 seed=269 fill=0.36 width=2 wiggle=0.62 gaps=0.59 maxgap=3 scale=3.5 drops=2
 !morph square 6
 ############  x6
 !finish

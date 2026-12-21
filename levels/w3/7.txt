@@ -16,7 +16,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3260 fill=0.47 width=2 wiggle=0.61 gaps=0.59 maxgap=3 scale=2 drops=4
+!gen rows=20 seed=3260 fill=0.47 width=2 wiggle=0.61 gaps=0.59 maxgap=3 scale=2 drops=2
 #o# ### ### ###  x4
 
 // a moving tile after ice: line up while you slide
@@ -106,7 +106,7 @@ mmm ... ... ...  x8
 ############  x3
 ............
 !shape oct
-!gen rows=76 seed=380 fill=0.35 width=1 wiggle=0.75 gaps=0.73 maxgap=3 scale=2 drops=4 skin=*
+!gen rows=76 seed=380 fill=0.35 width=1 wiggle=0.75 gaps=0.73 maxgap=3 scale=2 drops=2 skin=*
 ................
 !shape square
 ############  x4
