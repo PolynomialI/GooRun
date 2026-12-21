@@ -9,15 +9,15 @@ ok: pause
 ok: pause
 ok: true
 ok: results
-drops after level 1: 17
+drops after level 1: 29
 ok: true
 next disabled: false
 hit: <path d="M5 5v14l9-7zM13 5v14l9-7z"></path>
 ok: w1/2
-ok: 17
+ok: 29
 ok: true
 ok: closet
-frog selectable with 17 drops: false
+frog selectable with 29 drops: false
 ok: frog
 ok: home
 ok: frog
@@ -37,15 +37,15 @@ ok: pause
 ok: pause
 ok: true
 ok: results
-drops after level 1: 17
+drops after level 1: 29
 ok: true
 next disabled: false
 hit: <path d="M5 5v14l9-7zM13 5v14l9-7z"></path>
 ok: w1/2
-ok: 17
+ok: 29
 ok: true
 ok: closet
-frog selectable with 17 drops: false
+frog selectable with 29 drops: false
 ok: frog
 ok: home
 ok: frog

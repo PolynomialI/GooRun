@@ -54,7 +54,7 @@ Each point says what the brief says, the problem, and the option I took. Nothing
 - **Cross-section:** a convex polygon of `C` column vertices (a square is 4 faces × 3 lanes = 12 columns; corners between lanes on the same face are flat). A tile occupies one column for one row (row length 1.6 along z).
 - **Player coordinates:** column `c`, distance `d` along that column from its start vertex, height `h` along that column's inward normal, and `z` along the tunnel. 3D position = vertex(c) + d·edgeDir(c) + h·normal(c).
 - **Gravity** always points from the player to its current column's face (−normal).
-- **Changing walls (contact rule):** you move onto the next face when you touch it. On the ground that's at the corner; in the air it's when your base reaches the neighbouring face's plane (your height above the old floor becomes your distance up the new floor, and your height above the new floor is 0). Lateral and vertical speeds carry over in the new frame, so steering keeps carrying you round, a falling blob lands on the wall it touches, and a rising one hops off it. Lanes of the same face join flat, so there you just pass the lane edge.
+- **Changing walls (contact rule):** you move onto the next face when you touch it. On the ground that's at the corner; in the air it's when your base reaches the neighbouring face's plane (your height above the old floor becomes your distance up the new floor, and your height above the new floor is 0). Lateral and vertical speeds carry over in the new frame, so steering keeps carrying you round, a falling blob lands on the wall it touches, and a rising one hops off it. Lanes of the same face join flat, so there you just pass the lane edge. **Dec 21:** you only change onto a face that has a tile (or a moving tile) where you touch it; a hole in a wall is not a wall, so you go out through it and fall. Before this, steering through open walls kept carrying a blob round the tunnel in the air, which the 1 s jump turned into a way to reach any face (the bot found it while re-proving the ability spots).
   - *Tried first, rejected:* switching at the corner bisectors (where you're equally far from both faces). Position stays continuous, but a straight-up jump in an edge lane crosses the bisector once you're higher than your distance to the wall, so jumping next to a wall flipped the world. The completion bot found this. Adding hysteresis still flipped when steering was released mid-jump. The contact rule never turns the world unless you touch a face (unit tests "jumping straight up in an edge lane never turns the world" and "steep corner jump ... never flips").
 - **Ground:** supported when `h ≤ 0`, falling, and a solid tile is under the centre point (with a 0.08 edge grace). Leaving the tile surface with `h < −0.25` commits to a fall; `−0.25 < h < 0` over a tile pops back up (small edge save).
 - **Fall reset** when `h < −3.5`, or 1.2 s after committing to a fall.
@@ -68,12 +68,12 @@ Values are the starting point; milestone 1 records every value tried, the result
 | --- | --- | --- |
 | Simulation step | 1/120 s | F16 |
 | Run speed (World 1) | 10.5 u/s (levels 9.5–11.5) | ~6.5 tiles per second: fast enough to need planning, slow enough to read pieces |
-| Gravity rising | 24 u/s² | kept after tuning, §3.1 |
-| Gravity falling | 38 u/s² | fall faster than rise (1.58×): snappy landings, floaty top |
-| Jump height | 1.35 u | clears a low bar (top at 0.90) with margin |
+| Gravity rising | 24 u/s² → **15** (Dec 21) | kept after tuning, §3.1; Dec 21: the owner asked for a much higher jump with time to move in the air (§11.5) |
+| Gravity falling | 38 u/s² → **22** (Dec 21) | fall faster than rise (1.47×): snappy landings, floaty top |
+| Jump height | 1.35 u → **2.3 u** (Dec 21, capped under the tunnel centre) | Dec 21: air time 1.01 s, 10.6 u (6.6 rows) at 10.5 u/s |
 | Jump take-off speed | √(2·24·1.35) = 8.05 u/s | derived |
 | Jump air time (flat) | 0.600 s | crosses 6.3 u ≈ 3.9 tiles at 10.5 u/s |
-| Short hop (release early) | vertical speed × 0.45 when released while rising | minimum hop ≈ 0.45 u |
+| Short hop (release early) | removed Dec 21 | the owner asked for the same jump every time, however long the button is held |
 | Coyote time | 0.10 s | brief |
 | Jump buffer | 0.12 s | brief |
 | Steer max speed | 6.5 u/s | crosses a 4.8 u face in 0.74 s |
@@ -97,7 +97,7 @@ Values are the starting point; milestone 1 records every value tried, the result
 | FOV | 64° → 72° at +45% speed | |
 | Landing squash | amount = clamp(impact/15, 0.12, 0.5) | |
 | Squash spring | stiffness 300, damping ratio 0.30, impulse ×1.2 | §3.1 |
-| Velocity stretch | 1 + 0.026 · speed, max 1.3 (was 1.4: long diagonal capsules in level screenshots), volume kept; +1.6 stretch kick on take-off | §3.1 |
+| Velocity stretch | removed Dec 21 (was 1 + 0.026 · speed) | the owner disliked the back-and-forth stretch; the blob now rolls forward once through each jump (§11.5) |
 | Lean | 0.055 rad per u/s of steer speed, max 0.38 rad | |
 | Jiggle springs | stiffness 170, damping ratio 0.22 | |
 
@@ -120,6 +120,8 @@ Numbers come from `node tools/feel.mjs` (the real simulation in Node) and from f
 | Steering max / accel | 6.5/60 · 5.5/45 · 7.5/80 | one-lane move from rest 0.30 / 0.35 / 0.26 s | **6.5/60**: a lane change takes ~2 rows of running; 5.5 felt late for zig-zags, 7.5 twitchy for a 1.6 u lane |
 
 ### 3.2 Reach table for level design (measured with the sim, Goob)
+
+**Dec 21 jump (15/22/2.3, `node tools/feel.mjs` row F, 10.5 u/s):** peak 2.27 u, air 1.01 s, carries 10.6 u. Take-off windows: 3 open rows 0.66 s, 4 rows 0.51 s, 5 rows 0.36 s, 6 rows 0.21 s. Generated breaks are now up to 5 rows (`maxgap` ≤ 5) and may step 1–2 lanes sideways (`shift`), so the player steers in the air. The pad keeps its floaty arc (gravity ×0.55) and lasts longer than a jump. The table below is the old jump, kept for the record.
 
 Take-off windows: how long the jump can be pressed and still clear the gap. Rows are 1.6 u.
 
@@ -154,15 +156,17 @@ Stars (brief "Progression"): 3 per level, for finishing, for all 3 golden drops 
 
 Items inside `!spot <blob>` … `!endspot` belong to that blob's side route. `tools/levels.mjs` proves each one twice: the bot as the owner must collect at least 60% of the spot, and the bot as Goob, told to value the spot 8×, must collect none. The proven owner path is saved as `levels/paths/<level>.<blob>.spot.json`, replayed by `tools/test.mjs` and in the page by `tools/shoot.mjs spots`.
 
-| Blob | Level | The spot | Owner | Goob |
+| Blob | Level | The spot (Dec 21, for the 1 s jump; Goob's longest plain jump is 6 open rows) | Owner | Goob |
 | --- | --- | --- | --- | --- |
-| Frog | w1/2 Bounce House | 6 drops at 2.7 u over a floor lane; the ceiling above is open so they can't be taken from up there | 5/6 | 0 |
-| Octopus | w1/3 Side Streets | a floor island 4 rows past the edge at 8.5 u/s, just past a plain jump: only the edge catch lands it (the main route runs on the ceiling) | 4/4 | 0 |
-| Fox | w1/4 Cookie Crumbs | a crumble floor cut off from the walls; its drops lie past where Goob's floor has fallen away | 8/8 | 0 |
-| Penguin | w1/5 Heartbeat | a floor island behind a full-width chocolate gate; only a belly slide gets under it | 5/5 | 0 |
-| Bat | w1/7 Spin Cycle | a floor island 5 rows past the edge | 3/4 | 0 |
-| Puffer | w1/7 Spin Cycle | a floor island 6 rows past the edge at 10.5 u/s | 4/4 | 0 |
-| Snail | w1/8 Sugar Rush | a strip of ceiling with open ceiling before it and drops along it; only a cling from the floor lane below reaches it | 10/10 | 0 |
+| Frog | w1/2 Bounce House | a floor island 7 open rows out at 10 u/s; the main route runs on the ceiling. Frog's hang carries 8 | 4/4 | 0 |
+| Octopus | w1/3 Side Streets | a floor island 7 rows out at 10 u/s, one row past Goob's jump: only the edge grab lands it | 4/4 | 0 |
+| Fox | w1/4 Cookie Crumbs | a 22-row crumble floor with drops on rows 17–21: the collapse runs at 1.25× the level speed, so it catches Goob about 9 rows after it steps on, the Fox (1.12× speed) about 21 | 5/5 | 0 |
+| Penguin | w1/5 Heartbeat | a floor island behind a row of chocolate gates; only a belly slide gets under them | 5/5 | 0 |
+| Bat | w1/7 Spin Cycle | a floor island 8 rows out at 9.5 u/s; the second jump, taken low, carries the Bat | 4/4 | 0 |
+| Puffer | w1/7 Spin Cycle | a floor island 10 rows out at 10 u/s; the slow fall carries the Puffer | 4/4 | 0 |
+| Snail | w1/8 Sugar Rush | a strip of ceiling over a floor lane with drops along it; only a cling from the floor reaches it | 10/10 | 0 |
+
+Measured reach before the rebuild (bot, floor island after N open rows, main route on the ceiling, hex): Goob 6 rows at 9.5 and 10 u/s; Frog 7 / 8; Octopus 7; Bat 9+; Puffer 10 / 11; Fox 6 (same as Goob: faster, lower jump).
 
 Loopholes the Goob bot found while building these (each closed before saving): plain tiles left under a crumble cache, floor islands reached by crossing walls in the air, a gate passed through the air beside it, 4-row gaps reachable at 10 u/s, and drops at 2.7 u taken from the ceiling (found twice: in the test bed and again in level 2).
 
@@ -339,7 +343,7 @@ Text kept short (user preference and brief rule 4): numbers, icons and blob name
 6. In-game HUD: drops, 3 golden-drop slots, pause button. Touch buttons on touch devices (§11.3).
 7. Pause: Resume (big), Restart, Map, Settings; Skip appears after 10 falls on a level not yet cleared (F13). Changed from "music/sound toggles": the settings overlay opens from here instead, so sound lives in one place.
 8. Results: the 3 stars (new ones pop in one by one) with what each is for under it, time, drops, "new best" and newly unlocked blobs; Map / Retry / Next. The rewarded-ad "double drops" offer (portal builds only) sits between the numbers and the buttons (§11.2).
-9. Settings (an overlay over any screen): music and sound sliders, quality (low / auto / high = pixel-ratio cap 1 / 1.5 / 2), and erase progress (hold 1.5 s; a tap does nothing).
+9. Settings (an overlay over any screen): music and sound sliders and quality (low / auto / high = pixel-ratio cap 1 / 1.5 / 2). Erase progress was removed on Dec 21 (owner's request).
 10. Endless results: distance, best — milestone 5.
 
 ### 8.1 Screens review log (milestone 4)
@@ -463,3 +467,13 @@ All sound is made in code with WebAudio (no files): a short synth voice per effe
 | endless | <0.1 / 0.2 / 2.8 | 14 | 1436 | 240k |
 
 Garbage: the per-step render snapshot used to be a new object twice a frame; it is now two reused objects. Three-argument `Math.hypot` in hot code became `Math.sqrt`. With the V8 sampling heap profiler (counting objects freed by minor and major GCs), 6.6–22.8 kB per frame is still allocated; no array or object literals remain in the frame loop, and what is left shows up under float-heavy functions (`effectsBuild`, `simStep`), which is V8 boxing numbers when they cross calls or run in unoptimised code (`%GetOptimizationStatus` shows `simStep` still in baseline code). These die young; worst frames above include any collections. Heap in use stayed 2.5–3.9 MB. GPU time is not measured here (no GPU); real-device fps is still to be checked by the owner.
+
+### 11.5 Owner's overhaul list (Dec 21)
+What the owner asked for, and what was done:
+- **Jump:** same height every time (no short hop), much higher and longer: gravity 15 up / 22 down, height 2.3 u, 1.01 s in the air (§3, §3.2). Frog's ability became "hang": gravity ÷1.3², take-off ÷1.3, so the same height lasts 30% longer and clears 7 rows. Pads 2.6 u with the old floaty gravity.
+- **Levels re-cut for it:** every generated break got 1–2 more rows (max 5) and most step sideways (`shift=1|2`); `wear` holes run up to 5 rows. Square tunnels are gone (the validator refuses them in real levels; they became hexagons, square↔hex morphs became hex↔round12). World 1 level 1 and the menu level are octagons. Movers may cross faces in shapes of 6 faces or more. w4/4's single-lane beat path got a crumble lane beside it (the bot could not time the beats with 1 s jumps).
+- **Blob animation:** no velocity stretch and no take-off kick; on each jump the blob rolls forward once over 80% of its air time (eased in and out), and lands upright; landing squash kept but smaller (spring damping 0.85).
+- **Sections:** the checkpoint membrane, its burst and its sound are gone. Tiles shift hue across each section (accent hue rotated by section, luminance-matched, 22% mix), so each section reads as its own colour band without a gate.
+- **Sound:** checkpoint sound removed; landing quieter; golden drop and finish chimes shorter. Seven tracks: bounce (menus), pop (W1), lo-fi (W2), dream (W3), house (W4), synthwave (W5) and **hype** (builds 16 bars, then drops at 128 bpm), played on each world's levels 4 and 8 and in endless.
+- **Art:** per-world plain-tile textures (sprinkles, caustics, frost veins, citrus pores, circuit traces), a pale cracked crumble tile, a jelly blob material (wrap light, coloured shadow, back light, two speculars, rim, moving goo inside; hands and feet in an accent hue), sky showpieces (W1 candy planet, W2 ringed planet and moon, W3 shooting stars and milky band, W4 sun rays, W5 striped neon sun and grid).
+- **UI:** Fredoka Bold (OFL, subset, inlined) at larger sizes; level buttons are goo blobs in 8 colours that wobble, with drips and glints; locked ones are grey; compact pause (one row) and settings (sliders, quality, done); quality icons are sparkles (low / auto / high = render detail); the erase-progress button is removed; screens fade and panels pop in; the closet ability icon is centred; tutorial arrows float above the floor.

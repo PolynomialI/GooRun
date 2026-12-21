@@ -42,6 +42,17 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 21, pass 3 (owner's overhaul list, PLAN §11.5)**
+- Jump 1.35 u / 0.6 s with short hop → 2.3 u / 1.01 s, fixed. Windows (10.5 u/s): 3 rows 0.66 s, 4 rows 0.51, 5 rows 0.36, 6 rows 0.21. Breaks widened (+1 or +2 rows, max 5) and given sideways steps; autoprove found 39/40 levels fine at once; w4/4's beat lane could not be timed → crumble lane beside it.
+- Square tunnels → hexagons (strict validator error); square↔hex morphs → hex↔round12. Movers crossed faces in hex → rule relaxed to shapes under 6 faces.
+- Side shots of a jump (`shoot flip`): the roll turns once and lands upright, no stretch.
+- Sky shots: W1 planet drew black (lit from behind by the sun direction) → lit from the upper side facing the viewer, colours made warmer; both planets sat at the top edge of the bridge view → lowered from 0.24–0.26 to 0.15–0.16 elevation. W2 planet blended into the teal sky → coral and cream.
+- Screens: pause and settings fit their icons at both sizes; locked level buttons were coloured (inline colour overrode the grey) → colour only when unlocked; screens were caught mid-fade → shot harness waits for animations.
+- Tile texture didn't show on plain tiles (the shader checked type 0, plain is type 1); the same mistake had kept the edge glow off → both fixed.
+- Section tint looked muddy grey-mauve, then tan → luminance-matched accent shift at 22%.
+- Full proof after the jump change: all 40 finished, but Goob reached all 7 ability spots. Traces showed why: steering through open walls re-framed the blob onto each empty face in turn, so with 1 s in the air it could ride round the tunnel to any face. Rule changed (PLAN §2.1): you only change onto a face with a tile where you touch it; through a hole you fall. Test added. Bot reach then measured: Goob 6 rows, Frog 7–8, Octopus 7, Bat 9+, Puffer 10–11. Spots rebuilt to those numbers (PLAN §4.1); all 7: owner all drops, Goob 0. w3/4's ice stones stepped onto a wall through a hole → kept on the floor face, gaps 3–5 rows. Golds search widened to 1024 when 256 finds fewer than 3 (w2/5, w5/4 needed it).
+- Music levels (RMS): bounce −27.0, pop −27.5, lofi −25.0, dream −24.9, house −29.5, synthwave −28.7, hype −23.6 dBFS; the hype drop lands at ~15 s.
+
 **Dec 21, pass 2 (after the generator rework)**
 - Maps (`shots/maps/`): the hand-made parts still had long flat blocks; World 2 level 3 had 154 of 395 rows fully plain. Added `wear` (PLAN §6.1): a noise pattern of straight-jump holes in plain run-ups, never next to a set piece. 0–6.5% of a level's tiles worn (most in levels whose run-ups the generator rework had not already replaced: World 4 levels 2 and 6, World 5 levels 2, 6 and 8).
 - Difficulty (`tools/difficulty.mjs`, score = open % + narrow % + jumps/min ÷ 2): World 2 scored 47 against World 1's 44 and World 5 64 against World 4's 66. Wore later worlds harder (fill 0.9 → 0.56, 3-row holes from mid World 3) and thinned World 2 and 5 generated stretches by 0.06. Now World 1 level 1 scores 30 (easiest), World 5 level 8 72 (hardest); world means 44 / 48 / 55 / 66 / 64, so World 5 still averages a little under World 4 (its hazards are beat tiles and pads the score doesn't count).

@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-21, polish pass after milestone 6 (levels with character, art fixes, review workflow)._
+_Last updated: 2026-12-21, the owner's overhaul list (higher fixed jump, no square tunnels, new music, art and menus; PLAN §11.5)._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -49,20 +49,28 @@ _Last updated: 2026-12-21, polish pass after milestone 6 (levels with character,
   - Difficulty numbers per level (`tools/difficulty.mjs`): World 1 level 1 easiest (score 30), World 5 level 8 hardest (72).
   - Lagoon tiles now pool-aqua (were grey), Citrus tiles lemon with orange edges (the green blob vanished on lime), camera eases off the near wall in outer lanes, denser drops in the 14 thinnest levels, hover tooltips removed, effects garbage halved.
 
+- **Overhaul (Dec 21), from the owner's list** (PLAN §11.5):
+  - Jump is the same every time and much higher: 2.3 u, 1.01 s in the air (was 1.35 u, 0.6 s, with a short hop). Every level re-cut for it: wider breaks (up to 5 rows) that often step sideways, longer worn holes; Frog now hangs in the air 30% longer.
+  - No square tunnels (the validator refuses them); World 1 level 1 and the menu level are octagons.
+  - A hole in a wall is no longer a wall: steering out through it falls (with the 1 s jump the old rule let a blob ride round the tunnel to any face). The 7 blob-only side routes were rebuilt to the new reach numbers.
+  - The blob rolls forward once through each jump instead of stretching; checkpoints no longer flash or chime, sections shade into each other by colour instead.
+  - Seven music tracks (menu bounce, pop, lo-fi, dream, house, synthwave, and a hype track with a drop on each world's levels 4 and 8 and in endless); fewer and softer achievement sounds.
+  - Jelly blob material, per-world tile textures, a pale cracked crumble tile, sky showpieces per world, a rounder bigger font (Fredoka, OFL), goo-blob level buttons, smaller pause and settings boxes, sparkle quality icons, the erase button removed, fading screens, the closet icon centred, tutorial arrows lifted off the floor.
+
 ## What was checked and how
 | Check | How | Result |
 | --- | --- | --- |
-| Sim, pieces, validator, determinism, abilities, saves (incl. 2000 random corruptions), stars, endless, portal adapter (fake SDKs), level and spot paths | `node tools/test.mjs` | 157 passed, 0 failed (adds generator, wear and endless-generator checks) |
+| Sim, pieces, validator, determinism, abilities, saves (incl. 2000 random corruptions), stars, endless, portal adapter (fake SDKs), level and spot paths | `node tools/test.mjs` | Dec 21: 158 passed, 0 failed (fixed-height jump, abilities re-measured, the hole-in-the-wall rule) |
 | Portal builds in the page | `PORTAL=stub|poki|crazygames node tools/shoot.mjs portal --dist` | plain build 0 outside requests; Poki and CrazyGames: loading done once, start/stop alternate, 3 ads each muted with input blocked, rewarded double drops and skip work |
 | Touch | `node tools/shoot.mjs touch` | multi-touch at 640×360 and 1100×720 moves and lifts the blob; Penguin duck; upright phone shows the turn screen and pauses |
 | Saves in the page | `node tools/shoot.mjs saves` | garbage saves → fresh save; bad values clamped; refused writes still play |
-| JS time per frame | `node tools/shoot.mjs perf` | Dec 21, with the bend: median 0.2–0.5 ms, worst 4.7–7.1 ms, 14–18 draw calls, 1276–1368 instances, 16–21 kB garbage a frame (PLAN §11.4) |
-| Sound levels | `node tools/shoot.mjs sound` | effects −10 to −25 dBFS peak, music −11.7 to −14.8; nothing before input; silent during ads |
-| All 40 levels finishable, all golds reachable (after the Dec 21 rework) | `node tools/autoprove.mjs`, then `node tools/levels.mjs` + replay tests | 40/40 finished (56.5–95.0 s), 3/3 golds each, beam 64 or 256; no generator reseeds needed |
-| Same paths in the real page | `WORLD=n node tools/shoot.mjs w1all` (n = 1…5) | Dec 21: 40/40 finish with 0 falls and 3 golds; console clean at 1100×720 and 640×360 |
+| JS time per frame | `node tools/shoot.mjs perf` | Dec 21 after the overhaul: median 0.1 ms, worst 3.7–12.5 ms, 14–18 draw calls, 1258–1367 instances (PLAN §11.4). One endless run showed a 34 s frame while the level proofs loaded all 4 cores; it did not repeat on a free machine |
+| Sound levels | `node tools/shoot.mjs sound` | Dec 21: 7 tracks, RMS −23.6 (hype) to −29.5 dBFS (house); nothing before input; silent during ads |
+| All 40 levels finishable, all golds reachable (after the Dec 21 rework) | `node tools/autoprove.mjs`, then `node tools/levels.mjs --force` + replay tests | Dec 21 (1 s jump, hole rule): 40/40 finished (56.5–94.6 s), 3/3 golds each, beam 64 or 256 |
+| Same paths in the real page | `WORLD=n node tools/shoot.mjs w1all` (n = 1…5) | Dec 21 after the overhaul: World 1 8/8 finish with 0 falls and 3 golds at both sizes (Worlds 2–5 checked by the Node replays) |
 | Endless | tests + `node tools/levels.mjs endless` + `node tools/shoot.mjs endless` (also `--dist`) | every chunk cleared alone at 10 and 13.5 u/s; two 1500-row runs proven; page run through 3 worlds, fall ends it, best saved |
-| Ability spots: owner reaches, Goob can't | `node tools/levels.mjs` | 7/7: owner 60–100%, Goob bot 0 (PLAN §4.1) |
-| Spot paths in the real page | `node tools/shoot.mjs spots` | 7/7 match the Node bot, 0 falls (`shots/spots/log.txt`) |
+| Ability spots: owner reaches, Goob can't | `node tools/levels.mjs` | Dec 21, rebuilt: 7/7, owner 100%, Goob 0 (also 0 with a 4× wider search on the two closest, Frog and Octopus) (PLAN §4.1) |
+| Spot paths in the real page | `node tools/shoot.mjs spots` | Dec 21: 7/7 match the Node bot, 0 falls |
 | Menus played like a player, save survives reload | `node tools/shoot.mjs flow` (also on the built file with `--dist`) | passes at 1100×720 and 640×360 |
 | Screens at both sizes | `node tools/shoot.mjs screens`, 2 review passes | `shots/screens/`, PLAN §8.1 |
 | Feel playground finishable | replay test | finished in 83.1 s, no falls |
@@ -71,7 +79,7 @@ _Last updated: 2026-12-21, polish pass after milestone 6 (levels with character,
 | Draw cost (square tunnel, 100 rows ahead) | renderer stats | 11–20 draw calls with items, 680–940 instances, 144k–205k triangles |
 | Sim speed | `/tmp`-style bench in Node | 2.6 µs per step (120 steps/s needs 0.3 ms/s) |
 | Auto quality reacts to slow frames | `node tools/shoot.mjs autoscale` (whole frames on a made-up clock) + Node test | 25 fps steps the render scale 1 → 0.85 → 0.72 → 0.6 → 0.5 (2 s per step); 125 fps brings it back to 1 (6 s per step); "high" stays fixed |
-| Single-file build | `node tools/build.mjs` | 446 kB (plain), same + one SDK tag for Poki and CrazyGames; built file's first frame 86–168 ms after navigation on the local server |
+| Single-file build | `node tools/build.mjs` | Dec 21: 485 kB (font included), same + one SDK tag for Poki and CrazyGames |
 
 ## Not verified yet
 - Real-device frame rate (my browser renders WebGL on the CPU; see PLAN F5). Needs a check on a real laptop and a Chromebook. JS time per frame is measured (PLAN §11.4); GPU time is not.
@@ -82,6 +90,7 @@ _Last updated: 2026-12-21, polish pass after milestone 6 (levels with character,
 
 ## Not done yet
 - Ability side routes exist in World 1 only (7, one per blob); later worlds have none.
+- Worlds 2–5 were not replayed in the page after the overhaul (their Node replays pass, and World 1's page replays match Node).
 
 ## Known issues
 - 16–21 kB of short-lived garbage per frame remains (V8 number boxing in float-heavy functions; no objects or arrays). Worst measured JS frame 7.6 ms, so collections fit in the frame, but it is not zero (PLAN §11.4).

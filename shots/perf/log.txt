@@ -1,3 +1,3 @@
-endless  js 0.40 / 1.20 / 6.00 ms  draws 14  inst 1366  tris 230k  alloc 16948 B/frame  worst at frame 521 (z 108)
-   top: simStep sim.js:224 2042 B/f; playVisuals play.js:76 1922 B/f; invert math.js:76 1291 B/f; cameraUpdate camera.js:23 1177 B/f
-heap in use at the end: 3.7 MB of 9.1 MB
+endless  js 0.10 / 0.50 / 7.60 ms  draws 14  inst 1366  tris 239k  alloc 0 B/frame  worst at frame 134 (z 43)
+   top: 
+heap in use at the end: 5.2 MB of 9.1 MB

@@ -1,0 +1,5 @@
+w1/2: shots at 0.3, falls 0
+w2/5: shots at 0.3, falls 0
+w3/2: shots at 0.3, falls 0
+w4/3: shots at 0.3, falls 0
+w5/3: shots at 0.3, falls 0

@@ -4,7 +4,7 @@ ok: crazygames SDK found
 ok: loading done reported once: init,loadingStart,loaded
 ok: results screen
 ok: double drops offer shown
-ok: rewarded double drops: 17 -> 34
+ok: rewarded double drops: 29 -> 58
 ok: still on results (the tap during the ad did nothing)
 ok: next level started after the break
 ok: input back after the break

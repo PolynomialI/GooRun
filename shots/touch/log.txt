@@ -5,7 +5,7 @@ ok: left held
 ok: rolled to right without lifting
 ok: right and jump at once (two fingers)
 pressed classes: left right* duck jump*
-held right+jump 0.2 s: lane 1.80 -> 2.00, height 0.00 -> 1.11
+held right+jump 0.2 s: lane 2.65 -> 3.15, height 0.00 -> 1.35
 ok: the fingers move and lift the blob
 ok: all released
 ok: key press hides touch buttons
@@ -20,7 +20,7 @@ ok: left held
 ok: rolled to right without lifting
 ok: right and jump at once (two fingers)
 pressed classes: left right* duck jump*
-held right+jump 0.2 s: lane 1.80 -> 2.00, height 0.00 -> 1.11
+held right+jump 0.2 s: lane 2.65 -> 3.15, height 0.00 -> 1.35
 ok: the fingers move and lift the blob
 ok: all released
 ok: key press hides touch buttons
