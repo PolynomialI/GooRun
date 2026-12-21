@@ -33,7 +33,7 @@ function endlessText(chunksText, seed, rows) {
   const chunks = parseChunks(chunksText);
   const rng = makeRng(seed);
   const total = rows || ENDLESS.rows;
-  const out = ['title  Endless', `speed  ${ENDLESS.startSpeed}`, 'sky    time=0.5 clouds=0.45', 'shape  square', 'start  col=1', '', '### ### ### ###  x24'];
+  const out = ['title  Endless', `speed  ${ENDLESS.startSpeed}`, 'sky    time=0.5 clouds=0.45', 'shape  hex', 'start  col=1', '', '### ### ### ###  x24'];
   const order = [];
   let row = 24, last = '';
   while (row < total) {
@@ -48,14 +48,14 @@ function endlessText(chunksText, seed, rows) {
     row += pick.rows; order.push(pick.name); last = pick.name;
     const gap = 3 + Math.floor(rng() * 4);
     out.push(`### ### ### ###  x${gap}`); row += gap;
-    // now and then a generated stretch (src/sim/gen.js): a winding, worn path, sometimes in a
-    // hexagon or round tunnel, harder further along
+    // now and then a generated stretch (src/sim/gen.js): a winding, worn path, sometimes in the
+    // round tunnel, harder further along
     if (row > 60 && row < total - 80 && rng() < ENDLESS.genChance) {
       const t = tierMax, n = 28 + Math.floor(rng() * 28);
       const fill = [0, 0.62, 0.52, 0.44][t], width = t === 1 ? 3 : 2;
       const g = `!gen rows=${n} seed=${1 + Math.floor(rng() * 99999)} fill=${fill} width=${width} wiggle=${(0.3 + rng() * 0.35).toFixed(2)} gaps=${[0, 0.25, 0.4, 0.55][t]} maxgap=${t === 3 ? 3 : 2} scale=${(2 + rng()).toFixed(1)} drops=4`;
-      const shape = t >= 2 && rng() < 0.6 ? (rng() < 0.5 ? 'hex' : 'round12') : null;
-      if (shape) out.push(`!morph ${shape} 6`, '############  x6', g, '!morph square 6', '############  x6');
+      const shape = t >= 2 && rng() < 0.6 ? 'round12' : null;
+      if (shape) out.push(`!morph ${shape} 6`, '############  x6', g, '!morph hex 6', '############  x6');
       else out.push(g);
       out.push('### ### ### ###  x4');
       row += n + (shape ? 12 : 0) + 4; order.push('gen' + (shape ? '-' + shape : ''));

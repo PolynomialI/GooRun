@@ -42,7 +42,8 @@ for (const name of names) {
   const check = replay(S, level, 'goob', r.actions);
   if (!check.finished || check.falls) { row.fail = 'replay mismatch'; bad++; continue; }
   // golds: a search that values them
-  const g = solve(S, level, 'goob', { width: 256, golds: true });
+  let g = solve(S, level, 'goob', { width: 256, golds: true });
+  if (!g.ok || g.golds < 3) { const g2 = solve(S, level, 'goob', { width: 1024, golds: true }); if (g2.ok && (!g.ok || g2.golds > g.golds)) g = g2; }
   if (g.ok) { const gc = replay(S, level, 'goob', g.actions); if (!gc.finished || gc.falls || gc.golds !== g.golds) { row.fail = 'golds path replay mismatch'; bad++; continue; } }
   const goldsBest = g.ok ? g.golds : r.golds;
   fs.mkdirSync(path.dirname(file), { recursive: true });

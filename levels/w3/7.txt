@@ -2,9 +2,9 @@
 title  Aurora Spin
 speed  10.5
 sky    time=0.7 clouds=0.35
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.73 seed=37 run=3 scale=2.5
+wear   fill=0.73 seed=37 run=4 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3260 fill=0.47 width=2 wiggle=0.61 gaps=0.59 maxgap=3 scale=2 drops=2
+!gen shift=2 rows=20 seed=3260 fill=0.47 width=2 wiggle=0.61 gaps=0.59 maxgap=5 scale=2 drops=2
 #o# ### ### ###  x4
 
 // a moving tile after ice: line up while you slide
@@ -106,9 +106,9 @@ mmm ... ... ...  x8
 ############  x3
 ............
 !shape oct
-!gen rows=76 seed=380 fill=0.35 width=1 wiggle=0.75 gaps=0.73 maxgap=3 scale=2 drops=2 skin=*
+!gen shift=2 rows=76 seed=380 fill=0.35 width=1 wiggle=0.75 gaps=0.73 maxgap=5 scale=2 drops=2 skin=*
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

@@ -2,9 +2,9 @@
 title  Citrus Beat
 speed  11
 sky    time=0.52 clouds=0.45
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.69 seed=44 run=3 scale=2.5
+wear   fill=0.69 seed=1357 run=4 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (pent): was run open x24
-!gen rows=24 seed=4149 fill=0.44 width=1 wiggle=0.68 gaps=0.66 maxgap=3 scale=3 drops=2
+!gen shift=2 rows=24 seed=4149 fill=0.44 width=1 wiggle=0.68 gaps=0.66 maxgap=5 scale=3 drops=2
 #o# ### ### ###  x4
 AAA ### ### ###  x4
 run open x4
@@ -25,10 +25,10 @@ BAB ### ### ###  x8
 !gen rows=8 seed=20422 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // a beat path over the sky
 #A# ... ... ...  x4
-.B. ... ... ...  x4
-.A. ... ... ...  x4
-.B. ... ... ...  x4
-.o. ... ... ...  x2
+%B. ... ... ...  x4   // the crumble lane beside the beats: with the long jump, the beat path alone can't be timed
+%A. ... ... ...  x4
+%B. ... ... ...  x4
+%o. ... ... ...  x2
 !gen rows=8 seed=20435 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
@@ -105,9 +105,9 @@ ABA ### ### ###  x8
 ############  x3
 ............
 !shape pent
-!gen rows=64 seed=447 fill=0.32 width=1 wiggle=0.8 gaps=0.79 maxgap=3 scale=2.5 drops=2
+!gen shift=2 rows=64 seed=447 fill=0.32 width=1 wiggle=0.8 gaps=0.79 maxgap=5 scale=2.5 drops=2
 ..........
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

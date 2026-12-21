@@ -2,9 +2,9 @@
 title  Glass Current
 speed  11.5
 sky    time=0.6 clouds=0.5
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.59 seed=55 run=3 scale=2.5
+wear   fill=0.59 seed=55 run=5 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (round16): was run open x24
-!gen rows=24 seed=5186 fill=0.31 width=1 wiggle=0.8 gaps=0.8 maxgap=3 scale=2.5 drops=4
+!gen shift=2 rows=24 seed=5186 fill=0.31 width=1 wiggle=0.8 gaps=0.8 maxgap=5 scale=2.5 drops=4
 #o# ### ### ###  x4
 run ice x8
 [[[ ### ### ###  x6
@@ -108,9 +108,9 @@ run ring
 ############  x3
 ............
 !shape pent
-!gen rows=68 seed=558 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=3 drops=4 spiral=1.5
+!gen shift=2 rows=68 seed=558 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=5 scale=3 drops=4 spiral=1.5
 ..........
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

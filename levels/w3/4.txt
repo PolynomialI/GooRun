@@ -2,9 +2,9 @@
 title  Silver Rings
 speed  10.5
 sky    time=0.55 clouds=0.3
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.75 seed=34 run=2 scale=2
+wear   fill=0.75 seed=1347 run=4 scale=2
 
 pattern open
 ### ### ### ###
@@ -19,7 +19,7 @@ pattern bridge
 ### ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3149 fill=0.49 width=2 wiggle=0.57 gaps=0.54 maxgap=3 scale=3 drops=2
+!gen shift=1 rows=20 seed=3149 fill=0.49 width=2 wiggle=0.57 gaps=0.54 maxgap=5 scale=3 drops=2
 #o# ### ### ###  x4
 
 // rings: one, two, then three rows, ice before each
@@ -57,13 +57,13 @@ run open x6
 // stepping stones of ice
 run bridge x4
 .*. ... ... ...  x3
-... ... ... ...  x2
+... ... ... ...  x4
 *.. ... ... ...  x3
-... ... ... ...  x2
-.*. ... ... ...  x3
-... ... ... ...  x2
-..* ... ... ...  x3
-... ... ... ...  x2
+... ... ... ...  x4
+.*. ... ... ...  x2
+... ... ... ...  x5
+*.. ... ... ...  x2
+... ... ... ...  x3
 .o. ... ... ...
 ### ... ... ...  x6
 !gen rows=8 seed=15474 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
@@ -123,9 +123,9 @@ run bridge x16
 ############  x3
 ............
 !shape round16
-!gen rows=64 seed=347 fill=0.38 width=2 wiggle=0.69 gaps=0.67 maxgap=3 scale=2.5 drops=2 skin=*
+!gen shift=1 rows=64 seed=347 fill=0.38 width=2 wiggle=0.69 gaps=0.67 maxgap=5 scale=2.5 drops=2 skin=*
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

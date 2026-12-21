@@ -2,9 +2,9 @@
 title  Flicker Lane
 speed  11.5
 sky    time=0.55 clouds=0.5
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.59 seed=54 run=3 scale=2.5
+wear   fill=0.59 seed=54 run=5 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (round16): was run open x24
-!gen rows=24 seed=5149 fill=0.32 width=1 wiggle=0.79 gaps=0.78 maxgap=3 scale=3 drops=4
+!gen shift=2 rows=24 seed=5149 fill=0.32 width=1 wiggle=0.79 gaps=0.78 maxgap=5 scale=3 drops=4
 #o# ### ### ###  x4
 mmm ... ... ...  x8
 !gen rows=6 seed=25409 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
@@ -106,9 +106,9 @@ mmm ... ... ...  x8
 ############  x3
 ............
 !shape round16
-!gen rows=64 seed=547 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=2.5 drops=4
+!gen shift=2 rows=64 seed=547 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=5 scale=2.5 drops=4
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

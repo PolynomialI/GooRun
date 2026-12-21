@@ -2,7 +2,7 @@
 // coming in further along, with the speed rising. Every chunk starts and ends on 3 fully solid
 // rows, so any lane leads into any chunk; tools/test.mjs checks that, and the bot proves each
 // chunk on its own at the slowest and fastest endless speeds.
-// Format: "=== name tier=N", then rows (square, 4 faces x 3 lanes). Directives allowed inside.
+// Format: "=== name tier=N", then rows (12 columns, laid out as in a square; the tunnel is a hexagon). Directives allowed inside.
 
 === holes tier=1
 ### ### ### ###  x3
@@ -145,11 +145,11 @@ mmm ... ... ...  x6
 
 === hexbend tier=3
 ### ### ### ###  x3
-!morph hex 8
+!morph round12 8
 ## ## ## ## ## ##  x8
 .. ## ## ## ## ##  x6
 ## ## ## ## ## ##  x2
-!morph square 8
+!morph hex 8
 ### ### ### ###  x8
 
 === crumbleholes tier=3

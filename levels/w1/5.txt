@@ -2,15 +2,15 @@
 title  Heartbeat
 speed  10
 sky    time=0.58 clouds=0.3
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.87 seed=15 run=2 scale=2
+wear   fill=0.87 seed=15 run=3 scale=2
 
 pattern open
 ### ### ### ###
 
 // generated stretch (square): was run open x20
-!gen rows=20 seed=1186 fill=0.61 width=3 wiggle=0.36 gaps=0.32 maxgap=2 scale=2.5 drops=4
+!gen shift=1 rows=20 seed=1186 fill=0.61 width=3 wiggle=0.36 gaps=0.32 maxgap=3 scale=2.5 drops=4
 
 // short beat patches: run across when lit, hop when dark
 AAA ### ### ###  x2
@@ -29,7 +29,7 @@ A.B ### ### ###  x26
 run open x6
 // a Penguin's spot: drops behind a row of chocolate blocks; slide under
 // generated stretch (hex): was ### ### ### ###  x16
-!gen rows=16 seed=1193 fill=0.59 width=3 wiggle=0.38 gaps=0.34 maxgap=2 scale=3.5 drops=4
+!gen shift=1 rows=16 seed=1193 fill=0.59 width=3 wiggle=0.38 gaps=0.34 maxgap=3 scale=3.5 drops=4
 .#. ... ### ...  x3
 !spot penguin
 LLL ... ### ...
@@ -95,6 +95,6 @@ ABA ### ### ###  x6
 // signature stretch (square), generated: see src/sim/gen.js
 !check
 ############  x4
-!gen rows=68 seed=158 fill=0.5 width=3 wiggle=0.49 gaps=0.45 maxgap=2 scale=3 drops=4
+!gen shift=1 rows=68 seed=158 fill=0.5 width=3 wiggle=0.49 gaps=0.45 maxgap=3 scale=3 drops=4
 !finish
 ### ... ... ...  x10

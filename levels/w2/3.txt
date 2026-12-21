@@ -4,7 +4,7 @@ speed  10
 sky    time=0.5 clouds=0.45
 shape  hex
 start  col=0
-wear   fill=0.82 seed=23 run=2 scale=2
+wear   fill=0.82 seed=23 run=3 scale=2
 
 pattern hx
 ## ## ## ## ## ##
@@ -97,6 +97,6 @@ run hx x8
 // signature stretch (hex), generated: see src/sim/gen.js
 !check
 ############  x4
-!gen rows=60 seed=236 fill=0.40 width=2 wiggle=0.56 gaps=0.53 maxgap=3 scale=2 drops=4 spiral=-1.5
+!gen shift=1 rows=60 seed=236 fill=0.40 width=2 wiggle=0.56 gaps=0.53 maxgap=5 scale=2 drops=4 spiral=-1.5
 !finish
 ## .. .. .. .. ..  x10

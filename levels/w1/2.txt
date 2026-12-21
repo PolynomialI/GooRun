@@ -2,9 +2,9 @@
 title  Bounce House
 speed  9.5
 sky    time=0.62 clouds=0.35
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.89 seed=12 run=2 scale=2
+wear   fill=0.89 seed=12 run=3 scale=2
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern bridge
 ### ... ... ...
 
 // generated stretch (square): was run open x20
-!gen rows=20 seed=1075 fill=0.63 width=3 wiggle=0.32 gaps=0.27 maxgap=2 scale=3.5 drops=4
+!gen rows=20 seed=1075 fill=0.63 width=3 wiggle=0.32 gaps=0.27 maxgap=3 scale=3.5 drops=4
 
 // a pad on solid ground: try it out
 #^# ### ### ###
@@ -44,7 +44,7 @@ run open x6
 // speed strips: feel the rush, then use it to clear a wide gap
 >>> ### ### ###  x3
 // generated stretch (hex): was run open x16
-!gen rows=16 seed=1082 fill=0.62 width=3 wiggle=0.34 gaps=0.29 maxgap=2 scale=2 drops=4
+!gen rows=16 seed=1082 fill=0.62 width=3 wiggle=0.34 gaps=0.29 maxgap=3 scale=2 drops=4
 !hint jump
 >>> ### ### ###  x2
 ### ### ### ###
@@ -92,8 +92,8 @@ run open x5
 ... #^# ... ...
 ... ... ... ...
 ... .:. ... ...
+... ... ... ...  x2
 ... .g. ... ...
-... ... ... ...
 ... ### ... ...  x4
 ... #^# ... ...
 ... ... ... ...  x4
@@ -101,12 +101,15 @@ run open x5
 !gen rows=14 seed=5324 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x14
 !check col=1
 run open x6
-// a Frog's spot: drops too high for anyone else's jump (the ceiling opens, so they can't be
-// picked off from up there)
-### ### ... ###  x2
+// a Frog's spot: a floor island eight rows out; only the Frog hangs in the air long enough
+!speed 10.5
+.#. ... ##. ...  x4
+... ... ##. ...  x8
 !spot frog
-#h# ### ... ###  x6
+.o. ... ##. ...  x4
 !endspot
+... ... ##. ...  x4
+!speed 9.5
 !gen rows=6 seed=5337 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
 
 // together: pad, land, strip, jump
@@ -138,8 +141,8 @@ run bridge x6
 ############  x2
 !morph round12 6
 ############  x6
-!gen rows=56 seed=125 fill=0.53 width=3 wiggle=0.43 gaps=0.39 maxgap=2 scale=3.5 drops=4
-!morph square 6
+!gen rows=56 seed=125 fill=0.53 width=3 wiggle=0.43 gaps=0.39 maxgap=3 scale=3.5 drops=4
+!morph hex 6
 ############  x6
 !finish
 run bridge x10

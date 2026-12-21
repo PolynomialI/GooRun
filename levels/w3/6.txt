@@ -2,9 +2,9 @@
 title  Starfall
 speed  10.5
 sky    time=0.65 clouds=0.3
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.74 seed=36 run=3 scale=2.5
+wear   fill=0.74 seed=36 run=4 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern bridge
 ### ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3223 fill=0.48 width=2 wiggle=0.6 gaps=0.57 maxgap=3 scale=3.5 drops=4
+!gen shift=1 rows=20 seed=3223 fill=0.48 width=2 wiggle=0.6 gaps=0.57 maxgap=5 scale=3.5 drops=4
 #o# ### ### ###  x4
 
 // a pad onto ice: you land sliding
@@ -122,9 +122,9 @@ run bridge x12
 ############  x3
 ............
 !shape round16
-!gen rows=72 seed=369 fill=0.36 width=1 wiggle=0.73 gaps=0.71 maxgap=3 scale=3.5 drops=4 skin=*
+!gen shift=1 rows=72 seed=369 fill=0.36 width=1 wiggle=0.73 gaps=0.71 maxgap=5 scale=3.5 drops=4 skin=*
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

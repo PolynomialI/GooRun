@@ -1,7 +1,7 @@
 // Art test layout: tunnel, bridge with open sky, wall routes, a checkpoint.
 title  Art Test
 speed  10.5
-shape  square
+shape  hex
 start  col=1
 
 pattern open

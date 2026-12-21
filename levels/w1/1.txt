@@ -2,103 +2,103 @@
 title  Pink Hello
 speed  9
 sky    time=0.55 clouds=0.45
-shape  square
-start  col=1
-wear   fill=0.9 seed=11 run=2 scale=2
+shape  oct
+start  col=2
+wear   fill=0.9 seed=11 run=3 scale=2
 
 pattern open
-### ### ### ###
+## ## ## ## ## ## ## ##
 
 pattern bridge
-### ... ... ...
+## ## .. .. .. .. .. ..
 
 // run and look around
 // generated stretch (square): was run open x22
-!gen rows=22 seed=1038 fill=0.64 width=3 wiggle=0.3 gaps=0.25 maxgap=2 scale=2.5 drops=4
+!gen rows=22 seed=1038 fill=0.64 width=3 wiggle=0.3 gaps=0.25 maxgap=3 scale=2.5 drops=4
 
 // steer: the middle lane opens up; drops show the way round, a golden drop rewards the other side
 !hint left
 run open x4
-o## ### ### ###  x2
-o.# ### ### ###
-o.g ### ### ###
-o.# ### ### ###  x4
+o# ## ## ## ## ## ## ##  x2
+o# .# ## ## ## ## ## ##
+o# .g ## ## ## ## ## ##
+o# .# ## ## ## ## ## ##  x4
 !gen rows=6 seed=5106 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 !hint right
 run open x3
-##o ### ### ###
-#.o ### ### ###  x5
-..o ### ### ###  x4
-#.o ### ### ###  x2
+## #o ## ## ## ## ## ##
+## .o ## ## ## ## ## ##  x5
+.. .o ## ## ## ## ## ##  x4
+## .o ## ## ## ## ## ##  x2
 !gen rows=10 seed=5119 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 
 // jump: whole rings of open sky, wider each time, drops along the arc
 !hint jump
 run open x5
-... ... ... ...
+.. .. .. .. .. .. .. ..
 !gen rows=8 seed=5132 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
-.:. ... ... ...
-.:. ... ... ...
+.. :. .. .. .. .. .. ..
+.. :. .. .. .. .. .. ..
 !gen rows=10 seed=5145 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 !hint jump
 run open x2
-... ... ... ...
-.:. ... ... ...
-... ... ... ...
+.. .. .. .. .. .. .. ..
+.. :. .. .. .. .. .. ..
+.. .. .. .. .. .. .. ..
 !gen rows=10 seed=5158 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
-!check col=1
+!check col=2
 run open x8
 // slalom: holes in alternate lanes
-.## ### ### ###  x3
-### ### ### ###  x3
-##. ### ### ###  x3
-### ### ### ###  x3
-.o# ### ### ###  x3
-### ### ### ###  x3
-#o. ### ### ###  x3
+.. ## ## ## ## ## ## ##  x3
+## ## ## ## ## ## ## ##  x3
+## #. ## ## ## ## ## ##  x3
+## ## ## ## ## ## ## ##  x3
+.. o# ## ## ## ## ## ##  x3
+## ## ## ## ## ## ## ##  x3
+## o. ## ## ## ## ## ##  x3
 !gen rows=10 seed=5171 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 
 // walls: the floor drops away, only the right wall stays; the ceiling next to it hides a golden drop
 !hint wallR
 run open x6
-... ### ... ...  x4
-... #o# ... ...  x4
-... ### g.. ...
-... ### #.. ...  x2
-... ### ... ...  x4
+.. .. ## ## .. .. .. ..  x4
+.. .. ## o# .. .. .. ..  x4
+.. .. ## ## g# .. .. ..
+.. .. ## ## ## .. .. ..  x2
+.. .. ## ## .. .. .. ..  x4
 // generated stretch (hex): was run open x16
-!gen rows=16 seed=1045 fill=0.63 width=3 wiggle=0.32 gaps=0.27 maxgap=2 scale=3.5 drops=4
+!gen rows=16 seed=1045 fill=0.63 width=3 wiggle=0.32 gaps=0.27 maxgap=3 scale=3.5 drops=4
 !hint wallL
 run open x4
-... ... ... ###  x4
-... ... ... #o#  x8
-... ... ... ###  x2
+.. .. .. .. .. .. ## ##  x4
+.. .. .. .. .. .. ## o#  x8
+.. .. .. .. .. .. ## ##  x2
 !gen rows=12 seed=5184 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x12
-!check col=1
+!check col=2
 run open x8
 
 // together: hop, change walls, hop again
 run open x3
-... ... ... ...  x2
+.. .. .. .. .. .. .. ..  x2
 run open x5
-... ### ... ...  x6
+.. .. ## ## .. .. .. ..  x6
 run open x4
-.:. ... ... ...
-.G. ... ... ...
-.:. ... ... ...
+.. :. .. .. .. .. .. ..
+.. G. .. .. .. .. .. ..
+.. :. .. .. .. .. .. ..
 !gen rows=7 seed=5197 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x7
 !hint wallL
 run open x3
-... ... ... ###  x8
+.. .. .. .. .. .. ## ##  x8
 !gen rows=10 seed=5210 fill=0.72 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 
 // the tunnel opens to a bridge facing the sun
 run bridge x6
-#o# ... ... ...  x4
-### ... ... ...  x2
+## o# .. .. .. .. .. ..  x4
+## ## .. .. .. .. .. ..  x2
 // signature stretch (square), generated: see src/sim/gen.js
 !check
-############  x4
-!gen rows=52 seed=114 fill=0.54 width=3 wiggle=0.42 gaps=0.37 maxgap=2 scale=3 drops=4
+## ## ## ## ## ## ## ##  x4
+!gen rows=52 seed=114 fill=0.54 width=3 wiggle=0.42 gaps=0.37 maxgap=3 scale=3 drops=4
 !finish
 run bridge x10

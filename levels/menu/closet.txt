@@ -3,10 +3,10 @@
 title  Closet
 speed  8.5
 sky    time=0.6 clouds=0.4
-shape  square
-start  col=1
+shape  oct
+start  col=2
 
-.#. ... ... ...
-... ... ... ...  x24
+.. #. .. .. .. .. .. ..
+.. .. .. .. .. .. .. ..  x24
 !finish
-### ### ### ###  x8
+## ## ## ## ## ## ## ##  x8

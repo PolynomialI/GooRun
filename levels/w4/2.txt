@@ -4,7 +4,7 @@ speed  11
 sky    time=0.45 clouds=0.5
 shape  oct
 start  col=0
-wear   fill=0.71 seed=42 run=3 scale=2.5
+wear   fill=0.71 seed=42 run=4 scale=2.5
 
 pattern oc
 ## ## ## ## ## ## ## ##
@@ -87,7 +87,7 @@ run oc x8
 ################  x3
 ................
 !shape pent
-!gen rows=56 seed=425 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=3 scale=3.5 drops=2
+!gen shift=2 rows=56 seed=425 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=5 scale=3.5 drops=2
 ..........
 !shape oct
 ################  x4

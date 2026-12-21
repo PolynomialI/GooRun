@@ -2,9 +2,9 @@
 title  Thin Ice
 speed  10
 sky    time=0.45 clouds=0.4
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.77 seed=32 run=2 scale=2
+wear   fill=0.77 seed=32 run=4 scale=2
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (oct): was run open x20
-!gen rows=20 seed=3075 fill=0.51 width=2 wiggle=0.54 gaps=0.51 maxgap=3 scale=3.5 drops=2
+!gen shift=1 rows=20 seed=3075 fill=0.51 width=2 wiggle=0.54 gaps=0.51 maxgap=5 scale=3.5 drops=2
 #o# ### ### ###  x4
 
 // crumble with ice on either side
@@ -100,9 +100,9 @@ run open x6
 ############  x3
 ............
 !shape round16
-!gen rows=56 seed=325 fill=0.4 width=2 wiggle=0.65 gaps=0.63 maxgap=3 scale=3.5 drops=2 skin=*
+!gen shift=1 rows=56 seed=325 fill=0.4 width=2 wiggle=0.65 gaps=0.63 maxgap=5 scale=3.5 drops=2 skin=*
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

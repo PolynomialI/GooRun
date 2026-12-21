@@ -1,30 +1,32 @@
 // The level that runs itself behind the menus: calm and scenic, no steering needed (the menu's
 // autopilot only hops). It shows off the worn tunnels: a straight safe lane on the floor while the
-// walls and ceiling are eaten away, bending from square to hexagon to round and back.
+// walls and ceiling are eaten away, bending from octagon to round and back.
 title  Menu
 speed  8.5
 sky    time=0.55 clouds=0.45
-shape  square
-start  col=1
+shape  oct
+start  col=2
 
 pattern open
-### ### ### ###
+## ## ## ## ## ## ## ##
 
 pattern bridge
-### ... ... ...
+## ## .. .. .. .. .. ..
 
 run open x6
 !gen rows=60 seed=21 fill=0.55 width=3 wiggle=0 gaps=0 funnel=0 edge=2 drops=6 scale=3
-!morph hex 6
-############  x6
+!morph round16 6
+################  x6
 !gen rows=54 seed=22 fill=0.42 width=4 wiggle=0 gaps=0 funnel=0 edge=2 drops=6 scale=2.5
-!morph round12 6
-############  x6
+!morph oct 6
+################  x6
 !gen rows=60 seed=23 fill=0.3 width=4 wiggle=0 gaps=0 funnel=0 edge=2 drops=0 scale=3.5
-!morph square 6
-############  x6
+!morph round16 6
+################  x6
+!morph oct 6
+################  x6
 run bridge x30
-#o# ... ... ...  x6
-### ... ... ...  x20
+#o ## .. .. .. .. .. ..  x6
+## ## .. .. .. .. .. ..  x20
 !finish
 run bridge x10

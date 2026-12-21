@@ -2,9 +2,9 @@
 title  Lantern Drift
 speed  10
 sky    time=0.55 clouds=0.3
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.81 seed=24 run=2 scale=2
+wear   fill=0.81 seed=24 run=3 scale=2
 
 pattern open
 ### ### ### ###
@@ -16,7 +16,7 @@ pattern bridge
 ### ... ... ...
 
 // generated stretch (round12): was run open x20
-!gen rows=20 seed=2149 fill=0.25 width=2 wiggle=0.46 gaps=0.42 maxgap=2 scale=3 drops=4
+!gen shift=1 rows=20 seed=2149 fill=0.25 width=2 wiggle=0.46 gaps=0.42 maxgap=4 scale=3 drops=4
 #o# ### ### ###  x4
 
 // a current carries you onto the pad
@@ -129,8 +129,8 @@ run bridge x10
 ############  x2
 !morph round12 6
 ############  x6
-!gen rows=64 seed=247 fill=0.39 width=2 wiggle=0.58 gaps=0.55 maxgap=3 scale=2.5 drops=4
-!morph square 6
+!gen shift=1 rows=64 seed=247 fill=0.39 width=2 wiggle=0.58 gaps=0.55 maxgap=5 scale=2.5 drops=4
+!morph hex 6
 ############  x6
 !finish
 ### ... ... ...  x10

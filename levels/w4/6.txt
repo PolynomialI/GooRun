@@ -2,9 +2,9 @@
 title  Zest Spiral
 speed  11
 sky    time=0.6 clouds=0.45
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.68 seed=46 run=3 scale=2.5
+wear   fill=0.68 seed=46 run=5 scale=2.5
 
 pattern sq
 ### ### ### ###
@@ -23,7 +23,7 @@ pattern r16
 
 run sq x24
 #o# ### ### ###  x4
-!morph hex 8
+!morph round12 8
 run hx x8
 // strips in the hexagon
 >> ## ## ## ## ##  x2
@@ -50,7 +50,7 @@ run rd x6
 .G..........
 ............
 ############  x8
-!morph square 8
+!morph hex 8
 run sq x8
 // across a gap into an octagon
 ... ... ... ...
@@ -119,7 +119,7 @@ run oc x8
 ################  x3
 ................
 !shape pent
-!gen rows=72 seed=469 fill=0.3 width=1 wiggle=0.84 gaps=0.83 maxgap=3 scale=3.5 drops=4
+!gen shift=2 rows=72 seed=469 fill=0.3 width=1 wiggle=0.84 gaps=0.83 maxgap=5 scale=3.5 drops=4
 ..........
 !shape oct
 ################  x4

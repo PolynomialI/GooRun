@@ -2,9 +2,9 @@
 title  Eye of the Storm
 speed  11.5
 sky    time=0.72 clouds=0.55
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.57 seed=57 run=3 scale=2.5
+wear   fill=0.57 seed=57 run=5 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (round16): was run open x24
-!gen rows=24 seed=5260 fill=0.29 width=1 wiggle=0.83 gaps=0.83 maxgap=3 scale=2 drops=4
+!gen shift=2 rows=24 seed=5260 fill=0.29 width=1 wiggle=0.83 gaps=0.83 maxgap=5 scale=2 drops=4
 #o# ### ### ###  x4
 run ring
 !drum beat=2 turn=0.5
@@ -139,9 +139,9 @@ run ring
 ############  x3
 ............
 !shape round16
-!gen rows=76 seed=580 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=2 drops=4 spiral=-1.5
+!gen shift=2 rows=76 seed=580 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=5 scale=2 drops=4 spiral=-1.5
 ................
-!shape square
+!shape hex
 ############  x4
 !finish
 ### ... ... ...  x10

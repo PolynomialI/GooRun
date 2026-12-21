@@ -2,9 +2,9 @@
 title  Treacle Bay
 speed  10
 sky    time=0.45 clouds=0.35
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.83 seed=22 run=2 scale=2
+wear   fill=0.83 seed=22 run=3 scale=2
 
 pattern open
 ### ### ### ###
@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (round12): was run open x20
-!gen rows=20 seed=2075 fill=0.26 width=2 wiggle=0.43 gaps=0.39 maxgap=2 scale=3.5 drops=4
+!gen shift=1 rows=20 seed=2075 fill=0.26 width=2 wiggle=0.43 gaps=0.39 maxgap=4 scale=3.5 drops=4
 #o# ### ### ###  x4
 
 // a patch of goo, safe: feel it drag
@@ -107,8 +107,8 @@ run open x6
 ############  x2
 !morph round12 6
 ############  x6
-!gen rows=56 seed=225 fill=0.41 width=2 wiggle=0.54 gaps=0.51 maxgap=3 scale=3.5 drops=4
-!morph square 6
+!gen shift=1 rows=56 seed=225 fill=0.41 width=2 wiggle=0.54 gaps=0.51 maxgap=5 scale=3.5 drops=4
+!morph hex 6
 ############  x6
 !finish
 ### ... ... ...  x10

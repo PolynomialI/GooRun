@@ -2,9 +2,9 @@
 title  Juicer
 speed  11
 sky    time=0.66 clouds=0.4
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.67 seed=47 run=3 scale=2.5
+wear   fill=0.67 seed=47 run=5 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -13,7 +13,7 @@ pattern ring
 ... ... ... ...
 
 // generated stretch (pent): was run open x24
-!gen rows=24 seed=4260 fill=0.41 width=1 wiggle=0.72 gaps=0.71 maxgap=3 scale=2 drops=4
+!gen shift=2 rows=24 seed=4260 fill=0.41 width=1 wiggle=0.72 gaps=0.71 maxgap=5 scale=2 drops=4
 #o# ### ### ###  x4
 // a drum
 run ring
@@ -117,10 +117,10 @@ run ring
 // signature stretch (hex), generated: see src/sim/gen.js
 !check
 ############  x2
-!morph hex 6
+!morph round12 6
 ############  x6
-!gen rows=76 seed=480 fill=0.29 width=1 wiggle=0.86 gaps=0.85 maxgap=3 scale=2 drops=4
-!morph square 6
+!gen shift=2 rows=76 seed=480 fill=0.29 width=1 wiggle=0.86 gaps=0.85 maxgap=5 scale=2 drops=4
+!morph hex 6
 ############  x6
 !finish
 ### ... ... ...  x10

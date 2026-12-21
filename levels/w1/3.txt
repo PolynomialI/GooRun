@@ -2,15 +2,15 @@
 title  Side Streets
 speed  10
 sky    time=0.5 clouds=0.55
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.88 seed=13 run=2 scale=2
+wear   fill=0.88 seed=13 run=3 scale=2
 
 pattern open
 ### ### ### ###
 
 // generated stretch (square): was run open x20
-!gen rows=20 seed=1112 fill=0.62 width=3 wiggle=0.33 gaps=0.28 maxgap=2 scale=2 drops=4
+!gen rows=20 seed=1112 fill=0.62 width=3 wiggle=0.33 gaps=0.28 maxgap=3 scale=2 drops=4
 
 // right wall, then left wall, then back
 ... ### ... ...  x10
@@ -30,17 +30,15 @@ pattern open
 !gen rows=10 seed=5334 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 !check col=1
 run open x6
-// an Octopus's spot: a floor island just out of jumping reach; grab its edge
+// an Octopus's spot: a floor island seven rows out, one past a jump; grab its edge
 // generated stretch (hex): was ### ### ### ###  x16
-!gen rows=16 seed=1119 fill=0.61 width=3 wiggle=0.35 gaps=0.31 maxgap=2 scale=3 drops=4
-!speed 8.5
-.#. ... ### ...  x4
-... ... ### ...  x4
+!gen rows=16 seed=1119 fill=0.61 width=3 wiggle=0.35 gaps=0.31 maxgap=3 scale=3 drops=4
+.#. ... ##. ...  x4
+... ... ##. ...  x7
 !spot octopus
-.o. ... ### ...  x4
+.o. ... ##. ...  x4
 !endspot
-... ... ### ...  x4
-!speed 10
+... ... ##. ...  x4
 !gen rows=8 seed=5347 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 
 // a fork: a long hole down the middle; the left way is easy, the right way passes the golden drop
@@ -112,10 +110,10 @@ run open x4
 // signature stretch (hex), generated: see src/sim/gen.js
 !check
 ############  x2
-!morph hex 6
+!morph round12 6
 ############  x6
-!gen rows=60 seed=136 fill=0.52 width=3 wiggle=0.45 gaps=0.41 maxgap=2 scale=2 drops=4
-!morph square 6
+!gen rows=60 seed=136 fill=0.52 width=3 wiggle=0.45 gaps=0.41 maxgap=3 scale=2 drops=4
+!morph hex 6
 ############  x6
 !finish
 ### ... ... ...  x10

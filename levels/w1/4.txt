@@ -2,15 +2,15 @@
 title  Cookie Crumbs
 speed  10
 sky    time=0.45 clouds=0.5
-shape  square
+shape  hex
 start  col=1
-wear   fill=0.87 seed=14 run=2 scale=2
+wear   fill=0.87 seed=14 run=3 scale=2
 
 pattern open
 ### ### ### ###
 
 // generated stretch (square): was run open x20
-!gen rows=20 seed=1149 fill=0.61 width=3 wiggle=0.35 gaps=0.3 maxgap=2 scale=3 drops=4
+!gen rows=20 seed=1149 fill=0.61 width=3 wiggle=0.35 gaps=0.3 maxgap=3 scale=3 drops=4
 
 // a short crumble patch: run across and watch it go
 %%% ### ### ###  x6
@@ -38,8 +38,9 @@ run open x6
 !gen rows=6 seed=5474 fill=0.7 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x6
 ... ... ... ...
 !spot fox
-%.. ... ### ...  x12
-q.. ... ### ...  x8
+%.. ... ### ...  x16
+q.. ... ### ...  x5
+%.. ... ### ...
 !endspot
 #.. ... ### ...  x4
 !gen rows=8 seed=5487 fill=0.7 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
@@ -100,10 +101,10 @@ run open x6
 // signature stretch (hex), generated: see src/sim/gen.js
 !check
 ############  x2
-!morph hex 6
+!morph round12 6
 ############  x6
-!gen rows=64 seed=147 fill=0.51 width=3 wiggle=0.47 gaps=0.43 maxgap=2 scale=2.5 drops=4
-!morph square 6
+!gen rows=64 seed=147 fill=0.51 width=3 wiggle=0.47 gaps=0.43 maxgap=3 scale=2.5 drops=4
+!morph hex 6
 ############  x6
 !finish
 ### ... ... ...  x10
