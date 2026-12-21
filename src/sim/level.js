@@ -56,6 +56,7 @@ function parseLevel(text, name) {
       if (key === 'shape' && !seq.length) { L.shape = parts[1]; continue; }
       if (key === 'start') { const kv = parseKV(parts, 1); if (kv.col != null) L.startCol = kv.col; continue; }
       if (key === 'sky') { Object.assign(L.sky, parseKV(parts, 1)); continue; }
+      if (key === 'wear') { L.wear = parseKV(parts, 1); continue; }
       if (key === 'pattern') {
         if (!parts[1]) throw new LevelError('pattern needs a name', ln);
         curPattern = patterns[parts[1]] = { rows: [], line: ln };
@@ -99,7 +100,7 @@ function buildLevel(L, seq) {
   if (!shape0) throw new LevelError(`unknown shape "${L.shape}"`);
   const rowsT = [];   // per row: Uint8Array tiles
   const rowShapeA = [], rowShapeB = [], rowMix0 = [], rowMix1 = [], rowDrum = [], rowFrameA = [], rowSpeed = [];
-  const rowHint = [];
+  const rowHint = [], rowKeep = []; // rowKeep: generated, or inside an ability spot (left as written by !wear)
   const items = [], checkpoints = [], drums = [], movers = [], seams = [];
   let shape = shape0, morph = null, drum = null, frame = 0, speed = L.speed, finishRow = -1;
   let pendingCheck = null, pendingFinish = false, pendingHint = 0, spot = null;
@@ -200,6 +201,7 @@ function buildLevel(L, seq) {
     rowFrameA.push(frame);
     rowSpeed.push(speed);
     rowHint.push(pendingHint); pendingHint = 0;
+    rowKeep.push(e.gen || spot ? 1 : 0);
     if (pendingCheck) {
       const col = pendingCheck.col != null ? pendingCheck.col : L.startCol;
       checkpoints.push({ row, col, line: pendingCheck.line });
@@ -212,6 +214,17 @@ function buildLevel(L, seq) {
 
   const rows = rowsT.length;
   if (!rows) throw new LevelError('level has no rows');
+  if (L.wear) {
+    // worn plain stretches between the set pieces (src/sim/gen.js wearRows)
+    const near = new Uint8Array(rows);
+    const mark = (a, b) => { for (let r = Math.max(0, a); r <= Math.min(rows - 1, b); r++) near[r] = 1; };
+    mark(0, 11);
+    for (const cp of checkpoints) mark(cp.row - 3, cp.row + 7);
+    if (finishRow >= 0) mark(finishRow - 4, rows - 1);
+    for (let r = 0; r < rows; r++) if (rowHint[r]) mark(r - 2, r + 4);
+    const itemAt = new Set(items.map((it) => it.row * 16 + it.col));
+    wearRows(rowsT, (r) => near[r] || rowKeep[r] || rowDrum[r] >= 0 || rowShapeA[r] !== rowShapeB[r], itemAt, L.wear);
+  }
   const level = {
     name: L.name, title: L.title, speed: L.speed, sky: L.sky, startCol: L.startCol, shape: shape0.name,
     rows, rowShapeA: Int8Array.from(rowShapeA), rowShapeB: Int8Array.from(rowShapeB),

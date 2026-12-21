@@ -4,6 +4,7 @@ speed  9.5
 sky    time=0.52 clouds=0.45
 shape  square
 start  col=1
+wear   fill=0.85 seed=17 run=2 scale=2
 
 pattern open
 ### ### ### ###
@@ -11,19 +12,19 @@ pattern open
 pattern ring
 ... ... ... ...
 
-run open x12
+!gen rows=12 seed=5712 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x12
 #o# ### ### ###  x8
 
 // a moving tile slides across the floor: ride it over the sky
 mmm ### ### ###  x8
-run open x8
+!gen rows=8 seed=5725 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 mmm ... ... ...  x8
-run open x10
+!gen rows=10 seed=5738 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 // two in a row, sliding out of step
 mmm ... ... ...  x6
 ### ... ... ...  x2
 mmm ... ... ...  x6
-run open x10
+!gen rows=10 seed=5751 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 
 // a drum: a loose piece of tunnel turning one face per beat; jump in, ride it round, jump out
 run ring
@@ -39,23 +40,24 @@ run ring
 ### ### ... ...  x10
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=5764 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // a Bat's spot: a floor island five rows out; the second jump carries you
-### ### ### ###  x16
+// generated stretch (square): was ### ### ### ###  x16
+!gen rows=16 seed=1260 fill=0.59 width=3 wiggle=0.39 gaps=0.35 maxgap=2 scale=2 drops=4
 .#. ... ### ...  x4
 ... ... ### ...  x5
 !spot bat
 .o. ... ### ...  x4
 !endspot
 ... ... ### ...  x5
-### ### ### ###  x8
+!gen rows=8 seed=5777 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 
 // movers on the walls
 ... mmm ... ...  x8
 ... ### ... ...  x4
-run open x10
+!gen rows=10 seed=5790 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 ... ... ... mmm  x8
 ... ... ... ###  x4
 run open x4
@@ -69,7 +71,7 @@ run ring
 #o# ... ... ...  x5
 !enddrum
 run ring
-run open x10
+!gen rows=10 seed=5803 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 // two drums turning opposite ways
 run ring
 !drum beat=1.6 turn=0.45
@@ -80,11 +82,12 @@ run ring
 ### ... ### ###  x6
 !enddrum
 run ring
-run open x10
+!gen rows=10 seed=5816 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 // a Puffer's spot: a floor island six rows out; everyone else takes the ceiling
-### ### ### ###  x16
+// generated stretch (hex): was ### ### ### ###  x16
+!gen rows=16 seed=1267 fill=0.58 width=3 wiggle=0.41 gaps=0.37 maxgap=2 scale=3 drops=4
 !speed 10.5
 .#. ... ### ...  x4
 ... ... ### ...  x6
@@ -93,14 +96,14 @@ run open x6
 !endspot
 ... ... ### ...  x5
 !speed 9.5
-### ### ### ###  x8
+!gen rows=8 seed=5829 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 
 // a mover carries you past a hole to a golden drop
 mmm ... ... ...  x6
 ##g ... ... ...
 ### ... ... ...  x3
 mmm ... ... ...  x6
-run open x8
+!gen rows=8 seed=5842 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // round the tunnel on movers
 mmm ... ... ...  x6
 ### ### ... ...  x3
@@ -109,7 +112,7 @@ mmm ... ... ...  x6
 ... ... mmm ...  x6
 ... ... ### ###  x3
 ... ... ... ###  x4
-run open x10
+!gen rows=10 seed=5855 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 
 // last drum, then the sun
 run ring
@@ -119,8 +122,16 @@ run ring
 ### ### ### ###  x4
 !enddrum
 run ring
-run open x6
+!gen rows=6 seed=5868 fill=0.69 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 ### ... ... ...  x6
 #o# ... ... ...  x3
+// signature stretch (hex), generated: see src/sim/gen.js
+!check
+############  x2
+!morph hex 6
+############  x6
+!gen rows=76 seed=180 fill=0.48 width=2 wiggle=0.53 gaps=0.49 maxgap=3 scale=2 drops=4
+!morph square 6
+############  x6
 !finish
 ### ... ... ...  x10

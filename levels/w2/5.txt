@@ -4,6 +4,7 @@ speed  10
 sky    time=0.6 clouds=0.4
 shape  square
 start  col=1
+wear   fill=0.81 seed=25 run=2 scale=2
 
 pattern open
 ### ### ### ###
@@ -11,7 +12,8 @@ pattern open
 pattern ring
 ... ... ... ...
 
-run open x20
+// generated stretch (round12): was run open x20
+!gen rows=20 seed=2186 fill=0.24 width=2 wiggle=0.47 gaps=0.44 maxgap=2 scale=2.5 drops=4
 #o# ### ### ###  x4
 
 // warm up: the two kinds of beat tile take turns
@@ -19,11 +21,11 @@ AAA ### ### ###  x4
 BBB ### ### ###  x4
 AAA ### ### ###  x4
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=10510 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // lanes beat in turn: hop to the lane that's there
 ABA ### ### ###  x8
 BAB ### ### ###  x8
-run open x8
+!gen rows=8 seed=10523 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 
@@ -33,7 +35,7 @@ AAA ### ### ###  x6
 run open x4
 ~~~ ### ### ###  x4
 BBB ### ### ###  x6
-run open x8
+!gen rows=8 seed=10536 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // beat tiles over the sky: a stepping path
 #A# ... ... ...  x4
 .A. ... ... ...  x4
@@ -41,12 +43,12 @@ run open x8
 .A. ... ... ...  x4
 .o. ... ... ...
 .#. ... ... ...  x3
-run open x8
+!gen rows=8 seed=10549 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // a golden drop on the off-beat lane
 AAB ### ### ###  x6
 AAg ### ### ###
 AAB ### ### ###  x3
-run open x10
+!gen rows=10 seed=10562 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 
@@ -55,14 +57,14 @@ run open x6
 ... AAA ### BBB  x6
 ... BBB ### AAA  x6
 ... ### #o# ###  x4
-run open x8
+!gen rows=8 seed=10575 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // a gold on the ceiling, reached on the beat
 ### ### ### ###  x4
 ... ### ### ###  x2
 ... A#A ### B#B  x4
 ... ### #G# ###
 ... ### ### ###  x4
-run open x10
+!gen rows=10 seed=10588 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 // a beat slalom: one lane at a time is there, in turn
@@ -72,13 +74,13 @@ A## ### ### ###  x3
 #B# ### ### ###  x3
 A## ### ### ###  x3
 o#o ### ### ###  x3
-run open x8
+!gen rows=8 seed=10601 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // a beat ring: the whole tunnel blinks; cross it on its beat
 AAA AAA AAA AAA  x3
 ### ### ### ###  x2
 BBB BBB BBB BBB  x3
 ### ### ### ###  x2
-run open x8
+!gen rows=8 seed=10614 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // last: beats and goo, then a ring, a gold over it
 AAA ### ### ###  x3
 ~~~ ### ### ###  x3
@@ -86,7 +88,7 @@ BBB ### ### ###  x3
 run open x4
 run ring
 .g. ### ### ###
-run open x8
+!gen rows=8 seed=10627 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // beat stepping stones out to the bridge
 #A# ... ... ...  x3
 .B. ... ... ...  x3
@@ -95,5 +97,14 @@ run open x8
 .o. ... ... ...
 ### ... ... ...  x20
 #o# ... ... ...  x4
+// signature stretch (oct), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape oct
+!gen rows=68 seed=258 fill=0.37 width=2 wiggle=0.6 gaps=0.57 maxgap=3 scale=3 drops=4 spiral=1.5
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

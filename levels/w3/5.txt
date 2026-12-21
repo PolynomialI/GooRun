@@ -4,6 +4,7 @@ speed  10.5
 sky    time=0.6 clouds=0.4
 shape  square
 start  col=1
+wear   fill=0.75 seed=35 run=3 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -14,7 +15,8 @@ pattern ice
 pattern ring
 ... ... ... ...
 
-run open x20
+// generated stretch (oct): was run open x20
+!gen rows=20 seed=3186 fill=0.49 width=2 wiggle=0.58 gaps=0.56 maxgap=3 scale=2.5 drops=4
 #o# ### ### ###  x4
 
 // ice then beats: the slide brings you in on time
@@ -22,13 +24,13 @@ run ice x6
 AAA ### ### ###  x4
 run ice x4
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=15510 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // beat lanes after ice: slide across to the lane that's there
 run ice x4
 ABA ### ### ###  x6
 run ice x4
 BAB ### ### ###  x6
-run open x8
+!gen rows=8 seed=15523 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // a beat path over the sky with ice between the steps
@@ -40,13 +42,13 @@ run open x6
 .A. ... ... ...  x4
 .o. ... ... ...
 ### ... ... ...  x6
-run open x8
+!gen rows=8 seed=15536 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // golden drop on a beat tile you slide to
 *** *** *** ***  x4
 AA* *** *** ***  x4
 AAg *** *** ***
 AA* *** *** ***  x3
-run open x10
+!gen rows=10 seed=15549 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 // walls that beat, ice floor
@@ -54,21 +56,21 @@ run open x6
 ... AAA *** BBB  x6
 ... BBB *** AAA  x6
 ... ### *o* ###  x4
-### ### ### ###  x6
-run open x6
+!gen rows=6 seed=15562 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=15575 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 // beat rings: the whole ring blinks; cross on its beat, ice on the landing
 AAA AAA AAA AAA  x3
 run ice x3
 BBB BBB BBB BBB  x3
 run ice x3
 AAA AAA AAA AAA  x3
-### ### ### ###  x6
+!gen rows=6 seed=15588 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 // a golden drop on the ceiling, reached up a beating wall
 ### ### ### ###  x4
 ... AAA ### ###  x4
 ... AAA #G# ###
 ... ### ### ###  x5
-run open x8
+!gen rows=8 seed=15601 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // ice ring jumps with beating landings
@@ -78,23 +80,32 @@ AAA ### ### ###  x4
 run ice x4
 run ring
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=15614 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // a fork: beats on the floor, plain ice on the wall
 ABA *** ### ###  x10
 BAB *** ### ###  x4
 .o. *o* ### ###  x4
-### ### ### ###  x6
-run open x6
+!gen rows=6 seed=15627 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=15640 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
 // last: a beat slalom on ice, then the night bridge with a golden drop
 A** *** *** ***  x3
 *B* *** *** ***  x3
 **A *** *** ***  x3
 *B* *** *** ***  x3
 o*o *** *** ***  x3
-run open x6
+!gen rows=6 seed=15653 fill=0.62 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 ### ... ... ...  x10
 #g# ... ... ...
 ### ... ... ...  x10
 #o# ... ... ...  x4
+// signature stretch (oct), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape oct
+!gen rows=68 seed=358 fill=0.37 width=1 wiggle=0.71 gaps=0.69 maxgap=3 scale=3 drops=4 skin=*
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

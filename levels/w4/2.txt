@@ -4,6 +4,7 @@ speed  11
 sky    time=0.45 clouds=0.5
 shape  oct
 start  col=0
+wear   fill=0.71 seed=42 run=3 scale=2.5
 
 pattern oc
 ## ## ## ## ## ## ## ##
@@ -81,5 +82,14 @@ run oc x8
 ## ## ## ## ## ## ## ##  x8
 ## .. .. .. .. .. .. ..  x14
 #o .. .. .. .. .. .. ..  x4
+// signature stretch (pent), generated: see src/sim/gen.js
+!check
+################  x3
+................
+!shape pent
+!gen rows=56 seed=425 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=3 scale=3.5 drops=4
+..........
+!shape oct
+################  x4
 !finish
 ## .. .. .. .. .. .. ..  x10

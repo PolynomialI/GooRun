@@ -1,11 +1,11 @@
-// Prove levels with generated stretches: when the bot can't finish a level, it bumps the seed of
+// Prove levels with generated stretches and worn rows (`wear`): when the bot can't finish a level, it bumps the seed of
 // the generated stretch it got stuck in and tries again (up to 12 times), then rewrites the file.
 // Only finishing is checked here; tools/levels.mjs does the full proof (golds, spots) afterwards.
 // Run: node tools/autoprove.mjs [w1 w2/3 ...]
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadSim, readLevel, ROOT } from './simload.mjs';
-import { solve } from './bot.mjs';
+import { solve, encode, pathFile, INTERVAL } from './bot.mjs';
 const S = loadSim();
 const args = process.argv.slice(2);
 const names = [];
@@ -21,12 +21,18 @@ for (const name of names) {
     if (v.errors.length) { note = 'invalid: ' + v.errors.map((e) => (e.line ? `line ${e.line}: ` : '') + e.msg).join('; '); break; }
     let r;
     for (const w of [64, 256]) { r = solve(S, lv, 'goob', { width: w }); if (r.ok) break; }
-    if (r.ok) { note = `ok in ${r.time.toFixed(1)} s` + (tries ? ` after ${tries} reseed(s)` : '') + `, est ${v.info.seconds.toFixed(0)} s`; break; }
+    if (r.ok) {
+      // keep the path so the maps, the difficulty numbers and the review shots can use it now;
+      // marked quick, so tools/levels.mjs still does the full proof (golds path) over it
+      fs.writeFileSync(pathFile(name, 'goob'), JSON.stringify({ level: name, char: 'goob', interval: INTERVAL, time: +r.time.toFixed(2), golds: r.golds, drops: r.drops, quick: true, actions: encode(r.actions) }) + '\n');
+      note = `ok in ${r.time.toFixed(1)} s` + (tries ? ` after ${tries} reseed(s)` : '') + `, est ${v.info.seconds.toFixed(0)} s`; break; }
     // which source line made the row it got stuck on? (a few rows back: the trouble starts before the fall)
     const row = Math.max(0, Math.floor((r.z || 0) / S.ROW_LEN));
-    const src = genLineFor(text, lv, row);
-    if (!src) { note = `stuck at row ${row}, not in a generated stretch`; break; }
+    let src = genLineFor(text, lv, row);
     const lines = text.split('\n');
+    // not in a generated stretch: reseed the level's worn stretches instead (the `wear` line)
+    if (!src) src = lines.findIndex((l) => /^wear\s/.test(l)) + 1;
+    if (!src) { note = `stuck at row ${row}, not in a generated stretch`; break; }
     lines[src - 1] = lines[src - 1].replace(/seed=(\d+)/, (m, s) => `seed=${+s + 101}`);
     text = lines.join('\n');
     note = `stuck at row ${row}`;

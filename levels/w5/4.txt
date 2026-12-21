@@ -4,6 +4,7 @@ speed  11.5
 sky    time=0.55 clouds=0.5
 shape  square
 start  col=1
+wear   fill=0.59 seed=54 run=3 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -11,31 +12,32 @@ pattern open
 pattern ring
 ... ... ... ...
 
-run open x24
+// generated stretch (round16): was run open x24
+!gen rows=24 seed=5149 fill=0.32 width=1 wiggle=0.79 gaps=0.78 maxgap=3 scale=3 drops=4
 #o# ### ### ###  x4
 mmm ... ... ...  x8
-### ### ### ###  x6
+!gen rows=6 seed=25409 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 AAA ### ### ###  x4
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=25422 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // beat lanes, then a shuttle
 ABA ### ### ###  x6
 BAB ### ### ###  x6
 mmm ... ... ...  x8
-### ### ### ###  x8
+!gen rows=8 seed=25435 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // shuttles on walls, beats on the floor
 AAA mmm ### mmm  x8
 BBB ### ### ###  x4
 ### mmm ### mmm  x8
-### ### ### ###  x6
+!gen rows=6 seed=25448 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 // a golden drop on a beat island
 #A# ... ... ...  x3
 .A. ... ... ...  x3
 .g. ... ... ...
 .B. ... ... ...  x3
-### ### ### ###  x8
+!gen rows=8 seed=25461 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // three shuttles in a row
@@ -44,7 +46,7 @@ mmm ... ... ...  x5
 mmm ... ... ...  x5
 ... ... ... ...
 mmm ... ... ...  x5
-### ### ### ###  x8
+!gen rows=8 seed=25474 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 // beat rings
 AAA AAA AAA AAA  x3
 ### ### ### ###  x2
@@ -53,44 +55,44 @@ BBB BBB BBB BBB  x3
 run ring
 .G. ... ... ...
 run ring
-### ### ### ###  x8
+!gen rows=8 seed=25487 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // a shuttle bridge in two lanes
 mm. ... ... ...  x8
 ### ### ### ###  x4
 .mm ... ... ...  x8
-### ### ### ###  x6
+!gen rows=6 seed=25500 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
 // beat slalom
 A## ### ### ###  x3
 #B# ### ### ###  x3
 ##A ### ### ###  x3
 #B# ### ### ###  x3
 o#o ### ### ###  x4
-run open x8
+!gen rows=8 seed=25513 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // beats on the ceiling, the floor gone
 ... ### AAA ###  x6
 ... ### BBB ###  x6
 ... ### #o# ###  x4
-### ### ### ###  x8
+!gen rows=8 seed=25526 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 // a hole field in the storm: drops show the line
 #.# ### ### ###  x4
 .#. ### ### ###  x4
 #.o ### ### ###  x4
 .#. ### ### ###  x4
 o.# ### ### ###  x4
-### ### ### ###  x8
+!gen rows=8 seed=25539 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 // the walls carry you over a missing floor
 ... ### ### ###  x10
 ... #o# ### ###  x4
 ... ### ### #o#  x4
 ... ### ### ###  x6
-### ### ### ###  x8
+!gen rows=8 seed=25552 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 // two lanes over the dark sea
 #.# ... ... ...  x10
 o.o ... ... ...  x4
 #.# ... ... ...  x8
-### ### ### ###  x8
+!gen rows=8 seed=25565 fill=0.54 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // last: a shuttle to the bridge, a golden drop on the landing
@@ -99,5 +101,14 @@ mmm ... ... ...  x8
 #g# ... ... ...
 ### ... ... ...  x12
 #o# ... ... ...  x4
+// signature stretch (round16), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape round16
+!gen rows=64 seed=547 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=2.5 drops=4
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

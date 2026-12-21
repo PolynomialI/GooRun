@@ -760,6 +760,7 @@ test('endless: the same seed builds the same tunnel; speed rises to its cap; har
   const tiers = Object.fromEntries(S.parseChunks(CHUNKS).map((x) => [x.name, x.tier]));
   assert(tiers[a.order[0]] === 1 && tiers[a.order[1]] === 1, 'starts easy');
   assert(a.order.some((n) => tiers[n] === 3), 'tier 3 appears');
+  assert(a.order.some((n) => n.startsWith('gen')), 'generated stretches appear');
   near(S.endlessSpeed(0), S.ENDLESS.startSpeed, 1e-9); near(S.endlessSpeed(1e6), S.ENDLESS.maxSpeed, 1e-9);
   const lv = S.parseLevel(a.text, 'endless');
   assert(lv.rows >= 2000, 'rows ' + lv.rows);
@@ -870,6 +871,41 @@ test('gen: the field keeps about `fill` of its tiles; a level with !gen parses a
   const lv = S.parseLevel(`title T\nspeed 10\nshape square\nstart col=1\n### ### ### ###  x10\n!gen rows=40 seed=2\n!morph hex 6\n############  x6\n!gen rows=30 seed=3\n!check\n############  x4\n!finish\n############  x10\n`, 't');
   assert(lv.rows === 10 + 40 + 6 + 30 + 4 + 10, 'rows ' + lv.rows);
   return `solid share ${(solidShare * 100).toFixed(0)}% for fill 0.4 (route adds the rest)`;
+});
+
+test('wear: holes only in plain rows, each one a straight jump (<= run rows, ground after), items kept', () => {
+  const body = '### ### ### ###  x14\n#o# ### ### ###  x2\n### ### ### ###  x30\n]]] ### ### ###  x2\n### ### ### ###  x20\n.#. ### ### ###  x3\n### ### ### ###  x20\n!finish\n### ### ### ###  x10\n';
+  const head = 'title T\nspeed 10\nshape square\nstart col=1\n';
+  const plain = S.parseLevel(head + body, 't');
+  let opened = 0;
+  for (const run of [1, 2, 3]) for (const seed of [1, 2, 3, 4]) {
+    const lv = S.parseLevel(head + `wear fill=0.5 seed=${seed} run=${run}\n` + body, 't');
+    assert(lv.rows === plain.rows, 'row count changed');
+    for (const it of lv.items) assert(S.TILE_SOLID[lv.rowTiles[it.row][it.col]], 'item tile opened');
+    for (let r = 0; r < lv.rows; r++) for (let c = 0; c < 12; c++) {
+      const was = plain.rowTiles[r][c], now = lv.rowTiles[r][c];
+      if (was === now) continue;
+      opened++;
+      assert(was === S.TILE.PLAIN && now === S.TILE.GAP, 'only plain tiles open');
+      assert(plain.rowTiles[r].every((x) => x === S.TILE.PLAIN || x === S.TILE.GAP), 'hole in a set-piece row ' + r);
+      assert(r >= 12 && r < lv.finishRow - 4, 'hole too near the start or finish, row ' + r);
+      for (let d = -2; d <= 2; d++) for (let e = -2; e <= 2; e++) assert(plain.rowTiles[r + d][(c + e + 12) % 12] === S.TILE.PLAIN, 'hole next to a designed hole or set piece, row ' + r);
+    }
+    for (let c = 0; c < 12; c++) {
+      let open = 0, worn = false;
+      for (let r = 0; r < lv.rows; r++) {
+        if (!S.TILE_SOLID[lv.rowTiles[r][c]]) { open++; if (S.TILE_SOLID[plain.rowTiles[r][c]]) worn = true; continue; }
+        if (open && worn) {
+          assert(open <= run, `open run ${open} > ${run} at col ${c} row ${r}`);
+          assert(S.TILE_SOLID[lv.rowTiles[r + 1][c]], 'only one solid row after a hole at row ' + r);
+        }
+        open = 0; worn = false;
+      }
+    }
+    assert(!S.validateLevel(lv, false).errors.length, 'invalid');
+  }
+  assert(opened > 100, 'too few holes: ' + opened);
+  return `${opened} tiles worn over 12 layouts`;
 });
 
 // ---------------------------------------------------------------- portal adapter (src/game/portal.js)

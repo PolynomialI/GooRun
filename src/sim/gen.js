@@ -152,3 +152,73 @@ function genStretch(shape, kv, startCol) {
   void lanes;
   return out;
 }
+
+// Wear (PLAN §6.1): a level header line `wear fill=0.8 seed=1 scale=2 run=2` knocks a noise pattern
+// of holes into the plain stretches between a level's set pieces, so the run-ups read as worn-through
+// rather than as flat blocks. Only plain tiles are touched, in rows of plain tiles and holes (and
+// their neighbours too), with plain ground two tiles all round them as written, away from the start,
+// checkpoints, hints, the finish, bends, drums, ability spots and generated stretches. Every hole is
+// a straight jump: in each column an open run is at most `run` rows (1–3), with at least 3 solid rows
+// before it and 2 after.
+//   rows[r]  Uint8Array tiles     keep(r) -> true when row r must not be touched
+//   itemAt   Set of r*16+c tiles that carry an item (kept solid)
+function wearRows(rows, keep, itemAt, kv) {
+  const n = rows.length;
+  const fill = Math.max(0.3, Math.min(1, kv.fill != null ? +kv.fill : 0.8));
+  const seed = (kv.seed | 0) || 1;
+  const scale = Math.max(1, kv.scale != null ? +kv.scale : 2);
+  const maxRun = Math.max(1, Math.min(3, kv.run != null ? kv.run | 0 : 2));
+  const plain = new Uint8Array(n);
+  for (let r = 0; r < n; r++) {
+    if (keep(r)) continue;
+    const t = rows[r]; let ok = true;
+    for (let c = 0; c < t.length; c++) if (t[c] !== TILE.PLAIN && t[c] !== TILE.GAP) { ok = false; break; }
+    plain[r] = ok ? 1 : 0;
+  }
+  // a row can wear when it and the rows either side of it are plain (so no set piece is next to a hole)
+  const same = (r, d) => r + d >= 0 && r + d < n && rows[r + d].length === rows[r].length;
+  const quiet = new Uint8Array(n);
+  for (let r = 1; r < n - 2; r++) quiet[r] = plain[r] && plain[r - 1] && plain[r + 1] && same(r, -1) && same(r, 2) ? 1 : 0;
+  const val = (r, c, C) => {
+    const k = Math.max(2, Math.round(C / Math.max(1, scale * 0.9)));
+    const x = c * k / C, y = r / scale;
+    const warp = (genNoise2(seed + 3, k, x * 0.7, y * 0.5) - 0.5) * 2.0;
+    return genNoise2(seed, k, x, y + warp) * 0.7 + genNoise2(seed + 9, k * 2, x * 2, (y + warp) * 2) * 0.3;
+  };
+  // threshold over the quiet tiles, so about (1 - fill) of them would open before the jump rules
+  const vals = [];
+  for (let r = 0; r < n; r++) if (quiet[r]) for (let c = 0; c < rows[r].length; c++) vals.push(val(r, c, rows[r].length));
+  if (!vals.length) return 0;
+  vals.sort((a, b) => a - b);
+  const thr = vals[Math.min(vals.length - 1, Math.floor(fill * vals.length))];
+  const solidAt = (r, c) => r < n && TILE_SOLID[rows[r][c]] === 1;
+  // rows may already have designed holes: a tile opens only with 2 tiles of solid ground, as
+  // written, all round it (2 rows back and forward, 2 columns either side), so a ledge or a
+  // designed gap keeps its shape
+  const orig = rows.map((t) => Uint8Array.from(t));
+  const clear = (r, c) => {
+    const C = orig[r].length;
+    for (let d = -2; d <= 2; d++) {
+      const rr = r + d;
+      if (rr < 0 || rr >= n || orig[rr].length !== C) return false;
+      for (let e = -2; e <= 2; e++) if (orig[rr][((c + e) % C + C) % C] !== TILE.PLAIN) return false;
+    }
+    return true;
+  };
+  let opened = 0;
+  const openRun = new Int16Array(16), solidRun = new Int16Array(16);
+  let lastC = -1;
+  for (let r = 0; r < n; r++) {
+    const t = rows[r], C = t.length;
+    if (C !== lastC) { openRun.fill(0); solidRun.fill(0); lastC = C; }
+    for (let c = 0; c < C; c++) {
+      // every hole is a straight jump: at most maxRun rows, 3+ solid rows before it in that column,
+      // and the two rows after any hole row solid as written, so wherever the run stops there is ground
+      const open = quiet[r] && !itemAt.has(r * 16 + c) && val(r, c, C) > thr && clear(r, c) &&
+        (openRun[c] > 0 ? openRun[c] < maxRun : solidRun[c] >= 3) && solidAt(r + 1, c) && solidAt(r + 2, c);
+      if (open) { t[c] = TILE.GAP; openRun[c]++; solidRun[c] = 0; opened++; }
+      else { openRun[c] = 0; solidRun[c] = TILE_SOLID[t[c]] ? solidRun[c] + 1 : 0; }
+    }
+  }
+  return opened;
+}

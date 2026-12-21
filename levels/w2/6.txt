@@ -4,6 +4,7 @@ speed  10
 sky    time=0.62 clouds=0.45
 shape  square
 start  col=1
+wear   fill=0.8 seed=26 run=2 scale=2
 
 pattern sq
 ### ### ### ###
@@ -83,7 +84,7 @@ run sq x8
 ### .## ]]] ###  x4
 ### ### .## ]]]  x4
 ]]] ### ### .##  x4
-### ### ### ###  x6
+!gen rows=6 seed=10611 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 #o# ### ### ###  x4
 run sq x8
 // last: a current bridge to the finish, a golden drop at its end
@@ -93,5 +94,13 @@ run sq x8
 ### ... ... ...  x4
 #g# ... ... ...
 ### ... ... ...  x10
+// signature stretch (round12), generated: see src/sim/gen.js
+!check
+############  x2
+!morph round12 6
+############  x6
+!gen rows=72 seed=269 fill=0.36 width=2 wiggle=0.62 gaps=0.59 maxgap=3 scale=3.5 drops=4
+!morph square 6
+############  x6
 !finish
 ### ... ... ...  x10

@@ -7,6 +7,7 @@ const CAM = {
   followK: 484, followZ: 1.0,       // lateral/anchor follow, omega 22 (lag 0.6 u at full steer)
   vertFollow: 0.55, vertK: 81,      // follows 55% of jump height, omega 9
   fov: 64, fovMax: 72,
+  centrePull: 0.35,               // share of the eye's sideways offset from the tunnel's middle taken away
 };
 
 function makeCamera() {
@@ -59,6 +60,10 @@ function cameraUpdate(cam, st, dt) {
     cam.az.x = azT;
   }
   cam.eye[0] = cam.ax.x + ux * CAM.height; cam.eye[1] = cam.ay.x + uy * CAM.height; cam.eye[2] = cam.az.x - CAM.dist;
+  // pull the eye part way towards the middle of the face (sideways only), so in an outer lane the
+  // near wall doesn't fill a third of the screen; the camera still looks at the blob
+  const tx = -uy, ty = ux, lat = cam.eye[0] * tx + cam.eye[1] * ty;
+  cam.eye[0] -= tx * lat * CAM.centrePull; cam.eye[1] -= ty * lat * CAM.centrePull;
   if (st.falling) {
     cam.target[0] = st.x; cam.target[1] = st.y; cam.target[2] = st.z;
   } else {

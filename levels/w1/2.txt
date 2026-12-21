@@ -4,6 +4,7 @@ speed  9.5
 sky    time=0.62 clouds=0.35
 shape  square
 start  col=1
+wear   fill=0.89 seed=12 run=2 scale=2
 
 pattern open
 ### ### ### ###
@@ -14,13 +15,14 @@ pattern ring
 pattern bridge
 ### ... ... ...
 
-run open x20
+// generated stretch (square): was run open x20
+!gen rows=20 seed=1075 fill=0.63 width=3 wiggle=0.32 gaps=0.27 maxgap=2 scale=3.5 drops=4
 
 // a pad on solid ground: try it out
 #^# ### ### ###
-run open x12
+!gen rows=12 seed=5207 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x12
 ^^^ ### ### ###
-run open x12
+!gen rows=12 seed=5220 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x12
 
 // a pad carries you over the sky; drops trace the arc
 #^# ### ### ###
@@ -28,20 +30,21 @@ run open x12
 .'. ... ... ...
 .'. ... ... ...
 .:. ... ... ...
-run open x10
+!gen rows=10 seed=5233 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 // pick a lane: the right pad's arc passes a golden drop
 ^^^ ### ### ###
 ... ... ... ...
 ..: ... ... ...
 ..G ... ... ...
 ... ... ... ...
-run open x12
+!gen rows=12 seed=5246 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x12
 !check col=1
 run open x6
 
 // speed strips: feel the rush, then use it to clear a wide gap
 >>> ### ### ###  x3
-run open x16
+// generated stretch (hex): was run open x16
+!gen rows=16 seed=1082 fill=0.62 width=3 wiggle=0.34 gaps=0.29 maxgap=2 scale=2 drops=4
 !hint jump
 >>> ### ### ###  x2
 ### ### ### ###
@@ -49,9 +52,9 @@ run open x16
 .:. ... ... ...
 .:. ... ... ...
 .:. ... ... ...
-run open x6
+!gen rows=6 seed=5259 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
 #r# ### ### ###
-run open x12
+!gen rows=12 seed=5272 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x12
 
 // pad stepping stones: each pad drops you on the next, the lanes zigzag
 #^# ### ### ###
@@ -68,11 +71,11 @@ o## ### ### ###
 #^# ### ### ###
 ... ... ... ...  x4
 #o# ### ### ###  x3
-run open x10
+!gen rows=10 seed=5285 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 // a long strip, drops to collect at speed
 >>> ### ### ###  x2
 o#o ### ### ###  x8
-run open x6
+!gen rows=6 seed=5298 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
 !hint jump
 >>> ### ### ###  x2
 ### ### ### ###
@@ -80,7 +83,7 @@ run open x6
 .'. ... ... ...
 .:. ... ... ...
 ... ... ... ...
-run open x14
+!gen rows=14 seed=5311 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x14
 
 // pads on the walls: the floor drops out, the right wall bounces you along
 !hint wallR
@@ -95,7 +98,7 @@ run open x5
 ... #^# ... ...
 ... ... ... ...  x4
 ... ### ... ...  x4
-run open x14
+!gen rows=14 seed=5324 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x14
 !check col=1
 run open x6
 // a Frog's spot: drops too high for anyone else's jump (the ceiling opens, so they can't be
@@ -104,7 +107,7 @@ run open x6
 !spot frog
 #h# ### ... ###  x6
 !endspot
-### ### ### ###  x6
+!gen rows=6 seed=5337 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
 
 // together: pad, land, strip, jump
 #^# ### ### ###
@@ -122,7 +125,7 @@ run open x5
 .:. ... ... ...
 .G. ... ... ...
 .:. ... ... ...
-run open x8
+!gen rows=8 seed=5350 fill=0.71 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 
 // out onto the bridge: one last pad over the cloud sea
 run bridge x6
@@ -130,5 +133,13 @@ run bridge x6
 ... ... ... ...  x4
 ### ... ... ...  x2
 #o# ... ... ...  x3
+// signature stretch (round12), generated: see src/sim/gen.js
+!check
+############  x2
+!morph round12 6
+############  x6
+!gen rows=56 seed=125 fill=0.53 width=3 wiggle=0.43 gaps=0.39 maxgap=2 scale=3.5 drops=4
+!morph square 6
+############  x6
 !finish
 run bridge x10

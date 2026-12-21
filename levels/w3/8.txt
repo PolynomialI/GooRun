@@ -4,6 +4,7 @@ speed  11
 sky    time=0.8 clouds=0.4
 shape  square
 start  col=1
+wear   fill=0.72 seed=38 run=3 scale=2.5
 
 pattern sq
 ### ### ### ###
@@ -79,14 +80,14 @@ run sq x6
 mmm ... ... ...  x8
 ### ... ... ...  x2
 mmm ... ... ...  x8
-### ### ### ###  x6
+!gen rows=6 seed=15813 fill=0.6 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 !check col=1
 run sq x6
 // the walls: ice on the right wall, crumble on the left, the floor gone
 ... *** ### %%%  x10
 ... *o* ### %%%  x6
 ... *** ### ###  x6
-### ### ### ###  x6
+!gen rows=6 seed=15826 fill=0.6 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
 // beat rings after ice
 run ice x4
 AAA AAA AAA AAA  x3
@@ -99,7 +100,7 @@ run sq x8
 .*. ... ... ...  x6
 *.* ... ... ...  x3
 o*o ... ... ...  x2
-### ### ### ###  x8
+!gen rows=8 seed=15839 fill=0.6 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 // last: crumble, ice, a pad, and a golden drop on the landing
 %%% ### ### ###  x6
 run ice x4
@@ -110,5 +111,14 @@ run ice x4
 .:. ... ... ...
 ### ... ... ...  x20
 #o# ... ... ...  x4
+// signature stretch (round16), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape round16
+!gen rows=80 seed=391 fill=0.34 width=1 wiggle=0.76 gaps=0.75 maxgap=3 scale=2.5 drops=4 skin=*
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

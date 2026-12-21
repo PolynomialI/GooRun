@@ -4,6 +4,7 @@ speed  11.5
 sky    time=0.72 clouds=0.55
 shape  square
 start  col=1
+wear   fill=0.57 seed=57 run=3 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -11,27 +12,28 @@ pattern open
 pattern ring
 ... ... ... ...
 
-run open x24
+// generated stretch (round16): was run open x24
+!gen rows=24 seed=5260 fill=0.29 width=1 wiggle=0.83 gaps=0.83 maxgap=3 scale=2 drops=4
 #o# ### ### ###  x4
 run ring
 !drum beat=2 turn=0.5
 ### ### ### ###  x8
 !enddrum
 run ring
-run open x6
+!gen rows=6 seed=25712 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 #^# ### ### ###
 .:. ... ... ...
 .'. ... ... ...
 .'. ... ... ...
 .:. ... ... ...
-run open x8
+!gen rows=8 seed=25725 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // a drum with holes
 run ring
 !drum beat=2 turn=0.5
 #.# ### #.# ###  x10
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=25738 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // a pad into a drum
@@ -43,7 +45,7 @@ run open x6
 ### ### ### ###  x8
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=25751 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // a golden drop on a two-faced drum
 run ring
 !drum beat=1.8 turn=0.45
@@ -52,7 +54,7 @@ run ring
 ### ### ... ...  x5
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=25764 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // three drums in a row
@@ -71,21 +73,21 @@ run ring
 ### ### ### ###  x6
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=25777 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // the walls with pads, no floor
 ### ### ### ###  x4
 ... ^## ### ##^
 ... ... ... ...  x4
 ... ### ### ###  x8
 ... #o# ### #o#  x4
-### ### ### ###  x8
+!gen rows=8 seed=25790 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // a hole field
 #.# ### ### ###  x4
 .#. ### ### ###  x4
 o.o ### ### ###  x4
-run open x8
+!gen rows=8 seed=25803 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // one-faced drum with a golden drop after it
 run ring
 !drum beat=1.6 turn=0.45
@@ -93,7 +95,7 @@ run ring
 !enddrum
 run ring
 .G. ### ### ###
-run open x8
+!gen rows=8 seed=25816 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // a long bridge with pads
 ### ... ... ...  x6
 #^# ... ... ...
@@ -102,7 +104,7 @@ run open x8
 #^# ... ... ...
 ... ... ... ...  x4
 ### ... ... ...  x6
-### ### ### ###  x6
+!gen rows=6 seed=25829 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 !check col=1
 run open x6
 // a hole field in the storm
@@ -111,13 +113,13 @@ run open x6
 #.o ### ### ###  x4
 .#. ### ### ###  x4
 o.# ### ### ###  x4
-### ### ### ###  x8
+!gen rows=8 seed=25842 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 // the walls carry you over a missing floor
 ... ### ### ###  x10
 ... #o# ### ###  x4
 ... ### ### #o#  x4
 ... ### ### ###  x6
-### ### ### ###  x8
+!gen rows=8 seed=25855 fill=0.53 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 // last: a drum, a pad, the bridge with a golden drop
 run ring
 !drum beat=2 turn=0.5
@@ -132,5 +134,14 @@ run ring
 #g# ... ... ...
 ### ... ... ...  x10
 #o# ... ... ...  x4
+// signature stretch (round16), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape round16
+!gen rows=76 seed=580 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=2 drops=4 spiral=-1.5
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

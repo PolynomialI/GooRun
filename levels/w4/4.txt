@@ -4,6 +4,7 @@ speed  11
 sky    time=0.52 clouds=0.45
 shape  square
 start  col=1
+wear   fill=0.69 seed=44 run=3 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -11,23 +12,24 @@ pattern open
 pattern ring
 ... ... ... ...
 
-run open x24
+// generated stretch (pent): was run open x24
+!gen rows=24 seed=4149 fill=0.44 width=1 wiggle=0.68 gaps=0.66 maxgap=3 scale=3 drops=4
 #o# ### ### ###  x4
 AAA ### ### ###  x4
 run open x4
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=20409 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // lanes in turn
 ABA ### ### ###  x8
 BAB ### ### ###  x8
-run open x8
+!gen rows=8 seed=20422 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // a beat path over the sky
 #A# ... ... ...  x4
 .B. ... ... ...  x4
 .A. ... ... ...  x4
 .B. ... ... ...  x4
 .o. ... ... ...  x2
-### ### ### ###  x8
+!gen rows=8 seed=20435 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // beats with a strip: hurry to catch the beat
@@ -35,18 +37,18 @@ run open x6
 AAA ### ### ###  x6
 >>> ### ### ###  x2
 BBB ### ### ###  x6
-run open x8
+!gen rows=8 seed=20448 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // beating walls, missing floor
 ... AAA ### BBB  x8
 ... BBB ### AAA  x8
 ... #o# ### #o#  x4
-### ### ### ###  x8
+!gen rows=8 seed=20461 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 // golden drop on a beat island
 #A# ... ... ...  x3
 .A. ... ... ...  x3
 .g. ... ... ...
 .B. ... ... ...  x3
-### ### ### ###  x8
+!gen rows=8 seed=20474 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // a beat slalom
@@ -56,7 +58,7 @@ A## ### ### ###  x3
 #B# ### ### ###  x3
 A## ### ### ###  x3
 #B# ### ### ###  x3
-run open x8
+!gen rows=8 seed=20487 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // beat rings over gaps
 AAA AAA AAA AAA  x3
 ### ### ### ###  x2
@@ -65,19 +67,19 @@ BBB BBB BBB BBB  x3
 run ring
 .G. ... ... ...
 run ring
-### ### ### ###  x8
+!gen rows=8 seed=20500 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 !check col=1
 run open x6
 // beats, shuttle, beats
 AAA ### ### ###  x4
 mmm ... ... ...  x8
 BBB ### ### ###  x4
-run open x8
+!gen rows=8 seed=20513 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // a beat fork: beats on the floor, a strip on the wall
 ABA >>> ### ###  x2
 ABA ### ### ###  x8
 .o. #o# ### ###  x4
-### ### ### ###  x6
+!gen rows=6 seed=20526 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 // quick beats in a narrow lane over the sky
 #A# ... ... ...  x2
 .B. ... ... ...  x2
@@ -85,12 +87,12 @@ ABA ### ### ###  x8
 .B. ... ... ...  x2
 .A. ... ... ...  x2
 .o. ... ... ...
-### ### ### ###  x8
+!gen rows=8 seed=20539 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 // beats on the ceiling, the floor gone
 ... ### AAA ###  x6
 ... ### BBB ###  x6
 ... ### #o# ###  x4
-### ### ### ###  x8
+!gen rows=8 seed=20552 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x8
 // last: the beat bridge with a golden drop
 #A# ... ... ...  x3
 #B# ... ... ...  x3
@@ -98,5 +100,14 @@ ABA ### ### ###  x8
 #g# ... ... ...
 ### ... ... ...  x14
 #o# ... ... ...  x4
+// signature stretch (pent), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape pent
+!gen rows=64 seed=447 fill=0.32 width=1 wiggle=0.8 gaps=0.79 maxgap=3 scale=2.5 drops=4
+..........
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10

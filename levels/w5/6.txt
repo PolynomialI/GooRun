@@ -4,6 +4,7 @@ speed  11.5
 sky    time=0.65 clouds=0.5
 shape  square
 start  col=1
+wear   fill=0.58 seed=56 run=3 scale=2.5
 
 pattern sq
 ### ### ### ###
@@ -108,5 +109,9 @@ mm ## ## ## mm ## ## ##  x8
 #g .. .. .. .. .. .. ..
 ## .. .. .. .. .. .. ..  x12
 #o .. .. .. .. .. .. ..  x4
+// signature stretch (oct), generated: see src/sim/gen.js
+!check
+################  x4
+!gen rows=72 seed=569 fill=0.22 width=1 wiggle=0.9 gaps=0.9 maxgap=3 scale=3.5 drops=4
 !finish
 ## .. .. .. .. .. .. ..  x10

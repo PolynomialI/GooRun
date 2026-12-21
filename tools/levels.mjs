@@ -30,7 +30,7 @@ for (const name of names) {
   if (v.errors.length) { bad++; continue; }
   const file = pathFile(name, 'goob');
   // reuse a saved path if it still replays
-  if (!force && fs.existsSync(file)) {
+  if (!force && fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, 'utf8')).quick) {
     const j = JSON.parse(fs.readFileSync(file, 'utf8'));
     const sim = replay(S, level, 'goob', decodeActs(j.actions));
     if (sim.finished && !sim.falls) { Object.assign(row, { time: sim.finishTime, beam: j.beam, golds: j.goldsBest != null ? j.goldsBest : j.golds, cached: true }); continue; }

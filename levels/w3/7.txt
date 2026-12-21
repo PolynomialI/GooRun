@@ -4,6 +4,7 @@ speed  10.5
 sky    time=0.7 clouds=0.35
 shape  square
 start  col=1
+wear   fill=0.73 seed=37 run=3 scale=2.5
 
 pattern open
 ### ### ### ###
@@ -14,7 +15,8 @@ pattern ice
 pattern ring
 ... ... ... ...
 
-run open x20
+// generated stretch (oct): was run open x20
+!gen rows=20 seed=3260 fill=0.47 width=2 wiggle=0.61 gaps=0.59 maxgap=3 scale=2 drops=4
 #o# ### ### ###  x4
 
 // a moving tile after ice: line up while you slide
@@ -25,15 +27,15 @@ run ice x6
 mmm ... ... ...  x6
 ### ... ... ...  x2
 mmm ... ... ...  x6
-### ### ### ###  x6
-run open x6
+!gen rows=6 seed=15712 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=15725 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
 // an ice drum: it turns under you while you slide
 run ring
 !drum beat=2 turn=0.5
 *** *** *** ***  x8
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=15738 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // two-faced drum with a golden drop on one face
@@ -45,13 +47,13 @@ run ring
 ### ### ... ...  x2
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=15751 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // movers on the walls, ice on the floor between them
 *** mmm *** mmm  x8
 *** ### *** ###  x2
 *o* mmm *** mmm  x8
-### ### ### ###  x6
-run open x8
+!gen rows=6 seed=15764 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=8 seed=15777 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // a drum of ice with a ring after it, then a mover with a golden drop beyond
@@ -60,19 +62,19 @@ run ring
 *** *** *** ***  x6
 !enddrum
 run ring
-run open x6
+!gen rows=6 seed=15790 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 mmm ... ... ...  x8
 ### ... ... ...  x2
 .G. ... ... ...
-### ### ### ###  x8
-run open x6
+!gen rows=8 seed=15803 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
+!gen rows=6 seed=15816 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 // one-faced drum: be on the right face when you land
 run ring
 !drum beat=1.6 turn=0.45
 ### ... ... ...  x8
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=15829 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // two drums in a row: ride the first, jump to the second
@@ -86,12 +88,12 @@ run ring
 *** *** *** ***  x6
 !enddrum
 run ring
-run open x8
+!gen rows=8 seed=15842 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 // movers sliding over an ice floor with holes
 *.* *** *** ***  x4
 mmm *** *** ***  x8
 *o* *** *** ***  x4
-run open x8
+!gen rows=8 seed=15855 fill=0.61 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // last: ice, a mover, a golden drop on the bridge
 run ice x6
 mmm ... ... ...  x8
@@ -99,5 +101,14 @@ mmm ... ... ...  x8
 #g# ... ... ...
 ### ... ... ...  x10
 #o# ... ... ...  x4
+// signature stretch (oct), generated: see src/sim/gen.js
+!check
+############  x3
+............
+!shape oct
+!gen rows=76 seed=380 fill=0.35 width=1 wiggle=0.75 gaps=0.73 maxgap=3 scale=2 drops=4 skin=*
+................
+!shape square
+############  x4
 !finish
 ### ... ... ...  x10
