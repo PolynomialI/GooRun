@@ -89,6 +89,7 @@ void main() {
     col = gold * (u_sunCol * dif * 0.5 + 0.25) + gold * env * 0.6;
     col += u_sunCol * pow(max(dot(n, h), 0.0), 90.0) * 1.6;
     col += vec3(1.0, 0.95, 0.7) * fres * 0.5;
+    col += vec3(1.0, 0.78, 0.32) * 0.32;          // lit from within, so the glow pass makes it shine from afar
     float glint = pow(max(0.0, sin(u_time * 4.0 + v_local.y * 9.0)), 30.0);
     col += vec3(1.0) * glint * 0.5;
     if (v_part > 0.5) {                         // sparkle ring: beads of light running round

@@ -42,7 +42,7 @@ const WORLDS = [
   },
   {
     name: 'Aurora Night',
-    bloom: [0.45, 0.55], bloomKnee: 0.72, rays: 0.12, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
+    bloom: [0.35, 0.4], bloomKnee: 0.85, rays: 0.12, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#060a22'), upper: hex('#11204e'), horizon: hex('#2e4f8e'), below: hex('#1d2d62'), deep: hex('#0a1030'),
     sunCol: hex('#dfe9ff'), sunEl: 0.3, sunAz: 0.42, sunSize: 0.045, glow: 0.45,
     cloudCol: hex('#6a84c4'), cloudShade: hex('#1f2d60'),
