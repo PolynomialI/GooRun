@@ -51,16 +51,35 @@ void main() {
 }
 `;
 
+// light shafts: the glow texture smeared toward the sun's place on screen (32 steps)
+const POST_RAYS_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_sun;      // the sun's place on screen, 0..1
+uniform float u_len;
+out vec4 o_col;
+void main() {
+  vec2 step = (u_sun - v_uv) * u_len / 32.0;
+  vec2 p = v_uv;
+  vec3 c = vec3(0.0);
+  float w = 1.0;
+  for (int i = 0; i < 32; i++) { c += texture(u_tex, p).rgb * w; w *= 0.955; p += step; }
+  o_col = vec4(c / 14.0, 1.0);
+}
+`;
+
 const POST_COMPOSE_FS = `#version 300 es
 precision highp float;
 in vec2 v_uv;
-uniform sampler2D u_scene, u_b1, u_b2;
+uniform sampler2D u_scene, u_b1, u_b2, u_rays;
+uniform float u_rayAmt;
 uniform vec3 u_amt; // x: bloom near, y: bloom wide, z: vignette
 uniform float u_aspect;
 out vec4 o_col;
 void main() {
   vec3 c = texture(u_scene, v_uv).rgb;
-  vec3 b = texture(u_b1, v_uv).rgb * u_amt.x + texture(u_b2, v_uv).rgb * u_amt.y;
+  vec3 b = texture(u_b1, v_uv).rgb * u_amt.x + texture(u_b2, v_uv).rgb * u_amt.y + texture(u_rays, v_uv).rgb * u_rayAmt;
   // screen-blend the glow so whites don't clip into flat patches
   c = 1.0 - (1.0 - c) * (1.0 - b);
   // a touch more colour in the mid-tones
@@ -80,6 +99,7 @@ function makePost(R) {
     bright: glProgram(gl, POST_VS, POST_BRIGHT_FS, 'postBright'),
     blur: glProgram(gl, POST_VS, POST_BLUR_FS, 'postBlur'),
     compose: glProgram(gl, POST_VS, POST_COMPOSE_FS, 'postCompose'),
+    rays: glProgram(gl, POST_VS, POST_RAYS_FS, 'postRays'),
     vao: gl.createVertexArray(), vbo: gl.createBuffer(),
     msFbo: gl.createFramebuffer(), msColor: gl.createRenderbuffer(), msDepth: gl.createRenderbuffer(),
     scene: null, t: [],
@@ -122,7 +142,7 @@ function postResize(P, gl, w, h) {
   P.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
   P.scene = postTarget(gl, w, h);
   const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), w4 = Math.max(1, w >> 2), h4 = Math.max(1, h >> 2);
-  P.t = [postTarget(gl, w2, h2), postTarget(gl, w2, h2), postTarget(gl, w4, h4), postTarget(gl, w4, h4)];
+  P.t = [postTarget(gl, w2, h2), postTarget(gl, w2, h2), postTarget(gl, w4, h4), postTarget(gl, w4, h4), postTarget(gl, w2, h2)];
   P.ok = P.ok && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
@@ -165,10 +185,19 @@ function postEnd(R) {
   postPass(R, P.blur, d, c.tex, (u) => gl.uniform2f(u.u_dir, 0, 1.5 / c.h));
   postPass(R, P.blur, c, d.tex, (u) => gl.uniform2f(u.u_dir, 2.5 / c.w, 0));
   postPass(R, P.blur, d, c.tex, (u) => gl.uniform2f(u.u_dir, 0, 2.5 / c.h));
+  // light shafts from the sun when it is in front of the camera; the bright pass (in b, unblurred
+  // copy) is what gets smeared, so only bright sky and lit edges throw shafts
+  const sp = postSunScreen(R), rayAmt = sp ? (R.world.rays || 0) * sp[2] : 0;
+  if (rayAmt > 0.001) {
+    postPass(R, P.bright, b, P.scene.tex, (u) => { gl.uniform2f(u.u_texel, 1 / w, 1 / h); gl.uniform1f(u.u_knee, knee + 0.04); });
+    postPass(R, P.rays, P.t[4], b.tex, (u) => { gl.uniform2f(u.u_sun, sp[0], sp[1]); gl.uniform1f(u.u_len, 0.85); });
+  }
   const amt = R.world.bloom || [0.5, 0.55];
   postPass(R, P.compose, null, P.scene.tex, (u) => {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a.tex); gl.uniform1i(u.u_b1, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1i(u.u_b2, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, P.t[4].tex); gl.uniform1i(u.u_rays, 3);
+    gl.uniform1f(u.u_rayAmt, rayAmt);
     gl.uniform1i(u.u_scene, 0);
     gl.uniform3f(u.u_amt, amt[0], amt[1], 0.22);
     gl.uniform1f(u.u_aspect, w / h);
@@ -176,4 +205,18 @@ function postEnd(R) {
   gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(null);
   gl.depthMask(true);
+}
+
+// The sun's place on screen [x, y, strength] (strength fades as it nears or leaves the edges), or null.
+const _sv = new Float32Array(4);
+function postSunScreen(R) {
+  const e = R.eye, d = R.sunDir, m = R.viewProj;
+  const x = e[0] + d[0] * 400, y = e[1] + d[1] * 400, z = e[2] + d[2] * 400;
+  const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (cw <= 0) return null;
+  const sx = cx / cw * 0.5 + 0.5, sy = cy / cw * 0.5 + 0.5;
+  const edge = Math.min(sx + 0.3, 1.3 - sx, sy + 0.3, 1.3 - sy);
+  if (edge <= 0) return null;
+  _sv[0] = sx; _sv[1] = sy; _sv[2] = Math.min(1, edge / 0.35);
+  return _sv;
 }
