@@ -170,6 +170,10 @@ function playVisuals(P, dt, alpha) {
   P.curlV += ((simP.grabT > 0 ? 1 : 0) - P.curlV) * Math.min(1, dt * 14);
   b.curl = P.curlV;
   limbPose(P, b, v, dt);
+  // back at the checkpoint after a fall: it pops in, overshoots a little and settles (Dec 22: it
+  // used to just appear, a hard cut)
+  const sp = P.spawnT != null ? R.time - P.spawnT : 9;
+  b.pop = sp < 0.45 ? 0.35 + 0.65 * (1 + 2.3 * Math.pow(sp / 0.45 - 1, 3) + 1.3 * Math.pow(sp / 0.45 - 1, 2)) : 1;
   P.blobView = b;
 }
 
@@ -281,6 +285,16 @@ function playEvent(P, e) {
       break;
     }
     case EV.CHECK: P.cpTimes[e.a - 1] = R.time; break;
+    case EV.RESPAWN: {
+      P.spawnT = R.time;
+      // a ring of goo drops flung out as it pops back in
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + rng(i) * 0.5, out = 2.2 + rng(i + 20) * 1.5, upv = 2.5 + rng(i + 40) * 2;
+        fxSpawn(R, 0, p.x + nx * 0.3, p.y + ny * 0.3, p.z, rx * Math.cos(ang) * out + nx * upv, ry * Math.cos(ang) * out + ny * upv, Math.sin(ang) * out + p.vz * 0.5,
+          -nx * 20, -ny * 20, 0, 0.45 + rng(i + 9) * 0.2, 0.07 + rng(i + 3) * 0.05, L.belly[0], L.belly[1], L.belly[2], 0.95);
+      }
+      break;
+    }
     case EV.PICK: {
       const it = P.sim.level.items[e.a];
       itemWorld(P.sim, it, _evp);

@@ -325,7 +325,7 @@ function drawBlob(R, b) {
   gl.uniform3f(u.u_right, b.rx, b.ry, b.rz);
   gl.uniform3f(u.u_up, b.ux, b.uy, b.uz);
   gl.uniform3f(u.u_fwd, b.fx, b.fy, b.fz);
-  gl.uniform1f(u.u_radius, TUNE.radius * BLOB_DRAW_SCALE);
+  gl.uniform1f(u.u_radius, TUNE.radius * BLOB_DRAW_SCALE * (b.pop || 1));
   gl.uniform4f(u.u_squash, b.sy, b.lean, b.jigX, b.jigZ);
   gl.uniform4f(u.u_stretch, b.sdx, b.sdy, b.sdz, b.st);
   gl.uniform4f(u.u_wobble, R.time, b.wob, b.splat, b.blink);

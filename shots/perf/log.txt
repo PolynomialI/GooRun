@@ -1,2 +1,1 @@
-endless  js 0.20 / 1.90 / 13.80 ms  draws 14  inst 1366  tris 243k  alloc 0 B/frame  worst at frame 237 (z 61)
-heap in use at the end: 5.3 MB of 9.3 MB
+

@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 13**
+- Falls (new `shoot fall`: w1/1 run straight into its first hole): the blob vanished below, then appeared at the checkpoint with a hard cut → it pops in from 35% size, overshoots ~6% at 0.25 s and settles by 0.45 s, flinging a ring of 10 goo drops.
+
 **Dec 22, pass 12**
 - World 3 (Aurora Night) tiles read as grey slate → icier base colour (#a9b6d2 → #b4cdee) and cold blue depths under the surface with a faint cyan glow where the frost thins. Tunnel shot: mean saturation 72 → 89, brightness 151 → 168 (of 255).
 - World 2 tile sides read muddy brown under the blue light → pinker coral seams (#d8604c → #ff6f8e); a small change.
