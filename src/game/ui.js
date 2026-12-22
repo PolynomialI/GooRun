@@ -132,7 +132,12 @@ const UI_CSS = `
 #ui .lvl .g { display: flex; gap: .12em; font-size: calc(var(--s) * .72); color: #8b3a66; }
 #ui .swatch { width: 1.6em; height: 1.6em; border-radius: 50%; font-size: var(--s); box-shadow: 0 .12em 0 rgba(0,0,0,.25), inset 0 .1em .1em rgba(255,255,255,.6); }
 #ui .swatch.sel { outline: .16em solid #fff; outline-offset: .1em; }
-#ui input[type=range] { pointer-events: auto; width: 9em; accent-color: #e2558f; height: 1.4em; }
+#ui input[type=range] { pointer-events: auto; width: 9em; height: 1.6em; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+/* (Dec 22: the browser's own slider was a 3 px line, too thin to hit with a thumb) */
+#ui input[type=range]::-webkit-slider-runnable-track { height: .5em; border-radius: 1em; background: linear-gradient(90deg, #ff8fbd, #e2558f); box-shadow: inset 0 .08em .12em rgba(120,20,70,.35); }
+#ui input[type=range]::-moz-range-track { height: .5em; border-radius: 1em; background: linear-gradient(90deg, #ff8fbd, #e2558f); box-shadow: inset 0 .08em .12em rgba(120,20,70,.35); }
+#ui input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.35em; height: 1.35em; margin-top: -.425em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #f4dcd0); box-shadow: 0 .12em 0 #c99aa8, 0 .2em .35em rgba(80,20,60,.3); }
+#ui input[type=range]::-moz-range-thumb { width: 1.35em; height: 1.35em; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #f4dcd0); box-shadow: 0 .12em 0 #c99aa8, 0 .2em .35em rgba(80,20,60,.3); }
 #ui .stars { display: flex; gap: .9em; }
 #ui .st { display: flex; flex-direction: column; align-items: center; gap: .25em; }
 #ui .st .big { font-size: calc(var(--s) * 2.3); color: #ffd24a; filter: drop-shadow(0 .05em 0 #b8801f); }

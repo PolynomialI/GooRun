@@ -90,7 +90,7 @@ function tick(dt, inputOverride) {
 // sits in the upper middle of the screen, clear of the name and colour buttons.
 function closetCam(P) {
   const a = Math.sin(GAME.closetT * 0.6) * 0.6;
-  P.camOverride = [Math.sin(a) * 3.4, 0.55, Math.cos(a) * 3.4, 38, -0.32];
+  P.camOverride = [Math.sin(a) * 3.9, 0.7, Math.cos(a) * 3.9, 38, -0.62]; // (Dec 22: further and aimed lower, so the 1.3x blob and its tile clear the name)
 }
 
 function blobLook(blob, colour) {

@@ -42,6 +42,10 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 10**
+- Settings: the browser's own sliders were 3 px lines, hard to hit on a phone → candy sliders, a 0.5 em pink track and a 1.35 em cream knob.
+- Closet: since the blob is drawn 1.3× bigger, its tile ran into the name and colour buttons → camera 3.4 → 3.9 away and aimed lower; at 1100×720 the name now sits just under the tile (at 640×360 it still touches its lower edge).
+
 **Dec 22, pass 9**
 - Duck gate up close was a flat brown box on purple sticks, and its "duck" chevrons sat on the side faces nobody sees (the shader picked faces by world normal; the gate's local x runs along the tunnel) → rounded chocolate bar (new `softBox` mesh, 0.11 edge radius) with moulded squares, cream chevrons on the faces you run at, candy-stick legs.
 - Endless results: the run ends in a fall, so the card sat over tile undersides in the void → the camera looks down the middle of the tunnel behind the card.
