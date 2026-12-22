@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 18**
+- Close up, each tile's dome showed an X of creases from its corners to its middle (the top ring was nearly square, then a fan) → two more rings near the top that turn round, and 5 segments per corner instead of 3. About twice the triangles per near tile (far tiles keep the plain version).
+
 **Dec 22, pass 17**
 - The cloud sea below the bridges was a flat noise print → the slope of the cloud heights (two more noise samples a pixel) lights each billow from the sun's side, with the shaded sides 14% darker. Checked in all five worlds.
 - Light shafts: when the sun is on screen, its glow is smeared towards it in 32 steps (strength per world, 0.12–0.4, fading near the screen edges). Subtle by design.

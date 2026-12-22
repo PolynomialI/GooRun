@@ -10,17 +10,19 @@ function buildPillowMesh(opts) {
   const S = TILE_NOMINAL;
   const gap = opts.gap != null ? opts.gap : 0.018;
   const rc = opts.corner != null ? opts.corner : 0.2;
-  const K = opts.k || 3; // segments per corner arc
-  // [inset from outline, height]
+  const K = opts.k || 5; // segments per corner arc
+  // [inset from outline, height]; (Dec 22: two more rings near the top, and the inner rings turn
+  // round, so the dome no longer shows an X of creases from the corners to the middle)
   const rings = opts.rings || [
-    [0.0, -0.30], [0.0, -0.08], [0.025, -0.025], [0.07, 0.008], [0.16, 0.030], [0.36, 0.044], [0.6, 0.048],
+    [0.0, -0.30], [0.0, -0.08], [0.025, -0.025], [0.07, 0.008], [0.16, 0.030], [0.28, 0.040], [0.42, 0.0455], [0.56, 0.0478], [0.68, 0.0488],
   ];
+  const round = !opts.rings;
   const ringPts = 4 * (K + 1);
   const pos = [], ringIdx = [];
   const half = S / 2 - gap;
   for (let ri = 0; ri < rings.length; ri++) {
     const [o, w] = rings[ri];
-    const hx = half - o, r = Math.max(rc - o, 0.03);
+    const hx = half - o, r = round && o > 0.2 ? Math.min(hx, rc + (o - 0.2) * 1.4) : Math.max(rc - o, 0.03);
     const idx = [];
     const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]; // counter-clockwise in (x, y)
     for (let ci = 0; ci < 4; ci++) {
