@@ -70,7 +70,8 @@ void main() {
     vec2 p = vec2(u, v_uva.y * 2.0 - 1.0);
     float d = hintShape(int(kind - 9.5), p);
     // white icon with a dark outline and a soft glow, so it reads on any tile or sky
-    float core = rstep(0.1, 0.075, d), line = rstep(0.17, 0.14, d), halo = rstep(0.45, 0.1, d) * 0.3;
+    // (Dec 22: bolder strokes; the thin arrows were hard to see on cream tiles)
+    float core = rstep(0.15, 0.12, d), line = rstep(0.24, 0.2, d), halo = rstep(0.6, 0.15, d) * 0.35;
     a *= max(line, halo);
     col = mix(mix(col, vec3(0.28, 0.1, 0.3), line), vec3(1.0), core);
   }
@@ -250,7 +251,7 @@ function buildHints(R, E, P) {
       const s = 1.05;
       FXQ[0] = _hp.x - rx * s; FXQ[1] = _hp.y - ry * s; FXQ[2] = z - s; FXQ[3] = _hp.x + rx * s; FXQ[4] = _hp.y + ry * s; FXQ[5] = z - s; FXQ[6] = _hp.x - rx * s; FXQ[7] = _hp.y - ry * s; FXQ[8] = z + s; FXQ[9] = _hp.x + rx * s; FXQ[10] = _hp.y + ry * s; FXQ[11] = z + s; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     } else {
-      const s = 0.9, lift = 0.5 + 0.08 * Math.sin(t * 3);
+      const s = 1.05, lift = 0.5 + 0.08 * Math.sin(t * 3);
       const bx = _hp.x + nx * lift, by = _hp.y + ny * lift;
       FXQ[0] = bx - rx * s; FXQ[1] = by - ry * s; FXQ[2] = z; FXQ[3] = bx + rx * s; FXQ[4] = by + ry * s; FXQ[5] = z; FXQ[6] = bx - rx * s + nx * 2 * s; FXQ[7] = by - ry * s + ny * 2 * s; FXQ[8] = z; FXQ[9] = bx + rx * s + nx * 2 * s; FXQ[10] = by + ry * s + ny * 2 * s; FXQ[11] = z; FXQ[12] = -1; FXQ[13] = 1; FXQ[14] = 0; FXQ[15] = 1; FXQ[16] = a; FXQ[17] = a; FXQ[18] = 10 + k; FXQ[19] = col[0]; FXQ[20] = col[1]; FXQ[21] = col[2]; fxQuadQ(E);
     }

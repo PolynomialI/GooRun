@@ -42,6 +42,11 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 6**
+- Loading screen still showed the old round Goob (a CSS ball) → an SVG goo body: head, body, legs and arms melted together with a goo filter, fists and feet in the accent colour, arms swinging.
+- Close-ups: Penguin's flippers read as dark holes in its sides → flat paddles tipped out from the shoulders. Puffer's spikes were dots once the body shrank → 70% longer. Snail's eyes and stalks were tiny → 50% bigger. Fox's two cream cheeks looked like cotton balls → a pointed cream muzzle with a dark nose, eyes moved down to the front of the face.
+- Tutorial arrows were thin outlines, hard to see on World 1's cream tiles → bolder strokes and a wider glow; the upright cards are 17% bigger.
+
 **Dec 22, pass 5 (owner: "keep improving everything")**
 - Page replays of all 40 levels: 0 falls, 3/3 golds, console clean at both sizes (Worlds 2–5 had only been replayed in Node since the overhaul).
 - Drops: a drop-hungry bot collects 87–96% of each level's drops (w1/5 53/61, w2/3 54/56, w4/3 42/49), so the new jump didn't strand them; the low counts on the review paths are just the shortest route.

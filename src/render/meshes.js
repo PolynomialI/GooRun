@@ -332,13 +332,15 @@ function buildBlobMesh(charName) {
     }
     case 'fox': {
       mb.ellipsoid([0, 0, 0], [1, 1, 1], 0, 3);
-      addEyes(mb, { spread: 0.32, size: 0.25 });
+      addEyes(mb, { spread: 0.34, size: 0.27, lift: 0.6 });
       for (const sx of [-1, 1]) {
         mb.cone([sx * 0.45, 0.74, -0.02], [sx * 0.35, 1, -0.1], 0.6, 0.27, 0, 10);
         mb.cone([sx * 0.62, 1.13, -0.08], [sx * 0.35, 1, -0.1], 0.2, 0.1, 4, 8);   // dark ear tips
-        mb.ellipsoid([sx * 0.55, 0.05, 0.72], [0.3, 0.22, 0.2], 3, 2);           // cream cheeks
       }
-      mb.ellipsoid([0, 0.22, 0.98], [0.09, 0.07, 0.06], 4, 1);                     // nose
+      // a pointed cream muzzle with a dark nose at its tip (was two round cheeks: they read as
+      // cotton balls stuck to the head once it became a small head on a body)
+      mb.ellipsoid([0, -0.28, 0.74], [0.4, 0.27, 0.46], 3, 2);
+      mb.ellipsoid([0, -0.16, 1.17], [0.12, 0.09, 0.08], 5, 1);                    // nose
       mb.cone([0, -0.35, -0.85], [0, 0.35, -1], 0.55, 0.32, 0, 10);                // tail
       mb.ellipsoid([0, -0.17, -1.38], [0.2, 0.2, 0.22], 3, 2);                      // cream tail tip
       break;
@@ -351,7 +353,7 @@ function buildBlobMesh(charName) {
         const y = 1 - (i + 0.5) / 46 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
         const d = [Math.cos(a) * r, y, Math.sin(a) * r];
         if (d[1] < -0.55 || (d[2] > 0.55 && d[1] > -0.1 && d[1] < 0.75)) continue;
-        mb.cone([d[0] * 0.92, d[1] * 0.92, d[2] * 0.92], d, 0.36, 0.1, 7, 6);
+        mb.cone([d[0] * 0.88, d[1] * 0.88, d[2] * 0.88], d, 0.62, 0.13, 7, 6);
       }
       mb.ellipsoid([0, 0.1, 0.96], [0.14, 0.09, 0.08], 4, 1);                      // little lips
       break;
@@ -373,7 +375,9 @@ function buildBlobMesh(charName) {
       addEyes(mb, { spread: 0.3, size: 0.24 });
       mb.cone([0, 0.34, 0.84], [0, -0.2, 1], 0.42, 0.2, 4, 12);                     // beak
       for (const sx of [-1, 1]) {
-        mb.ellipsoid([sx * 0.95, -0.05, -0.05], [0.13, 0.5, 0.32], 6, 2);          // flippers
+        // flippers: flat paddles hanging off the shoulders, tipped outward
+        const a = sx * 0.35;
+        mb.ellipsoid([sx * 1.02, -0.05, 0.0], [0.11, 0.55, 0.3], 6, 2, [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1]]);
       }
       break;
     }
@@ -392,8 +396,8 @@ function buildBlobMesh(charName) {
     }
     case 'snail': {
       mb.ellipsoid([0, -0.18, 0.1], [0.9, 0.82, 1.12], 0, 3);
-      addEyes(mb, { spread: 0.3, lift: 1.5, size: 0.2 });
-      for (const sx of [-1, 1]) mb.cone([sx * 0.22, 0.5, 0.52], [sx * 0.25, 1, 0.12], 0.62, 0.09, 0, 8); // eye stalks
+      addEyes(mb, { spread: 0.36, lift: 1.6, size: 0.3 });
+      for (const sx of [-1, 1]) mb.cone([sx * 0.25, 0.5, 0.5], [sx * 0.3, 1, 0.12], 0.85, 0.13, 0, 8); // eye stalks
       mb.ellipsoid([0, 0.38, -0.5], [0.66, 0.78, 0.8], 9, 3);                       // swirled shell
       break;
     }
