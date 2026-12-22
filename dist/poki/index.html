@@ -5236,6 +5236,10 @@ const UI_CSS = `
 #ui .home-play { position: absolute; left: 0; right: 0; bottom: 1.1em; display: flex; justify-content: center; align-items: center; gap: 1.2em; font-size: var(--s); }
 #ui .home-side { width: 2.6em; display: flex; justify-content: center; }
 #ui .home-side button[disabled] { opacity: .55; }
+#ui .home-side button.ring { position: relative; opacity: .85; filter: none; color: #b98aa3; }
+#ui .home-side button.ring::before { content: ''; position: absolute; inset: -.3em; border-radius: 50%;
+  background: conic-gradient(#ff6fae var(--p), rgba(255,255,255,.35) 0);
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - .2em), #000 calc(100% - .19em)); mask: radial-gradient(farthest-side, #0000 calc(100% - .2em), #000 calc(100% - .19em)); }
 #ui .bignum { font-size: calc(var(--s) * 2.4); line-height: 1; }
 #ui button[disabled] { filter: grayscale(.8) brightness(.85); cursor: default; }
 #ui .panel { pointer-events: auto; background: linear-gradient(rgba(255,244,250,.92), rgba(255,226,238,.92)); color: #8b3a66; border-radius: 1.2em; box-shadow: 0 .4em 1.4em rgba(60,10,50,.35), inset 0 .15em .2em #fff; }
@@ -5469,6 +5473,9 @@ function makeUI(G) {
     const eb = $('[data-a=endless]', U.screens.home);
     const eo = G.endlessOpen();
     eb.disabled = !eo; eb.innerHTML = eo ? icon('infinity') : icon('lock');
+    // locked: a ring round it fills as World 1's levels are cleared (that is what opens it)
+    let cleared = 0; for (let n = 1; n <= LEVELS_PER_WORLD; n++) if (levelCleared(s, `w1/${n}`)) cleared++;
+    eb.classList.toggle('ring', !eo); eb.style.setProperty('--p', `${(cleared / LEVELS_PER_WORLD) * 360}deg`);
     if (U.cur === 'map') U.buildMap();
     if (U.cur === 'closet') U.buildCloset();
     if (U.cur === 'pause') { $('[data-a=skip]', U.screens.pause).style.display = G.level && canSkip(s, G.level.name) ? '' : 'none'; $('[data-v=skipad]', U.screens.pause).style.display = G.canReward() ? '' : 'none'; }
