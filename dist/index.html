@@ -3886,12 +3886,20 @@ const POST_COMPOSE_FS = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_scene, u_b1, u_b2, u_rays;
-uniform float u_rayAmt;
+uniform float u_rayAmt, u_speed;
 uniform vec3 u_amt; // x: bloom near, y: bloom wide, z: vignette
 uniform float u_aspect;
 out vec4 o_col;
 void main() {
   vec3 c = texture(u_scene, v_uv).rgb;
+  // speed blur: at a boost the edges of the screen smear towards the middle (radial, 8 taps)
+  if (u_speed > 0.01) {
+    vec2 dv = v_uv - 0.5;
+    float edge = smoothstep(0.12, 0.6, length(dv * vec2(u_aspect, 1.0)));
+    vec3 acc = c;
+    for (int i = 1; i < 8; i++) acc += texture(u_scene, v_uv - dv * float(i) * 0.012 * u_speed).rgb;
+    c = mix(c, acc / 8.0, edge * min(1.0, u_speed * 1.5));
+  }
   vec3 b = texture(u_b1, v_uv).rgb * u_amt.x + texture(u_b2, v_uv).rgb * u_amt.y + texture(u_rays, v_uv).rgb * u_rayAmt;
   // screen-blend the glow so whites don't clip into flat patches
   c = 1.0 - (1.0 - c) * (1.0 - b);
@@ -4014,6 +4022,7 @@ function postEnd(R) {
     gl.uniform1i(u.u_scene, 0);
     gl.uniform3f(u.u_amt, amt[0], amt[1], 0.22);
     gl.uniform1f(u.u_aspect, w / h);
+    gl.uniform1f(u.u_speed, R.speedFx || 0);
   });
   gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(null);
@@ -4882,6 +4891,7 @@ function playVisuals(P, dt, alpha) {
   // camera
   const base = sim.level.rowSpeed[clamp(Math.floor(v.z / ROW_LEN), 0, sim.level.rows - 1)] * sim.char.run;
   P.speedRatio = (v.vz - base) / (base * TUNE.speedBoost);
+  R.speedFx = clamp(P.speedRatio, 0, 1) * (P.paused ? 0 : 1);
   cameraUpdate(P.cam, {
     x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
     speedRatio: P.speedRatio, falling: v.falling, snap: P.snap,

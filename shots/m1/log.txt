@@ -3,20 +3,20 @@ wall f4: roll=45.7 deg c=3
 wall f8: roll=19.4 deg c=3
 wall f15: roll=3.7 deg c=4
 wall change: started c=1, crossed after 25 frames
-takeoff: h=0.37 vh=6.85
-apex: h=1.30 vh=0.85
-landing squash per frame after impact: 0:-0.079 1:-0.211 2:-0.304 3:-0.358 4:-0.375 5:-0.359 6:-0.317 7:-0.257 8:-0.187 9:-0.113 10:-0.043 11:0.019 12:0.070 13:0.106 14:0.128 15:0.136 16:0.132 17:0.118 18:0.097 19:0.072 20:0.046 21:0.020 22:-0.004 23:-0.023 24:-0.037 25:-0.046
+takeoff: h=0.37 vh=7.09
+apex: h=1.66 vh=3.34
+landing squash per frame after impact: 0:-0.065 1:-0.147 2:-0.183 3:-0.190 4:-0.180 5:-0.162 6:-0.139 7:-0.116 8:-0.095 9:-0.076 10:-0.059 11:-0.046 12:-0.035 13:-0.026 14:-0.019 15:-0.014 16:-0.010 17:-0.007 18:-0.004 19:-0.003 20:-0.002 21:-0.001 22:-0.001 23:-0.000 24:0.000 25:0.000
 falls during the sequence: 0
 fov at run speed 64.0 deg, 0.5 s into a full boost 68.7 deg, speed 13.3 u/s
-stats {"drawCalls":5,"instances":489,"tris":111616,"jsMs":0}
+stats {"drawCalls":18,"instances":489,"tris":239756,"jsMs":0}
 wall f1: roll=76.2 deg c=3
 wall f4: roll=45.7 deg c=3
 wall f8: roll=19.4 deg c=3
 wall f15: roll=3.7 deg c=4
 wall change: started c=1, crossed after 25 frames
-takeoff: h=0.37 vh=6.85
-apex: h=1.30 vh=0.85
-landing squash per frame after impact: 0:-0.079 1:-0.211 2:-0.304 3:-0.358 4:-0.375 5:-0.359 6:-0.317 7:-0.257 8:-0.187 9:-0.113 10:-0.043 11:0.019 12:0.070 13:0.106 14:0.128 15:0.136 16:0.132 17:0.118 18:0.097 19:0.072 20:0.046 21:0.020 22:-0.004 23:-0.023 24:-0.037 25:-0.046
+takeoff: h=0.37 vh=7.09
+apex: h=1.66 vh=3.34
+landing squash per frame after impact: 0:-0.065 1:-0.147 2:-0.183 3:-0.190 4:-0.180 5:-0.162 6:-0.139 7:-0.116 8:-0.095 9:-0.076 10:-0.059 11:-0.046 12:-0.035 13:-0.026 14:-0.019 15:-0.014 16:-0.010 17:-0.007 18:-0.004 19:-0.003 20:-0.002 21:-0.001 22:-0.001 23:-0.000 24:0.000 25:0.000
 falls during the sequence: 0
 fov at run speed 64.0 deg, 0.5 s into a full boost 68.7 deg, speed 13.3 u/s
-stats {"drawCalls":5,"instances":489,"tris":111616,"jsMs":0}
+stats {"drawCalls":18,"instances":489,"tris":239756,"jsMs":0}

@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 21**
+- Speed pads only widened the view → at a boost the screen edges now also smear towards the middle (radial blur, 8 taps, strength with the boost, nothing in the middle third). Part of the glow pass, so off on "low".
+
 **Dec 22, pass 20**
 - Endless at 1740 m: World 3's pale ice tunnel glowed all over and lost its contrast → its glow starts at a brighter level (knee 0.72 → 0.85) and is weaker (0.45/0.55 → 0.35/0.4).
 - Golden drops on far walls were small and easy to miss → lit from within (+0.32 warm), so the glow pass gives them a halo.

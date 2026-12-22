@@ -80,6 +80,7 @@ function playVisuals(P, dt, alpha) {
   // camera
   const base = sim.level.rowSpeed[clamp(Math.floor(v.z / ROW_LEN), 0, sim.level.rows - 1)] * sim.char.run;
   P.speedRatio = (v.vz - base) / (base * TUNE.speedBoost);
+  R.speedFx = clamp(P.speedRatio, 0, 1) * (P.paused ? 0 : 1);
   cameraUpdate(P.cam, {
     x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
     speedRatio: P.speedRatio, falling: v.falling, snap: P.snap,
