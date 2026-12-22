@@ -3842,7 +3842,7 @@ void main() {
   float wrap = clamp((dot(n, l) + 0.4) / 1.4, 0.0, 1.0);
   wrap = wrap * wrap * (3.0 - 2.0 * wrap);
   vec3 fill = mix(u_below, u_upper, n.y * 0.5 + 0.5);
-  vec3 col = base * (u_sunCol * wrap * 0.75 + fill * 0.7) * mix(vec3(0.62, 0.6, 0.95), vec3(1.0), wrap);
+  vec3 col = base * (u_sunCol * wrap * 0.75 + fill * 0.95) * mix(vec3(0.74, 0.72, 0.96), vec3(1.0), wrap); // (the clouds below bounce light up onto the undersides)
   vec3 v = normalize(u_eye - v_pos);
   float rimF = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   col += u_sunCol * rimF * 0.25 * wrap;

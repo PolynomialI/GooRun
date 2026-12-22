@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 15**
+- Islands above the bridge show their undersides, and in the bright World 4 sky they still hung as near-black cones (pixel 61/76/95) → more light bounced up from the clouds below and a lighter shadow tint; the same spot now reads 88/105/115. Night worlds barely change, since their clouds are dark.
+
 **Dec 22, pass 14**
 - The respawn was silent → a soft rising goo blip (240 → 720 Hz in 0.09 s, with a low thump), peak −15.3 dBFS, level with a hard landing (−15.0) and the fall whoosh (−16.7). Sound check renders 45 s per song now (70 s ran past 10 minutes on a busy machine).
 
