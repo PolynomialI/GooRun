@@ -52,7 +52,10 @@ void main() {
   if (u_kind >= 4) {
     float camD = length(u_eye - v_pos);
     float reached = 1.0 - smoothstep(u_blobZ + 0.2, u_blobZ + 1.2, v_pos.z);
-    keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.7 * reached);
+    // once the blob is past them they only stand between the camera and the blob: nearly gone
+    // (Dec 22: a row of passed gates at 30% covered the screen in the duck spots)
+    float passed = 1.0 - smoothstep(u_blobZ - 1.4, u_blobZ - 0.3, v_pos.z);
+    keep = min(smoothstep(0.7, 2.0, camD), 1.0 - 0.7 * reached - 0.24 * passed);
     if (u_pass == 0 && keep < 0.995) discard;
     if (u_pass == 1 && (keep >= 0.995 || keep < 0.02)) discard;
   }

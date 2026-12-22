@@ -1,5 +1,2 @@
-w1/8     js 0.10 / 0.30 / 3.20 ms  draws 16  inst 1289  tris 214k  alloc 0 B/frame  worst at frame 57 (z 32)
-   top: 
-endless  js 0.10 / 0.20 / 7.60 ms  draws 14  inst 1366  tris 243k  alloc 0 B/frame  worst at frame 331 (z 76)
-   top: 
-heap in use at the end: 3.9 MB of 6.8 MB
+endless  js 0.20 / 1.90 / 13.80 ms  draws 14  inst 1366  tris 243k  alloc 0 B/frame  worst at frame 237 (z 61)
+heap in use at the end: 5.3 MB of 9.3 MB

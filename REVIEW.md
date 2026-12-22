@@ -42,6 +42,10 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 11**
+- Ability spots: in the penguin's duck spot, the gates it had already slid under stayed 30% visible between the camera and the blob and covered most of the screen → gates the blob is past fade to 6%.
+- Perf showed one 21–27 s frame in World 3, World 5 and endless. Traced to the test's heap profiler (sampling every 128 bytes, counting objects freed by major GCs): with it off, the worst frame is 14–25 ms on this machine, median 0.2–0.3 ms. `shoot perf` now times every level first and samples allocations in a second round (every 512 bytes).
+
 **Dec 22, pass 10**
 - Settings: the browser's own sliders were 3 px lines, hard to hit on a phone → candy sliders, a 0.5 em pink track and a 1.35 em cream knob.
 - Closet: since the blob is drawn 1.3× bigger, its tile ran into the name and colour buttons → camera 3.4 → 3.9 away and aimed lower; at 1100×720 the name now sits just under the tile (at 640×360 it still touches its lower edge).
