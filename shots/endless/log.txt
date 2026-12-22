@@ -2,6 +2,6 @@ at 300: world 1, speed 10.4 u/s, falls 0
 at 900: world 2, speed 11.4 u/s, falls 0
 at 1700: world 3, speed 12.6 u/s, falls 0
 at 2300: world 3, speed 13.4 u/s, falls 0
-results: {"mode":"results","best":2357,"drops":60,"total":220}
+results: {"mode":"results","best":2357,"drops":63,"total":223}
 at 300: world 1, speed 10.4 u/s, falls 0
-results: {"mode":"results","best":342,"drops":12,"total":172}
+results: {"mode":"results","best":343,"drops":11,"total":171}

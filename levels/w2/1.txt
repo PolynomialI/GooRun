@@ -4,7 +4,7 @@ speed  9.5
 sky    time=0.4 clouds=0.4
 shape  hex
 start  col=1
-wear   fill=0.84 seed=21 run=3 scale=2
+wear   fill=0.78 seed=21 run=4 scale=2
 
 pattern open
 ### ### ### ###
@@ -18,26 +18,26 @@ pattern ring
 
 // a whole floor of current, safe all round: feel the pull
 [[[ ### ### ###  x10
-!gen rows=6 seed=10106 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
+!gen rows=6 seed=10106 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 ]]] ### ### ###  x10
-!gen rows=8 seed=10119 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
+!gen rows=8 seed=10119 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 
 // now the current carries you towards a hole: lean the other way
 !hint right
 .[[ ### ### ###  x10
 o## ### ### ###  x2
-!gen rows=6 seed=10132 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
+!gen rows=6 seed=10132 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 !hint left
 ]]. ### ### ###  x10
 ##o ### ### ###  x2
-!gen rows=8 seed=10145 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
+!gen rows=8 seed=10145 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 
 // ride the current on purpose: it sweeps you across to the drops
 #]] ### ### ###
 #]o ### ### ###  x3
 .]o ### ### ###  x3
 ..o ### ### ###  x4
-!gen rows=8 seed=10158 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
+!gen rows=8 seed=10158 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 
@@ -47,12 +47,12 @@ run open x6
 run ring
 .:. ... ... ...
 run ring
-!gen rows=8 seed=10171 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
+!gen rows=8 seed=10171 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 ]]] ### ### ###  x6
 run ring
 run ring
 .:. ... ... ...
-!gen rows=10 seed=10184 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
+!gen rows=10 seed=10184 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 
 // the current pulls you up the wall; a golden drop waits on the ceiling for whoever lets it
 !hint wallL
@@ -61,7 +61,7 @@ run ring
 ... ### ### ###  x4
 ... ### #g# ###
 ... ### ### ###  x5
-!gen rows=10 seed=10197 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
+!gen rows=10 seed=10197 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 
@@ -70,22 +70,22 @@ run open x6
 ]]] ### ### ###  x5
 [[[ ### ### ###  x5
 ]]] ### ### ###  x5
-!gen rows=6 seed=10210 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
+!gen rows=6 seed=10210 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 // the floor narrows to one lane of current over the sky
 #[# ... ... ...  x6
 .[. ... ... ...  x8
 .o. ... ... ...  x2
 #o# ### ### ###  x4
-!gen rows=8 seed=10223 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
+!gen rows=8 seed=10223 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // a golden drop on a lane the current would steal you from
 .#] ### ### ###  x6
 .#G ### ### ###
 .#] ### ### ###  x4
 .## ### ### ###  x2
-!gen rows=12 seed=10236 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x12
+!gen rows=12 seed=10236 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x12
 // current on the walls too
 ### ]]] ### [[[  x10
-!gen rows=6 seed=10249 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
+!gen rows=6 seed=10249 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 !check col=1
 run open x6
 
@@ -93,13 +93,13 @@ run open x6
 [[. ### ### ###  x6
 [[[ ### ### ###  x3
 .]] ### ### ###  x6
-!gen rows=6 seed=10262 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
+!gen rows=6 seed=10262 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x6
 run ring
 .G. ... ... ...
 run ring
-!gen rows=6 seed=10275 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
+!gen rows=6 seed=10275 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x6
 o#o ### ### ###  x4
-!gen rows=10 seed=10288 fill=0.68 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
+!gen rows=10 seed=10288 fill=0.61 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x10
 // out onto the bridge, the moon ahead
 ### ... ... ...  x16
 #o# ... ... ...  x4

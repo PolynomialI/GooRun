@@ -314,8 +314,8 @@ function moverCorner(P, a, D, o, z) {
 }
 
 // The goo body (head on a body, legs, arms) is slimmer than the old ball, so it is drawn a little
-// bigger to read as well from the chase camera at 640x360 (visual only; physics keep TUNE.radius).
-const BLOB_DRAW_SCALE = 1.15;
+// bigger (1.3x) to read as well as the old ball from the chase camera (visual only; physics keep TUNE.radius).
+const BLOB_DRAW_SCALE = 1.3;
 function drawBlob(R, b) {
   const gl = R.gl, p = R.pBlob, u = p.u;
   gl.useProgram(p.prog);

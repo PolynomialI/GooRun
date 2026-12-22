@@ -4,7 +4,7 @@ speed  10
 sky    time=0.55 clouds=0.3
 shape  hex
 start  col=1
-wear   fill=0.81 seed=24 run=3 scale=2
+wear   fill=0.75 seed=24 run=4 scale=2
 
 pattern open
 ### ### ### ###
@@ -26,7 +26,7 @@ pattern bridge
 .'. ... ... ...
 .'. ... ... ...
 .:. ... ... ...
-!gen rows=8 seed=10409 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
+!gen rows=8 seed=10409 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // pads on two lanes; the current picks which one you hit
 ]]] ### ### ###  x6
 ^#^ ### ### ###
@@ -34,7 +34,7 @@ pattern bridge
 '.' ... ... ...
 '.' ... ... ...
 :.: ... ... ...
-!gen rows=10 seed=10422 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
+!gen rows=10 seed=10422 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 
@@ -74,7 +74,7 @@ run open x6
 ]]] ### ### ###  x2
 #.# ### ### ###  x4
 o#o ### ### ###  x4
-!gen rows=6 seed=10435 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
+!gen rows=6 seed=10435 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x6
 #^# ### ### ###
 .:. ... ... ...
 .'. ... ... ...
@@ -84,8 +84,8 @@ o#o ### ### ###  x4
 .G. ... ... ...
 .:. ... ... ...
 ... ... ... ...
-!gen rows=8 seed=10448 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
-!gen rows=10 seed=10461 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
+!gen rows=8 seed=10448 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x8
+!gen rows=10 seed=10461 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x10
 // pads on the walls: bounce from wall to wall over a floor of sky
 ... ^## ### ##^  x2
 ... ### ### ###  x6
@@ -93,7 +93,7 @@ o#o ### ### ###  x4
 ... #^# ### #^#
 ... ... ... ...  x4
 ... ### ### ###  x8
-!gen rows=8 seed=10474 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
+!gen rows=8 seed=10474 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // currents feed a row of pads; ride the arc through the drops
 ]]] ### ### ###  x4
 #^# ### ### ###
@@ -105,7 +105,7 @@ o#o ### ### ###  x4
 .'. ... ... ...
 .'. ... ... ...
 .:. ... ... ...
-!gen rows=10 seed=10487 fill=0.66 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
+!gen rows=10 seed=10487 fill=0.59 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 

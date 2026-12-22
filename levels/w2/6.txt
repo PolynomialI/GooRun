@@ -4,7 +4,7 @@ speed  10
 sky    time=0.62 clouds=0.45
 shape  hex
 start  col=1
-wear   fill=0.8 seed=26 run=4 scale=2
+wear   fill=0.74 seed=26 run=4 scale=2
 
 pattern sq
 ### ### ### ###
@@ -84,7 +84,7 @@ run sq x8
 ### .## ]]] ###  x4
 ### ### .## ]]]  x4
 ]]] ### ### .##  x4
-!gen rows=6 seed=10611 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=10611 fill=0.58 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was ### ### ### ###  x6
 #o# ### ### ###  x4
 run sq x8
 // last: a current bridge to the finish, a golden drop at its end

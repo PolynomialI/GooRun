@@ -204,8 +204,8 @@ void main() {
   if (sw == 1) {        // Sunset Candy: a candy-striped planet with a sugar ring
     c = planet(c, d, normalize(vec3(-0.34, 0.15, 0.9)), 0.12, vec3(1.0, 0.5, 0.72), vec3(1.0, 0.86, 0.62), 30.0, vec3(1.0, 0.9, 0.95), 0.35, sunD);
   } else if (sw == 2) { // Lagoon Dusk: a pale banded giant and a small second moon
-    c = planet(c, d, normalize(vec3(0.38, 0.16, 0.9)), 0.15, vec3(1.0, 0.6, 0.5), vec3(1.0, 0.86, 0.68), 18.0, vec3(0.85, 1.0, 0.95), -0.3, sunD);
-    c = planet(c, d, normalize(vec3(0.12, 0.3, 0.92)), 0.03, vec3(1.0, 0.85, 0.8), vec3(0.9, 0.7, 0.75), 6.0, vec3(0.0), 0.0, sunD);
+    c = planet(c, d, normalize(vec3(0.3, 0.07, 0.95)), 0.15, vec3(1.0, 0.6, 0.5), vec3(1.0, 0.86, 0.68), 18.0, vec3(0.85, 1.0, 0.95), -0.3, sunD);
+    c = planet(c, d, normalize(vec3(0.08, 0.2, 0.95)), 0.03, vec3(1.0, 0.85, 0.8), vec3(0.9, 0.7, 0.75), 6.0, vec3(0.0), 0.0, sunD);
   } else if (sw == 3) { // Aurora Night: shooting stars now and then
     for (int i = 0; i < 3; i++) {
       float fi = float(i), per = 4.0 + fi * 1.7, k = floor((t + fi * 2.3) / per), ph = fract((t + fi * 2.3) / per);
@@ -604,6 +604,8 @@ void main() {
     topCol = mix(topCol, vec3(1.0, 0.95, 0.85), touched * 0.2 * (1.0 - crack));
     rimCol = mix(pale, tAcc, 0.35); sideCol = mix(pale, cut, 0.5);
     sheen = 0.08;
+    // keep it lighter than the world's plain tiles in every light (night worlds and glass included)
+    glow += pale * (0.22 * (1.0 - crack)) * top;
   } else if (type == 9 || type == 10) {              // beat tiles: A has a ring inset, B a diamond; it shrinks over the beat
     vec3 bc = type == 9 ? C_BEAT_A : C_BEAT_B;
     bool on = v_state >= 1.0;

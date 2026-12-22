@@ -4,7 +4,7 @@ speed  10
 sky    time=0.5 clouds=0.45
 shape  hex
 start  col=0
-wear   fill=0.82 seed=23 run=3 scale=2
+wear   fill=0.76 seed=23 run=4 scale=2
 
 pattern hx
 ## ## ## ## ## ##

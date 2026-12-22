@@ -53,7 +53,7 @@ function endlessText(chunksText, seed, rows) {
     if (row > 60 && row < total - 80 && rng() < ENDLESS.genChance) {
       const t = tierMax, n = 28 + Math.floor(rng() * 28);
       const fill = [0, 0.62, 0.52, 0.44][t], width = t === 1 ? 3 : 2;
-      const g = `!gen rows=${n} seed=${1 + Math.floor(rng() * 99999)} fill=${fill} width=${width} wiggle=${(0.3 + rng() * 0.35).toFixed(2)} gaps=${[0, 0.25, 0.4, 0.55][t]} maxgap=${t === 3 ? 3 : 2} scale=${(2 + rng()).toFixed(1)} drops=4`;
+      const g = `!gen rows=${n} seed=${1 + Math.floor(rng() * 99999)} fill=${fill} width=${width} wiggle=${(0.3 + rng() * 0.35).toFixed(2)} gaps=${[0, 0.25, 0.4, 0.55][t]} maxgap=${t + 2}${t >= 2 ? ' shift=' + (t - 1) : ''} scale=${(2 + rng()).toFixed(1)} drops=4`;
       const shape = t >= 2 && rng() < 0.6 ? 'round12' : null;
       if (shape) out.push(`!morph ${shape} 6`, '############  x6', g, '!morph hex 6', '############  x6');
       else out.push(g);

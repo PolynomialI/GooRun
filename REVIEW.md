@@ -42,6 +42,16 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 5 (owner: "keep improving everything")**
+- Page replays of all 40 levels: 0 falls, 3/3 golds, console clean at both sizes (Worlds 2–5 had only been replayed in Node since the overhaul).
+- Drops: a drop-hungry bot collects 87–96% of each level's drops (w1/5 53/61, w2/3 54/56, w4/3 42/49), so the new jump didn't strand them; the low counts on the review paths are just the shortest route.
+- Crumble read darker than the tiles round it in Aurora Night (glassy ice tiles outshone it) → a little inner light on its uncracked parts; now paler in every world.
+- From the chase camera the slimmer goo body was about half the width of the old ball → drawn 1.3×.
+- World 2's ringed planet sat half off the top of the bridge view → lowered (elevation 0.16 → 0.07).
+- Endless generated stretches still used breaks of 2–3 rows (the old jump) → 2–5 rows by tier, with sideways steps from tier 2; two 1500-row runs re-proven.
+- Difficulty score (open % + narrow % + jumps/min ÷ 2): World 2 averaged 45.4, under World 1's 47.8 → World 2's worn run-ups now break (gaps 0.15, up to 3 rows) and lose more side tiles; w1/7's generated stretches and w4/3's eased. All 14 changed levels re-proven with 3/3 golds and their side routes.
+- Gel-style life: arms on a spring; eyes squint after a bump and at the finish.
+
 **Dec 21, pass 4 (goo bodies)**
 - Closet shots of all 8 at 1100×720 (front and three-quarter), screens at both sizes, side and chase shots of a jump.
 - First try had no neck: the chest and head overlapped too much → chest lowered, head blend k 0.16 → 0.1. Snail shell was hidden inside the foot → body frame enlarged. In the air the long arms spread into a T → arms reach forward, legs tuck. At 640×360 the slimmer body was hard to see → drawn 1.15× bigger (visual only).

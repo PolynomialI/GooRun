@@ -152,6 +152,11 @@ function playVisuals(P, dt, alpha) {
   b.wob = 0.012 + Math.min(0.03, Math.abs(v.sqv) * 0.0035);
   P.blinkT -= dt;
   b.blink = P.blinkT < 0.12 && P.blinkT > 0 ? Math.sin((P.blinkT / 0.12) * Math.PI) : 0;
+  // a squint that says something: screwed shut for a moment after bumping a bar, a happy squint at
+  // the finish (after the gel references: the face reacts)
+  P.squintT = Math.max(0, (P.squintT || 0) - dt);
+  const happy = P.finishT != null && R.time - P.finishT < 2.5 ? 0.6 : 0;
+  b.blink = Math.max(b.blink, P.squintT > 0 ? 0.9 : 0, happy);
   if (P.blinkT <= 0) P.blinkT = 2.5 + hash01(Math.floor(R.time * 10)) * 3;
   b.lookX = clamp(v.vl / TUNE.steerMax, -1, 1); b.lookY = clamp(v.vh * 0.08, -1, 1);
   const L = P.look;
@@ -196,6 +201,14 @@ function limbPose(P, b, v, dt) {
   legL = legL * g + aLegL * P.airV; legR = legR * g + aLegR * P.airV;
   armL = armL * g + aArmL * P.airV; armR = armR * g + aArmR * P.airV;
   armOut = armOut * g + aOut * P.airV; legOut = legOut * g + 0.12 * P.airV;
+  // arms hang on a spring (after the gel references): a landing or take-off jolts them and they
+  // swing and settle in two or three wobbles instead of snapping to the pose
+  const sp = P.armSp || (P.armSp = { x: 0, v: 0, vh: v.vh });
+  const acc = clamp((v.vh - sp.vh) / Math.max(dt, 1e-3), -600, 600);
+  sp.vh = v.vh;
+  sp.v += (-170 * sp.x - 2 * 0.3 * Math.sqrt(170) * sp.v - acc * 0.0045) * dt;
+  sp.x = clamp(sp.x + sp.v * dt, -0.7, 0.7);
+  armOut += sp.x * 0.9; armL += sp.x * 0.45; armR += sp.x * 0.45; legOut += Math.max(0, -sp.x) * 0.25;
   b.legL = legL; b.legR = legR; b.armL = armL; b.armR = armR; b.armOut = armOut; b.legOut = legOut;
 }
 
@@ -274,6 +287,7 @@ function playEvent(P, e) {
       break;
     }
     case EV.BUMP: {
+      P.squintT = 0.45;
       for (let i = 0; i < 7; i++) {
         const ang = (i / 7) * Math.PI * 2;
         fxSpawn(R, 2, p.x + nx * 0.8, p.y + ny * 0.8, p.z + 0.4, rx * Math.cos(ang) * 2 + nx * Math.sin(ang) * 2, ry * Math.cos(ang) * 2 + ny * Math.sin(ang) * 2, p.vz,

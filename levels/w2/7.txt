@@ -4,7 +4,7 @@ speed  10.5
 sky    time=0.68 clouds=0.4
 shape  hex
 start  col=1
-wear   fill=0.79 seed=27 run=4 scale=2
+wear   fill=0.73 seed=27 run=4 scale=2
 
 pattern open
 ### ### ### ###
@@ -23,13 +23,13 @@ run ring
 run ring
 run ring
 .:. ... ... ...
-!gen rows=10 seed=10712 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
+!gen rows=10 seed=10712 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 // a crumbling floor with a current: don't let it drag you back
 %%% ### ### ###  x10
 [[[ ### ### ###  x2
 %%% ### ### ###  x6
 o#o ### ### ###  x4
-!gen rows=8 seed=10725 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
+!gen rows=8 seed=10725 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 
@@ -40,30 +40,30 @@ mmm ... ... ...  x8
 mmm ... ... ...  x8
 ### ... ... ...  x2
 #o# ... ... ...  x4
-!gen rows=8 seed=10738 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
+!gen rows=8 seed=10738 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // a golden drop on a crumbling side path; the safe lane has a current
 %%g ### ### ###
 %%% ### ### ###  x8
 ]]] ### ### ###  x4
-!gen rows=8 seed=10751 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
+!gen rows=8 seed=10751 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
 // speed strip over a long ring gap
 >>> ### ### ###  x2
 run ring
 run ring
 .:. ... ... ...
 .:. ... ... ...
-!gen rows=8 seed=10764 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
+!gen rows=8 seed=10764 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x8
 // a long slide on the walls: speed strips on the right wall, crumble on the floor
 %%% >>> ### ###  x10
 %%% ### ### ###  x6
 ... ### ### ###  x10
 ... #o# ### ###  x4
-!gen rows=6 seed=10777 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=10777 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was ### ### ### ###  x6
 // movers on the walls, a current on the floor between them
 ### mmm ]]] mmm  x8
 ### ### ### ###  x4
-!gen rows=8 seed=10790 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
-!gen rows=8 seed=10803 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
+!gen rows=8 seed=10790 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x8
+!gen rows=8 seed=10803 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was run open x8
 !check col=1
 run open x6
 // crumble in stripes: run across them before they go; a golden drop on the last stripe
@@ -72,20 +72,20 @@ run open x6
 %%% %%% %%% ###  x3
 %g% %%% %%% ###
 o#o ### ### ###  x4
-!gen rows=8 seed=10816 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
+!gen rows=8 seed=10816 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=3 drops=0   // worn: was run open x8
 // currents on all four faces, turning you round
 ]]] ]]] ]]] ]]]  x8
 ... ]]] ]]] ]]]  x6
 ... ... ]]] ]]]  x6
 ... ... #o# ###  x4
-!gen rows=10 seed=10829 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
+!gen rows=10 seed=10829 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2 drops=0   // worn: was run open x10
 !check col=1
 run open x6
 // last: crumble, speed and a mover, a golden drop on the mover
 %%% ### ### ###  x6
 >>> ### ### ###  x2
 ... ... ... ...  x3
-!gen rows=6 seed=10842 fill=0.65 width=5 wiggle=0.15 gaps=0 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
+!gen rows=6 seed=10842 fill=0.58 width=5 wiggle=0.15 gaps=0.15 maxgap=3 funnel=0 edge=1 scale=2.5 drops=0   // worn: was ### ### ### ###  x6
 mmm ... ... ...  x8
 ### ... ... ...  x2
 ... ... ... ...
