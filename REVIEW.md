@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 17**
+- The cloud sea below the bridges was a flat noise print → the slope of the cloud heights (two more noise samples a pixel) lights each billow from the sun's side, with the shaded sides 14% darker. Checked in all five worlds.
+
 **Dec 22, pass 16 (owner: performance can wait)**
 - Added post effects (`src/render/post.js`): the scene draws into a 4× antialiased offscreen buffer; bright parts are blurred at half and quarter size and screen-blended back (glow), with a 6% colour lift and a soft vignette. Per world (palette `bloom`, `bloomKnee`): Neon Storm strongest (0.65/0.8, knee 0.6), Sunset Candy and Citrus Noon lightest (knee 0.88–0.9), because at the default strength World 1's pastel sky washed out to white. Off on the "low" quality setting (new `shoot quality` check: low off, auto and high on). Cost: one extra full-size resolve and 8 small fullscreen passes a frame.
 
