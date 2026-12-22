@@ -664,6 +664,11 @@ void main() {
     } else if (wi == 3) {                // Aurora Night: frost veins and the odd glint
       float vein = rstep(0.05, 0.0, cellEdge(q * 3.0, 5.0));
       topCol = mix(topCol, vec3(0.95, 0.98, 1.0), vein * 0.4 * top);
+      // clear ice: cold blue depths under the surface, lit cyan where the cloudy patches thin out
+      // (Dec 22: the tiles read as grey slate)
+      float deep = fbm(q * 1.3 + 7.0);
+      topCol = mix(topCol, topCol * vec3(0.78, 0.9, 1.08), smoothstep(0.35, 0.7, deep) * top);
+      glow += vec3(0.35, 0.75, 1.0) * smoothstep(0.55, 0.8, deep) * 0.1 * top;
       vec2 gc = floor(q * 6.0);
       float gl = pow(max(0.0, sin(t * 1.7 + hash12(gc) * 40.0)), 60.0) * step(0.82, hash12(gc + 3.0));
       glow += vec3(0.85, 0.95, 1.0) * gl * 0.7 * top * rstep(0.2, 0.0, length(fract(q * 6.0) - 0.5));

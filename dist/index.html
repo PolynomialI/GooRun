@@ -2346,6 +2346,11 @@ void main() {
     } else if (wi == 3) {                // Aurora Night: frost veins and the odd glint
       float vein = rstep(0.05, 0.0, cellEdge(q * 3.0, 5.0));
       topCol = mix(topCol, vec3(0.95, 0.98, 1.0), vein * 0.4 * top);
+      // clear ice: cold blue depths under the surface, lit cyan where the cloudy patches thin out
+      // (Dec 22: the tiles read as grey slate)
+      float deep = fbm(q * 1.3 + 7.0);
+      topCol = mix(topCol, topCol * vec3(0.78, 0.9, 1.08), smoothstep(0.35, 0.7, deep) * top);
+      glow += vec3(0.35, 0.75, 1.0) * smoothstep(0.55, 0.8, deep) * 0.1 * top;
       vec2 gc = floor(q * 6.0);
       float gl = pow(max(0.0, sin(t * 1.7 + hash12(gc) * 40.0)), 60.0) * step(0.82, hash12(gc + 3.0));
       glow += vec3(0.85, 0.95, 1.0) * gl * 0.7 * top * rstep(0.2, 0.0, length(fract(q * 6.0) - 0.5));
@@ -3232,7 +3237,7 @@ const WORLDS = [
     zenith: hex('#060a22'), upper: hex('#11204e'), horizon: hex('#2e4f8e'), below: hex('#1d2d62'), deep: hex('#0a1030'),
     sunCol: hex('#dfe9ff'), sunEl: 0.3, sunAz: 0.42, sunSize: 0.045, glow: 0.45,
     cloudCol: hex('#6a84c4'), cloudShade: hex('#1f2d60'),
-    tileBase: hex('#a9b6d2'), tileAccent: hex('#dfe8f8'), tileSeam: hex('#4f6290'), tileStyle: [0, 0],
+    tileBase: hex('#b4cdee'), tileAccent: hex('#eef6ff'), tileSeam: hex('#4a68a6'), tileStyle: [0, 0],
     memCol: hex('#7af0c8'), memDone: hex('#f0a8ff'),
     islandTop: hex('#f6f9ff'), islandRock: hex('#4a5f8f'), islandRock2: hex('#222d58'), islands: [1.4, 2.2, 1, 1],
     fog: [24, 140],

@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 12**
+- World 3 (Aurora Night) tiles read as grey slate → icier base colour (#a9b6d2 → #b4cdee) and cold blue depths under the surface with a faint cyan glow where the frost thins. Tunnel shot: mean saturation 72 → 89, brightness 151 → 168 (of 255).
+
 **Dec 22, pass 11**
 - Ability spots: in the penguin's duck spot, the gates it had already slid under stayed 30% visible between the camera and the blob and covered most of the screen → gates the blob is past fade to 6%.
 - Perf showed one 21–27 s frame in World 3, World 5 and endless. Traced to the test's heap profiler (sampling every 128 bytes, counting objects freed by major GCs): with it off, the worst frame is 14–25 ms on this machine, median 0.2–0.3 ms. `shoot perf` now times every level first and samples allocations in a second round (every 512 bytes).

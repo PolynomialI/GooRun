@@ -43,7 +43,7 @@ const WORLDS = [
     zenith: hex('#060a22'), upper: hex('#11204e'), horizon: hex('#2e4f8e'), below: hex('#1d2d62'), deep: hex('#0a1030'),
     sunCol: hex('#dfe9ff'), sunEl: 0.3, sunAz: 0.42, sunSize: 0.045, glow: 0.45,
     cloudCol: hex('#6a84c4'), cloudShade: hex('#1f2d60'),
-    tileBase: hex('#a9b6d2'), tileAccent: hex('#dfe8f8'), tileSeam: hex('#4f6290'), tileStyle: [0, 0],
+    tileBase: hex('#b4cdee'), tileAccent: hex('#eef6ff'), tileSeam: hex('#4a68a6'), tileStyle: [0, 0],
     memCol: hex('#7af0c8'), memDone: hex('#f0a8ff'),
     islandTop: hex('#f6f9ff'), islandRock: hex('#4a5f8f'), islandRock2: hex('#222d58'), islands: [1.4, 2.2, 1, 1],
     fog: [24, 140],
