@@ -321,6 +321,14 @@ function makeAudio() {
         n.connect(lp); lp.connect(g); g.connect(A.sfxBus); n.start(t, 0, 0.8);
         break;
       }
+      case 'pop': { // back at the checkpoint: a wet blip that rises, under the splash
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.09);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        o.connect(g); g.connect(A.sfxBus); o.start(t); o.stop(t + 0.2);
+        thump(t + 0.02, 150, 0.05);
+        break;
+      }
       case 'tap': {
         const o = c.createOscillator(), g = c.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.05);

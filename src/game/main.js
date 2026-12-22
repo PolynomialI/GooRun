@@ -160,6 +160,7 @@ function gameSound(e) {
     case EV.LAND: if (e.a > 2.5) A.play('land', e.a / 20); break;
     case EV.BOUNCE: A.play('boing'); break;
     case EV.FALL: A.play('fall'); break;
+    case EV.RESPAWN: A.play('pop'); break;
     case EV.FINISH: A.play('finish'); break;
     case EV.PICK: if (e.b === ITEM.GOLD) A.play('gold'); break;
   }

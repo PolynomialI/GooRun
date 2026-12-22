@@ -17,15 +17,15 @@ export default {
         const db = (x) => (x > 0 ? 20 * Math.log10(x) : -999);
         return { peak: db(peak), rms: db(Math.sqrt(sum / n)) };
       };
-      for (const [name, k] of [['land', 0.3], ['land', 1], ['boing'], ['gold'], ['fall'], ['finish'], ['tap']]) {
+      for (const [name, k] of [['land', 0.3], ['land', 1], ['boing'], ['gold'], ['fall'], ['pop'], ['finish'], ['tap']]) {
         const off = new OfflineAudioContext(2, sr * 2, sr);
         const S = makeAudio(); S.attach(off, true); S.setVolumes({ music: 0.6, sfx: 0.8 });
         S.play(name, k, 0.1);
         out.push(Object.assign({ what: name + (k != null ? ' ' + k : '') }, stats(await off.startRendering(), 0)));
       }
       for (let w = 0; w <= 6; w++) {
-        // 70 s, and the main part (after 25 s) on its own, so a quiet intro can't hide a loud song
-        const sec = 70;
+        // 45 s, and the main part (after 25 s) on its own, so a quiet intro can't hide a loud song
+        const sec = 45;
         const off = new OfflineAudioContext(2, sr * sec, sr);
         const S = makeAudio(); S.attach(off, true); S.setVolumes({ music: 0.6, sfx: 0.8 });
         S.music(w); S.scheduleUntil(sec - 1);

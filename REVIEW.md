@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 14**
+- The respawn was silent → a soft rising goo blip (240 → 720 Hz in 0.09 s, with a low thump), peak −15.3 dBFS, level with a hard landing (−15.0) and the fall whoosh (−16.7). Sound check renders 45 s per song now (70 s ran past 10 minutes on a busy machine).
+
 **Dec 22, pass 13**
 - Falls (new `shoot fall`: w1/1 run straight into its first hole): the blob vanished below, then appeared at the checkpoint with a hard cut → it pops in from 35% size, overshoots ~6% at 0.25 s and settles by 0.45 s, flinging a ring of 10 goo drops.
 

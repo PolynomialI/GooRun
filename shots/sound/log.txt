@@ -1,18 +1,19 @@
 | Sound | Peak (dBFS) | Loudness, RMS (dBFS) | Music after 25 s, RMS |
 | --- | --- | --- | --- |
-| land 0.3 | -24.1 | -50.2 |  |
-| land 1 | -14.9 | -40.6 |  |
-| boing | -12.5 | -33.4 |  |
-| gold | -17.9 | -36.6 |  |
-| fall | -17.6 | -41.4 |  |
-| finish | -12.8 | -30.6 |  |
-| tap | -25.1 | -53.2 |  |
-| music bounce (menus) | -14.9 | -26.3 | -26.3 |
-| music pop (Sunset Candy) | -11.4 | -26.3 | -26.3 |
-| music lofi (Lagoon Dusk) | -14.2 | -26.7 | -26.8 |
-| music dream (Aurora Night) | -14.9 | -26.4 | -26.4 |
-| music house (Citrus Noon) | -12.1 | -26.5 | -26.5 |
-| music synthwave (Neon Storm) | -8.8 | -26.5 | -26.4 |
-| music hype (endless and levels 4, 8) | -12.1 | -24.6 | -24.5 |
+| land 0.3 | -25.1 | -50.3 |  |
+| land 1 | -15.0 | -40.5 |  |
+| boing | -12.5 | -33.3 |  |
+| gold | -17.8 | -36.6 |  |
+| fall | -16.7 | -41.2 |  |
+| pop | -15.3 | -39.2 |  |
+| finish | -13.0 | -30.7 |  |
+| tap | -25.1 | -53.1 |  |
+| music bounce (menus) | -15.1 | -26.4 | -26.5 |
+| music pop (Sunset Candy) | -12.8 | -26.2 | -26.1 |
+| music lofi (Lagoon Dusk) | -14.0 | -26.5 | -26.7 |
+| music dream (Aurora Night) | -15.3 | -26.8 | -26.9 |
+| music house (Citrus Noon) | -12.0 | -26.6 | -26.6 |
+| music synthwave (Neon Storm) | -10.3 | -26.3 | -26.1 |
+| music hype (endless and levels 4, 8) | -12.1 | -25.1 | -25.6 |
 audio context before any input: none; after a key press: running
 master gain while an ad plays: 0.001
