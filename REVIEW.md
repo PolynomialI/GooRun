@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 19**
+- A level opened with a cut straight to the chase view → the camera starts 3.2 higher and 7 further back (outside the tunnel mouth at the start of a level) and settles behind the blob over 1.1 s while the run begins (new `shoot intro`). Respawns don't repeat it.
+
 **Dec 22, pass 18**
 - Close up, each tile's dome showed an X of creases from its corners to its middle (the top ring was nearly square, then a fan) → two more rings near the top that turn round, and 5 segments per corner instead of 3. About twice the triangles per near tile (far tiles keep the plain version).
 

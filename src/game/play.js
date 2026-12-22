@@ -84,6 +84,13 @@ function playVisuals(P, dt, alpha) {
     x: v.x, y: v.y, z: v.z, nx: v.nx, ny: v.ny, cx: v.cx, cy: v.cy, h: v.h, vz: v.vz,
     speedRatio: P.speedRatio, falling: v.falling, snap: P.snap,
   }, dt);
+  // opening swoop (Dec 22): the camera starts high and further back and settles behind the blob
+  // over the first second of a run, so a level opens on a view down the tunnel instead of a cut
+  P.introT = (P.introT || 0) + dt;
+  if (P.introT < 1.1) {
+    const k = 1 - smoothstep01(P.introT, 0, 1.1), c = P.cam;
+    c.eye[0] += c.up[0] * 3.2 * k; c.eye[1] += c.up[1] * 3.2 * k; c.eye[2] -= 7 * k;
+  }
   if (P.snap) R.effects.trailLast = null;
   effectsUpdate(R.effects, P, R.time);
   // wind streaks flowing past at high speed (the speed "stretch trail" read from a chase camera)
