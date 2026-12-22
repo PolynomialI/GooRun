@@ -3225,7 +3225,7 @@ const WORLDS = [
     zenith: hex('#2c2266'), upper: hex('#6448a6'), horizon: hex('#46cbbd'), below: hex('#3a8fa6'), deep: hex('#262a68'),
     sunCol: hex('#f0fff2'), sunEl: 0.13, sunAz: -0.32, sunSize: 0.055, glow: 0.62,
     cloudCol: hex('#a3e8de'), cloudShade: hex('#5a55a8'),
-    tileBase: hex('#aef0ff'), tileAccent: hex('#ff8a70'), tileSeam: hex('#d8604c'), tileStyle: [0, 0],
+    tileBase: hex('#aef0ff'), tileAccent: hex('#ff8a8a'), tileSeam: hex('#ff6f8e'), tileStyle: [0, 0],
     memCol: hex('#ff7f6e'), memDone: hex('#fff0a8'),
     islandTop: hex('#cdf4e8'), islandRock: hex('#5a78b8'), islandRock2: hex('#38387e'), islands: [1.6, 2.6, 0.75, 1],
     fog: [24, 145],
@@ -6308,7 +6308,9 @@ function tick(dt, inputOverride) {
 // sits in the upper middle of the screen, clear of the name and colour buttons.
 function closetCam(P) {
   const a = Math.sin(GAME.closetT * 0.6) * 0.6;
-  P.camOverride = [Math.sin(a) * 3.9, 0.7, Math.cos(a) * 3.9, 38, -0.62]; // (Dec 22: further and aimed lower, so the 1.3x blob and its tile clear the name)
+  // short screens (phones held sideways): the buttons take more of the height, so pull back further
+  const d = window.innerHeight < 460 ? 4.4 : 3.9, lo = window.innerHeight < 460 ? -0.82 : -0.62;
+  P.camOverride = [Math.sin(a) * d, 0.7, Math.cos(a) * d, 38, lo]; // (Dec 22: further and aimed lower, so the 1.3x blob and its tile clear the name)
 }
 
 function blobLook(blob, colour) {

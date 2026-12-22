@@ -44,6 +44,8 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 
 **Dec 22, pass 12**
 - World 3 (Aurora Night) tiles read as grey slate → icier base colour (#a9b6d2 → #b4cdee) and cold blue depths under the surface with a faint cyan glow where the frost thins. Tunnel shot: mean saturation 72 → 89, brightness 151 → 168 (of 255).
+- World 2 tile sides read muddy brown under the blue light → pinker coral seams (#d8604c → #ff6f8e); a small change.
+- Closet at 640×360: the camera pulls back further on short screens (4.4 instead of 3.9); the name now only touches the tile's bottom edge by a few pixels.
 
 **Dec 22, pass 11**
 - Ability spots: in the penguin's duck spot, the gates it had already slid under stayed 30% visible between the camera and the blob and covered most of the screen → gates the blob is past fade to 6%.
