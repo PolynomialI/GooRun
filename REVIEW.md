@@ -42,6 +42,10 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 7**
+- Drops and rings were flat blue with one highlight → the blob's candy-jelly material (wrapped light, blue-violet shadow, light through the edge, wet highlight and a second glint, milky pass, candy rim).
+- Touch and pieces shots refreshed (they still showed the round blob).
+
 **Dec 22, pass 6**
 - Loading screen still showed the old round Goob (a CSS ball) → an SVG goo body: head, body, legs and arms melted together with a goo filter, fists and feet in the accent colour, arms swinging.
 - Close-ups: Penguin's flippers read as dark holes in its sides → flat paddles tipped out from the shoulders. Puffer's spikes were dots once the body shrank → 70% longer. Snail's eyes and stalks were tiny → 50% bigger. Fox's two cream cheeks looked like cotton balls → a pointed cream muzzle with a dark nose, eyes moved down to the front of the face.
