@@ -175,6 +175,9 @@ function showEndlessResults() {
   persist();
   GAME.mode = 'results';
   P.paused = true; P.idle = true;
+  // the run ended in a fall, so the chase camera is down in the void looking at tile undersides;
+  // behind the card, look down the middle of the tunnel instead (Dec 22)
+  P.camFree = [0, 0.35, -5, 0, 0, 14, 60];
   if (GAME.portal) GAME.portal.gameplayStop();
   GAME.ui.endlessResults(E.dist, rec);
 }

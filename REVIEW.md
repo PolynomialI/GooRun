@@ -42,6 +42,11 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 9**
+- Duck gate up close was a flat brown box on purple sticks, and its "duck" chevrons sat on the side faces nobody sees (the shader picked faces by world normal; the gate's local x runs along the tunnel) → rounded chocolate bar (new `softBox` mesh, 0.11 edge radius) with moulded squares, cream chevrons on the faces you run at, candy-stick legs.
+- Endless results: the run ends in a fall, so the card sat over tile undersides in the void → the camera looks down the middle of the tunnel behind the card.
+- Music loudness measured over 70 s: tracks ran from −29.4 to −24.0 dBFS (house and synthwave quietest) → per-track volumes set so the six world and menu tracks sit at −26.3 to −26.7; the hype track stays ~2 dB louder on purpose. Highest peak −8.8 dBFS. The sound check now also reports the part after 25 s.
+
 **Dec 22, pass 8**
 - Floating islands read as near-black shapes in Worlds 2, 3 and 5 → wrapped light, blue-violet shadow tint, sky colour round the edges, soft layers in the rock. Darkest 40% of an island's pixels: World 3 RGB 16/27/59 → 24/35/77, World 5 45/26/54 → 55/32/69.
 - Finish: the blob jogged through the portal as if nothing happened → both arms thrown up and waving for 2.2 s (raised sideways so the chase camera sees them). New `shoot finish` scenario: three shots on the way in, three of the burst.

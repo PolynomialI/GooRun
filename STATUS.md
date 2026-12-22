@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-22, polish pass 8 (islands, finish cheer, map and results screens; REVIEW.md log)._
+_Last updated: 2026-12-22, polish pass 9 (duck gate art, endless results view, music loudness; REVIEW.md log)._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -58,7 +58,7 @@ _Last updated: 2026-12-22, polish pass 8 (islands, finish cheer, map and results
   - Goo bodies: every blob is a head melted onto a body with legs, arms and round fists, after the owner's gel references, instead of one ball.
   - Jelly blob material, per-world tile textures, a pale cracked crumble tile, sky showpieces per world, a rounder bigger font (Fredoka, OFL), goo-blob level buttons, smaller pause and settings boxes, sparkle quality icons, the erase button removed, fading screens, the closet icon centred, tutorial arrows lifted off the floor.
 
-- Dec 22 polish passes 5–8: blob bodies, jelly drops, loading Goob, islands, finish cheer, map tray, results icons (details in REVIEW.md).
+- Dec 22 polish passes 5–9: blob bodies, jelly drops, loading Goob, islands, finish cheer, map tray, results icons, chocolate duck gate, even music loudness (details in REVIEW.md).
 
 ## What was checked and how
 | Check | How | Result |

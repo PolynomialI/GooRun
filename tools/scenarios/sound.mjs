@@ -24,17 +24,19 @@ export default {
         out.push(Object.assign({ what: name + (k != null ? ' ' + k : '') }, stats(await off.startRendering(), 0)));
       }
       for (let w = 0; w <= 6; w++) {
-        const sec = w === 6 ? 34 : 20; // the hype track's first drop comes at 15 s
+        // 70 s, and the main part (after 25 s) on its own, so a quiet intro can't hide a loud song
+        const sec = 70;
         const off = new OfflineAudioContext(2, sr * sec, sr);
         const S = makeAudio(); S.attach(off, true); S.setVolumes({ music: 0.6, sfx: 0.8 });
         S.music(w); S.scheduleUntil(sec - 1);
-        out.push(Object.assign({ what: 'music ' + TRACKS[w].name + ' (' + ['menus', 'Sunset Candy', 'Lagoon Dusk', 'Aurora Night', 'Citrus Noon', 'Neon Storm', 'endless and levels 4, 8'][w] + ')' }, stats(await off.startRendering(), 3)));
+        const buf = await off.startRendering(), all = stats(buf, 3), main = stats(buf, 25);
+        out.push({ what: 'music ' + TRACKS[w].name + ' (' + ['menus', 'Sunset Candy', 'Lagoon Dusk', 'Aurora Night', 'Citrus Noon', 'Neon Storm', 'endless and levels 4, 8'][w] + ')', peak: all.peak, rms: all.rms, main: main.rms });
       }
       return out;
     });
-    A.log('| Sound | Peak (dBFS) | Loudness, RMS (dBFS) |');
-    A.log('| --- | --- | --- |');
-    for (const x of r) A.log(`| ${x.what} | ${x.peak.toFixed(1)} | ${x.rms.toFixed(1)} |`);
+    A.log('| Sound | Peak (dBFS) | Loudness, RMS (dBFS) | Music after 25 s, RMS |');
+    A.log('| --- | --- | --- | --- |');
+    for (const x of r) A.log(`| ${x.what} | ${x.peak.toFixed(1)} | ${x.rms.toFixed(1)} | ${x.main != null ? x.main.toFixed(1) : ''} |`);
     const bad = r.filter((x) => x.peak > -1 || x.peak < -60);
     if (bad.length) throw new Error('silent or clipping: ' + bad.map((x) => x.what).join(', '));
     // the live context: none before input, running after a key press

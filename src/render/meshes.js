@@ -218,6 +218,25 @@ function makeMeshBuilder() {
       void base;
       return this;
     },
+    // a box with properly rounded edges (radius r): an icosphere pushed out onto the rounded box's surface
+    softBox(c, h, r, part, sub) {
+      const ico = icosphere(sub == null ? 4 : sub);
+      const base = data.length / 7;
+      const sd = (x, y, z) => {
+        const qx = Math.abs(x) - h[0] + r, qy = Math.abs(y) - h[1] + r, qz = Math.abs(z) - h[2] + r;
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+      };
+      for (const [x, y, z] of ico.pos) {
+        // march out from the centre to the surface along this direction
+        let t0 = 0, t1 = Math.hypot(h[0], h[1], h[2]) * 1.01;
+        for (let k = 0; k < 30; k++) { const tm = (t0 + t1) / 2; if (sd(x * tm, y * tm, z * tm) < 0) t0 = tm; else t1 = tm; }
+        const t = (t0 + t1) / 2, px = x * t, py = y * t, pz = z * t, e = 1e-3;
+        const n = norm3([sd(px + e, py, pz) - sd(px - e, py, pz), sd(px, py + e, pz) - sd(px, py - e, pz), sd(px, py, pz + e) - sd(px, py, pz - e)]);
+        data.push(c[0] + px, c[1] + py, c[2] + pz, n[0], n[1], n[2], part);
+      }
+      for (const [a, b, cc] of ico.tris) index.push(base + a, base + b, base + cc);
+      return this;
+    },
     // a smooth pill (capsule) from a to b with end radii ra and rb: a sphere split at its equator,
     // the lower half placed at a and the upper half at b
     pill(a, b, ra, rb, part, sub) {
@@ -288,7 +307,7 @@ function makeMeshBuilder() {
     },
   };
   // record each shape's ranges (a shape made of others, like a capped cylinder, records them too)
-  for (const k of ['ellipsoid', 'pill', 'cone', 'drop', 'torus', 'cylinder', 'box', 'raw']) {
+  for (const k of ['ellipsoid', 'pill', 'cone', 'drop', 'torus', 'cylinder', 'box', 'softBox', 'raw']) {
     const f = mb[k];
     mb[k] = function (...a) { const v0 = data.length / 7, i0 = index.length; f.apply(this, a); prims.push({ kind: k, v0, v1: data.length / 7, i0, i1: index.length }); return this; };
   }

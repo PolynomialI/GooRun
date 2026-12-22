@@ -2864,6 +2864,25 @@ function makeMeshBuilder() {
       void base;
       return this;
     },
+    // a box with properly rounded edges (radius r): an icosphere pushed out onto the rounded box's surface
+    softBox(c, h, r, part, sub) {
+      const ico = icosphere(sub == null ? 4 : sub);
+      const base = data.length / 7;
+      const sd = (x, y, z) => {
+        const qx = Math.abs(x) - h[0] + r, qy = Math.abs(y) - h[1] + r, qz = Math.abs(z) - h[2] + r;
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+      };
+      for (const [x, y, z] of ico.pos) {
+        // march out from the centre to the surface along this direction
+        let t0 = 0, t1 = Math.hypot(h[0], h[1], h[2]) * 1.01;
+        for (let k = 0; k < 30; k++) { const tm = (t0 + t1) / 2; if (sd(x * tm, y * tm, z * tm) < 0) t0 = tm; else t1 = tm; }
+        const t = (t0 + t1) / 2, px = x * t, py = y * t, pz = z * t, e = 1e-3;
+        const n = norm3([sd(px + e, py, pz) - sd(px - e, py, pz), sd(px, py + e, pz) - sd(px, py - e, pz), sd(px, py, pz + e) - sd(px, py, pz - e)]);
+        data.push(c[0] + px, c[1] + py, c[2] + pz, n[0], n[1], n[2], part);
+      }
+      for (const [a, b, cc] of ico.tris) index.push(base + a, base + b, base + cc);
+      return this;
+    },
     // a smooth pill (capsule) from a to b with end radii ra and rb: a sphere split at its equator,
     // the lower half placed at a and the upper half at b
     pill(a, b, ra, rb, part, sub) {
@@ -2934,7 +2953,7 @@ function makeMeshBuilder() {
     },
   };
   // record each shape's ranges (a shape made of others, like a capped cylinder, records them too)
-  for (const k of ['ellipsoid', 'pill', 'cone', 'drop', 'torus', 'cylinder', 'box', 'raw']) {
+  for (const k of ['ellipsoid', 'pill', 'cone', 'drop', 'torus', 'cylinder', 'box', 'softBox', 'raw']) {
     const f = mb[k];
     mb[k] = function (...a) { const v0 = data.length / 7, i0 = index.length; f.apply(this, a); prims.push({ kind: k, v0, v1: data.length / 7, i0, i1: index.length }); return this; };
   }
@@ -4322,18 +4341,28 @@ void main() {
       base = mix(vec3(0.96, 0.2, 0.3), vec3(1.0, 0.97, 0.95), stripe);
     } else base = vec3(0.55, 0.3, 0.5);
     col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.5 + vec3(1.0, 0.85, 0.9) * fres * 0.25;
-  } else {                                      // low gate: chocolate slab with a slot underneath
-    vec3 base = v_part < 0.5 ? vec3(0.42, 0.24, 0.17) : vec3(0.55, 0.3, 0.5);
+  } else {                                      // low gate: chocolate bar with a slot underneath
+    vec3 base;
     if (v_part < 0.5) {
-      // light "duck" chevrons pointing down on the slab face
-      float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.x) * 1.6);
-      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35) * step(0.6, abs(v_local.z));
-      // chocolate squares on the top and sides
-      vec2 sq = fract(vec2(v_local.x * 2.2, v_local.z * 2.2));
-      base *= 0.9 + 0.12 * step(0.08, min(sq.x, sq.y));
-      base = mix(base, vec3(1.0, 0.82, 0.6), mark * 0.8);
+      // moulded squares on every face (grooves between them, a lit bevel on their upper edges)
+      // which face of the bar: local x runs along the tunnel, z across it
+      vec3 q = abs(v_local - vec3(0.0, 1.02, 0.0)) / vec3(0.47, 0.48, 0.74);
+      bool runFace = q.x > max(q.y, q.z), topFace = q.y > q.z && !runFace;
+      vec2 uv = runFace ? v_local.zy : topFace ? v_local.xz : v_local.xy;
+      vec2 g = fract(uv * 2.7 + vec2(0.5, 0.25));
+      float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+      float groove = 1.0 - smoothstep(0.03, 0.1, edge);
+      float bevel = smoothstep(0.1, 0.03, 1.0 - g.y) * (1.0 - groove);   // the upper rim of each square catches the light
+      base = vec3(0.45, 0.25, 0.16) * (1.0 - groove * 0.4) + vec3(0.2, 0.12, 0.08) * bevel;
+      // cream "duck" chevrons pointing down on the faces you run at
+      float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.z) * 1.6);
+      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.z), 0.34) * step(0.72, v_local.y) * step(v_local.y, 1.32) * (runFace ? 1.0 : 0.0);
+      base = mix(base, vec3(1.0, 0.9, 0.78), mark * 0.92);
+    } else {
+      // candy-stick legs
+      base = mix(vec3(0.96, 0.3, 0.55), vec3(1.0, 0.96, 0.94), step(0.5, fract(v_local.y * 7.0)));
     }
-    col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.35 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
+    col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.45 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
   }
   o_col = vec4(applyFog(col, v_pos), u_pass == 1 ? keep : 1.0);
 }
@@ -4356,8 +4385,8 @@ function buildItemMesh(kind) {
       break;
     case ITEM.GATE:
       // a chocolate block filling the row above a low slot: only a sliding blob fits under
-      mb.box([0, 1.02, 0], [0.47, 0.48, 0.74], 0);
-      for (const sx of [-0.44, 0.44]) for (const sz of [-0.66, 0.66]) mb.cylinder([sx, 0.0, sz], [sx, 0.6, sz], 0.075, 1, 10);
+      mb.softBox([0, 1.02, 0], [0.47, 0.48, 0.74], 0.11, 0);
+      for (const sx of [-0.42, 0.42]) for (const sz of [-0.62, 0.62]) mb.pill([sx, 0.0, sz], [sx, 0.62, sz], 0.075, 0.075, 1, 2);
       break;
   }
   return mb.build();
@@ -5725,19 +5754,19 @@ const MIDI = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // loop (MIDI notes, root first). Tracks run through a form of sections (intro, verse, build, drop...).
 // 0 menus, 1-5 the worlds, 6 the hype track.
 const TRACKS = [
-  { name: 'bounce', bpm: 104, swing: 0.06, form: ['a', 'a', 'a', 'a', 'b', 'b', 'b', 'b'],
+  { name: 'bounce', vol: 1.05, bpm: 104, swing: 0.06, form: ['a', 'a', 'a', 'a', 'b', 'b', 'b', 'b'],
     chords: [[48, 60, 64, 67, 72], [45, 60, 64, 69, 72], [41, 60, 65, 69, 72], [43, 59, 62, 67, 71]] },
-  { name: 'pop', vol: 1.2, bpm: 112, swing: 0, form: ['intro', 'intro', 'verse', 'verse', 'verse', 'verse', 'chorus', 'chorus', 'chorus', 'chorus'],
+  { name: 'pop', vol: 1.39, bpm: 112, swing: 0, form: ['intro', 'intro', 'verse', 'verse', 'verse', 'verse', 'chorus', 'chorus', 'chorus', 'chorus'],
     chords: [[41, 60, 65, 69, 72], [43, 59, 62, 67, 71], [45, 60, 64, 69, 72], [40, 59, 64, 67, 71]] },
-  { name: 'lofi', bpm: 82, swing: 0.16, form: ['a', 'a', 'a', 'b', 'a', 'a', 'a', 'b'],
+  { name: 'lofi', vol: 0.85, bpm: 82, swing: 0.16, form: ['a', 'a', 'a', 'b', 'a', 'a', 'a', 'b'],
     chords: [[38, 60, 65, 69, 72], [43, 59, 62, 65, 69], [36, 59, 64, 67, 71], [45, 60, 64, 67, 72]] },
-  { name: 'dream', bpm: 70, swing: 0, form: ['a', 'a', 'b', 'b', 'b', 'b', 'a', 'a'], echo: 0.45,
+  { name: 'dream', vol: 0.84, bpm: 70, swing: 0, form: ['a', 'a', 'b', 'b', 'b', 'b', 'a', 'a'], echo: 0.45,
     chords: [[40, 59, 62, 66, 71], [36, 55, 60, 64, 71], [43, 55, 59, 62, 66], [38, 57, 62, 66, 69]] },
-  { name: 'house', vol: 1.7, bpm: 122, swing: 0, form: ['intro', 'intro', 'groove', 'groove', 'groove', 'groove', 'break', 'groove', 'groove', 'groove', 'groove'],
+  { name: 'house', vol: 2.37, bpm: 122, swing: 0, form: ['intro', 'intro', 'groove', 'groove', 'groove', 'groove', 'break', 'groove', 'groove', 'groove', 'groove'],
     chords: [[45, 60, 64, 67, 72], [41, 60, 65, 69, 72], [43, 59, 62, 67, 71], [43, 59, 62, 67, 71]] },
-  { name: 'synthwave', vol: 1.5, bpm: 100, swing: 0, form: ['intro', 'intro', 'drive', 'drive', 'drive', 'drive', 'drive', 'drive', 'hush', 'hush'], echo: 0.3,
+  { name: 'synthwave', vol: 2.09, bpm: 100, swing: 0, form: ['intro', 'intro', 'drive', 'drive', 'drive', 'drive', 'drive', 'drive', 'hush', 'hush'], echo: 0.3,
     chords: [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67]] },
-  { name: 'hype', bpm: 128, swing: 0, form: ['intro', 'intro', 'intro', 'intro', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop',
+  { name: 'hype', vol: 0.89, bpm: 128, swing: 0, form: ['intro', 'intro', 'intro', 'intro', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop',
     'break', 'break', 'break', 'break', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop'], loopFrom: 16,
     chords: [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67]] },
 ];
@@ -6343,6 +6372,9 @@ function showEndlessResults() {
   persist();
   GAME.mode = 'results';
   P.paused = true; P.idle = true;
+  // the run ended in a fall, so the chase camera is down in the void looking at tile undersides;
+  // behind the card, look down the middle of the tunnel instead (Dec 22)
+  P.camFree = [0, 0.35, -5, 0, 0, 14, 60];
   if (GAME.portal) GAME.portal.gameplayStop();
   GAME.ui.endlessResults(E.dist, rec);
 }

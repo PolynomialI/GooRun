@@ -100,18 +100,28 @@ void main() {
       base = mix(vec3(0.96, 0.2, 0.3), vec3(1.0, 0.97, 0.95), stripe);
     } else base = vec3(0.55, 0.3, 0.5);
     col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.5 + vec3(1.0, 0.85, 0.9) * fres * 0.25;
-  } else {                                      // low gate: chocolate slab with a slot underneath
-    vec3 base = v_part < 0.5 ? vec3(0.42, 0.24, 0.17) : vec3(0.55, 0.3, 0.5);
+  } else {                                      // low gate: chocolate bar with a slot underneath
+    vec3 base;
     if (v_part < 0.5) {
-      // light "duck" chevrons pointing down on the slab face
-      float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.x) * 1.6);
-      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.x), 0.32) * step(0.7, v_local.y) * step(v_local.y, 1.35) * step(0.6, abs(v_local.z));
-      // chocolate squares on the top and sides
-      vec2 sq = fract(vec2(v_local.x * 2.2, v_local.z * 2.2));
-      base *= 0.9 + 0.12 * step(0.08, min(sq.x, sq.y));
-      base = mix(base, vec3(1.0, 0.82, 0.6), mark * 0.8);
+      // moulded squares on every face (grooves between them, a lit bevel on their upper edges)
+      // which face of the bar: local x runs along the tunnel, z across it
+      vec3 q = abs(v_local - vec3(0.0, 1.02, 0.0)) / vec3(0.47, 0.48, 0.74);
+      bool runFace = q.x > max(q.y, q.z), topFace = q.y > q.z && !runFace;
+      vec2 uv = runFace ? v_local.zy : topFace ? v_local.xz : v_local.xy;
+      vec2 g = fract(uv * 2.7 + vec2(0.5, 0.25));
+      float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+      float groove = 1.0 - smoothstep(0.03, 0.1, edge);
+      float bevel = smoothstep(0.1, 0.03, 1.0 - g.y) * (1.0 - groove);   // the upper rim of each square catches the light
+      base = vec3(0.45, 0.25, 0.16) * (1.0 - groove * 0.4) + vec3(0.2, 0.12, 0.08) * bevel;
+      // cream "duck" chevrons pointing down on the faces you run at
+      float ch = fract((v_local.y - 0.95) * 3.0 - abs(v_local.z) * 1.6);
+      float mark = smoothstep(0.0, 0.06, ch) * (1.0 - smoothstep(0.3, 0.36, ch)) * step(abs(v_local.z), 0.34) * step(0.72, v_local.y) * step(v_local.y, 1.32) * (runFace ? 1.0 : 0.0);
+      base = mix(base, vec3(1.0, 0.9, 0.78), mark * 0.92);
+    } else {
+      // candy-stick legs
+      base = mix(vec3(0.96, 0.3, 0.55), vec3(1.0, 0.96, 0.94), step(0.5, fract(v_local.y * 7.0)));
     }
-    col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.35 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
+    col = base * (u_sunCol * dif * 0.62 + fill * 0.4 + 0.28) + vec3(1.0) * spec * 0.45 + vec3(1.0, 0.8, 0.7) * fres * 0.2;
   }
   o_col = vec4(applyFog(col, v_pos), u_pass == 1 ? keep : 1.0);
 }
@@ -134,8 +144,8 @@ function buildItemMesh(kind) {
       break;
     case ITEM.GATE:
       // a chocolate block filling the row above a low slot: only a sliding blob fits under
-      mb.box([0, 1.02, 0], [0.47, 0.48, 0.74], 0);
-      for (const sx of [-0.44, 0.44]) for (const sz of [-0.66, 0.66]) mb.cylinder([sx, 0.0, sz], [sx, 0.6, sz], 0.075, 1, 10);
+      mb.softBox([0, 1.02, 0], [0.47, 0.48, 0.74], 0.11, 0);
+      for (const sx of [-0.42, 0.42]) for (const sz of [-0.62, 0.62]) mb.pill([sx, 0.0, sz], [sx, 0.62, sz], 0.075, 0.075, 1, 2);
       break;
   }
   return mb.build();

@@ -16,19 +16,19 @@ const MIDI = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // loop (MIDI notes, root first). Tracks run through a form of sections (intro, verse, build, drop...).
 // 0 menus, 1-5 the worlds, 6 the hype track.
 const TRACKS = [
-  { name: 'bounce', bpm: 104, swing: 0.06, form: ['a', 'a', 'a', 'a', 'b', 'b', 'b', 'b'],
+  { name: 'bounce', vol: 1.05, bpm: 104, swing: 0.06, form: ['a', 'a', 'a', 'a', 'b', 'b', 'b', 'b'],
     chords: [[48, 60, 64, 67, 72], [45, 60, 64, 69, 72], [41, 60, 65, 69, 72], [43, 59, 62, 67, 71]] },
-  { name: 'pop', vol: 1.2, bpm: 112, swing: 0, form: ['intro', 'intro', 'verse', 'verse', 'verse', 'verse', 'chorus', 'chorus', 'chorus', 'chorus'],
+  { name: 'pop', vol: 1.39, bpm: 112, swing: 0, form: ['intro', 'intro', 'verse', 'verse', 'verse', 'verse', 'chorus', 'chorus', 'chorus', 'chorus'],
     chords: [[41, 60, 65, 69, 72], [43, 59, 62, 67, 71], [45, 60, 64, 69, 72], [40, 59, 64, 67, 71]] },
-  { name: 'lofi', bpm: 82, swing: 0.16, form: ['a', 'a', 'a', 'b', 'a', 'a', 'a', 'b'],
+  { name: 'lofi', vol: 0.85, bpm: 82, swing: 0.16, form: ['a', 'a', 'a', 'b', 'a', 'a', 'a', 'b'],
     chords: [[38, 60, 65, 69, 72], [43, 59, 62, 65, 69], [36, 59, 64, 67, 71], [45, 60, 64, 67, 72]] },
-  { name: 'dream', bpm: 70, swing: 0, form: ['a', 'a', 'b', 'b', 'b', 'b', 'a', 'a'], echo: 0.45,
+  { name: 'dream', vol: 0.84, bpm: 70, swing: 0, form: ['a', 'a', 'b', 'b', 'b', 'b', 'a', 'a'], echo: 0.45,
     chords: [[40, 59, 62, 66, 71], [36, 55, 60, 64, 71], [43, 55, 59, 62, 66], [38, 57, 62, 66, 69]] },
-  { name: 'house', vol: 1.7, bpm: 122, swing: 0, form: ['intro', 'intro', 'groove', 'groove', 'groove', 'groove', 'break', 'groove', 'groove', 'groove', 'groove'],
+  { name: 'house', vol: 2.37, bpm: 122, swing: 0, form: ['intro', 'intro', 'groove', 'groove', 'groove', 'groove', 'break', 'groove', 'groove', 'groove', 'groove'],
     chords: [[45, 60, 64, 67, 72], [41, 60, 65, 69, 72], [43, 59, 62, 67, 71], [43, 59, 62, 67, 71]] },
-  { name: 'synthwave', vol: 1.5, bpm: 100, swing: 0, form: ['intro', 'intro', 'drive', 'drive', 'drive', 'drive', 'drive', 'drive', 'hush', 'hush'], echo: 0.3,
+  { name: 'synthwave', vol: 2.09, bpm: 100, swing: 0, form: ['intro', 'intro', 'drive', 'drive', 'drive', 'drive', 'drive', 'drive', 'hush', 'hush'], echo: 0.3,
     chords: [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67]] },
-  { name: 'hype', bpm: 128, swing: 0, form: ['intro', 'intro', 'intro', 'intro', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop',
+  { name: 'hype', vol: 0.89, bpm: 128, swing: 0, form: ['intro', 'intro', 'intro', 'intro', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop',
     'break', 'break', 'break', 'break', 'build', 'build', 'build', 'build', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop', 'drop'], loopFrom: 16,
     chords: [[45, 57, 60, 64, 69], [41, 57, 60, 65, 69], [36, 55, 60, 64, 67], [43, 55, 59, 62, 67]] },
 ];
