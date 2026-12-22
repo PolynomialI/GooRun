@@ -1,6 +1,6 @@
 # Goo Run — STATUS
 
-_Last updated: 2026-12-22, polish pass 15 (see the REVIEW.md log for passes 5–15)._
+_Last updated: 2026-12-22, polish pass 21 (see the REVIEW.md log for passes 5–21)._
 
 ## Done
 - **PLAN.md** with assumptions, 16 flagged brief issues (§0), physics model, tuning table and log, characters, pieces, level format, art brief, screens, milestone checklists.
@@ -58,7 +58,7 @@ _Last updated: 2026-12-22, polish pass 15 (see the REVIEW.md log for passes 5–
   - Goo bodies: every blob is a head melted onto a body with legs, arms and round fists, after the owner's gel references, instead of one ball.
   - Jelly blob material, per-world tile textures, a pale cracked crumble tile, sky showpieces per world, a rounder bigger font (Fredoka, OFL), goo-blob level buttons, smaller pause and settings boxes, sparkle quality icons, the erase button removed, fading screens, the closet icon centred, tutorial arrows lifted off the floor.
 
-- Dec 22 polish passes 5–15: blob bodies, jelly drops, loading Goob, islands, finish cheer, map tray, results icons, chocolate duck gate, even music loudness, candy sliders, endless unlock ring, passed gates fade, World 3 ice tiles, respawn pop and sound (details in REVIEW.md).
+- Dec 22 polish passes 5–15: blob bodies, jelly drops, loading Goob, islands, finish cheer, map tray, results icons, chocolate duck gate, even music loudness, candy sliders, endless unlock ring, passed gates fade, World 3 ice tiles, respawn pop and sound; from pass 16, with performance put aside by the owner: glow, colour and vignette post effects (`src/render/post.js`, off on low), sun shafts, speed blur, lit cloud sea, round tile domes, opening camera swoop (details in REVIEW.md).
 
 ## What was checked and how
 | Check | How | Result |
