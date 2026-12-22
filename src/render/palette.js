@@ -14,6 +14,7 @@ const WORLDS = [
   null,
   {
     name: 'Sunset Candy',
+    bloom: [0.22, 0.3], bloomKnee: 0.88, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#6c4a9a'), upper: hex('#d873a6'), horizon: hex('#ffad86'), below: hex('#e49ac0'), deep: hex('#8a5c9c'),
     sunCol: hex('#ffe3ad'), sunEl: 0.07, sunAz: 0.26, sunSize: 0.075, glow: 1.0,
     cloudCol: hex('#ffd3e2'), cloudShade: hex('#b083c4'),
@@ -27,6 +28,7 @@ const WORLDS = [
   },
   {
     name: 'Lagoon Dusk',
+    bloom: [0.35, 0.4], bloomKnee: 0.8, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#2c2266'), upper: hex('#6448a6'), horizon: hex('#46cbbd'), below: hex('#3a8fa6'), deep: hex('#262a68'),
     sunCol: hex('#f0fff2'), sunEl: 0.13, sunAz: -0.32, sunSize: 0.055, glow: 0.62,
     cloudCol: hex('#a3e8de'), cloudShade: hex('#5a55a8'),
@@ -40,6 +42,7 @@ const WORLDS = [
   },
   {
     name: 'Aurora Night',
+    bloom: [0.45, 0.55], bloomKnee: 0.72, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#060a22'), upper: hex('#11204e'), horizon: hex('#2e4f8e'), below: hex('#1d2d62'), deep: hex('#0a1030'),
     sunCol: hex('#dfe9ff'), sunEl: 0.3, sunAz: 0.42, sunSize: 0.045, glow: 0.45,
     cloudCol: hex('#6a84c4'), cloudShade: hex('#1f2d60'),
@@ -53,6 +56,7 @@ const WORLDS = [
   },
   {
     name: 'Citrus Noon',
+    bloom: [0.2, 0.28], bloomKnee: 0.9, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#2a7fe0'), upper: hex('#52b0ff'), horizon: hex('#ffe08a'), below: hex('#c4e6ff'), deep: hex('#78b2ea'),
     sunCol: hex('#fff7dc'), sunEl: 0.5, sunAz: 0.18, sunSize: 0.035, glow: 0.75,
     cloudCol: hex('#ffffff'), cloudShade: hex('#9cc6ee'),
@@ -66,6 +70,7 @@ const WORLDS = [
   },
   {
     name: 'Neon Storm',
+    bloom: [0.65, 0.8], bloomKnee: 0.6, // glow strength (near, wide) and how bright a pixel must be to glow (post.js)
     zenith: hex('#170a2c'), upper: hex('#5c1c74'), horizon: hex('#ff4fb2'), below: hex('#1f5c88'), deep: hex('#0a0e28'),
     sunCol: hex('#ff9be6'), sunEl: 0.16, sunAz: -0.28, sunSize: 0.0, glow: 0.45,
     cloudCol: hex('#6a46a0'), cloudShade: hex('#1c1236'),

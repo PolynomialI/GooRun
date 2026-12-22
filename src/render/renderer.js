@@ -52,6 +52,7 @@ function makeRenderer(canvas) {
   R.items = makeItems(R);
   R.islands = makeIslands(R);
   R.effects = makeEffects(R);
+  R.post = makePost(R);
   return R;
 }
 
@@ -200,6 +201,7 @@ function rendererDraw(R, view) {
     R.flashAz = hash01(slot * 17 + 3) - 0.5;
   }
 
+  const post = postBegin(R);
   gl.viewport(0, 0, R.canvas.width, R.canvas.height);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -275,6 +277,7 @@ function rendererDraw(R, view) {
   drawFx(R, cam);
   gl.depthMask(true);
   gl.bindVertexArray(null);
+  if (post) postEnd(R);
 }
 
 // Moving tiles: each slides along its track (one face of the tunnel, so its corners are collinear).

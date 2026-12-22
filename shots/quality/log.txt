@@ -1,0 +1,3 @@
+low: post off
+auto: post on
+high: post on

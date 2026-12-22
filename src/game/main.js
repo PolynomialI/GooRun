@@ -32,6 +32,7 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   const q = GAME.save ? GAME.save.settings.quality : 'auto';
   GAME.dprCap = q === 'low' ? 1 : q === 'high' ? 2 : 1.5;
+  if (GAME.R && GAME.R.post) GAME.R.post.on = q !== 'low'; // bloom and colour (post.js) off on low
   // "auto" also lowers the render scale on a slow GPU (perf.js); "low" and "high" are fixed
   const scale = q === 'auto' && GAME.scaler ? GAME.scaler.scale() : 1;
   const dpr = Math.min(window.devicePixelRatio || 1, GAME.dprCap) * scale;

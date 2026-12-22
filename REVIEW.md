@@ -42,6 +42,9 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 16 (owner: performance can wait)**
+- Added post effects (`src/render/post.js`): the scene draws into a 4× antialiased offscreen buffer; bright parts are blurred at half and quarter size and screen-blended back (glow), with a 6% colour lift and a soft vignette. Per world (palette `bloom`, `bloomKnee`): Neon Storm strongest (0.65/0.8, knee 0.6), Sunset Candy and Citrus Noon lightest (knee 0.88–0.9), because at the default strength World 1's pastel sky washed out to white. Off on the "low" quality setting (new `shoot quality` check: low off, auto and high on). Cost: one extra full-size resolve and 8 small fullscreen passes a frame.
+
 **Dec 22, pass 15**
 - Islands above the bridge show their undersides, and in the bright World 4 sky they still hung as near-black cones (pixel 61/76/95) → more light bounced up from the clouds below and a lighter shadow tint; the same spot now reads 88/105/115. Night worlds barely change, since their clouds are dark.
 
