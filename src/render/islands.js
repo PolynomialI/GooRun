@@ -41,12 +41,17 @@ void main() {
   vec3 n = normalize(v_nrm);
   vec3 l = u_sunDir;
   vec3 rock = mix(u_islandRock, u_islandRock2, clamp(-v_y * 0.45 + v_tint * 0.3, 0.0, 1.0));
+  // soft layers in the rock, like a cake cut open (Dec 22: the undersides read as flat dark shapes)
+  rock *= 0.9 + 0.1 * sin(v_y * 9.0 + v_tint * 3.0 + sin(atan(n.z, n.x) * 3.0) * 0.6);
   vec3 base = mix(rock, u_islandTop, smoothstep(0.35, 0.75, v_top));
-  float dif = clamp((dot(n, l) + 0.35) / 1.35, 0.0, 1.0);
+  float wrap = clamp((dot(n, l) + 0.4) / 1.4, 0.0, 1.0);
+  wrap = wrap * wrap * (3.0 - 2.0 * wrap);
   vec3 fill = mix(u_below, u_upper, n.y * 0.5 + 0.5);
-  vec3 col = base * (u_sunCol * dif * 0.75 + fill * 0.5);
+  vec3 col = base * (u_sunCol * wrap * 0.75 + fill * 0.7) * mix(vec3(0.62, 0.6, 0.95), vec3(1.0), wrap);
   vec3 v = normalize(u_eye - v_pos);
-  col += u_sunCol * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.25 * dif;
+  float rimF = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  col += u_sunCol * rimF * 0.25 * wrap;
+  col += skyGradient(reflect(-v, n)) * rimF * 0.35;                     // the sky glowing round the edges
   // long-distance haze: islands melt into the sky behind them
   vec3 dv = v_pos - u_eye;
   float dist = length(dv);

@@ -42,6 +42,13 @@ For screens, blobs and listing shots: same list, plus every button is at least 4
 ## Log
 (newest first; each entry: date, what was looked at, what was wrong, what changed)
 
+**Dec 22, pass 8**
+- Floating islands read as near-black shapes in Worlds 2, 3 and 5 → wrapped light, blue-violet shadow tint, sky colour round the edges, soft layers in the rock. Darkest 40% of an island's pixels: World 3 RGB 16/27/59 → 24/35/77, World 5 45/26/54 → 55/32/69.
+- Finish: the blob jogged through the portal as if nothing happened → both arms thrown up and waving for 2.2 s (raised sideways so the chase camera sees them). New `shoot finish` scenario: three shots on the way in, three of the burst.
+- Results: the star conditions under each star were ~14 px at 1100×720 and ~9 px at 640×360 → 31% bigger. Times over a minute now read 1:05.3, not 65.3.
+- Map: the world tabs looked like a fifth row of levels → set in a tray and made 12% smaller.
+- `shoot pieces` had been falling 43 times on its old autopilot (it predates the hole rule) → follows a bot-solved path for dev/pieces now, 0 falls; that path also joined the replay tests (159).
+
 **Dec 22, pass 7**
 - Drops and rings were flat blue with one highlight → the blob's candy-jelly material (wrapped light, blue-violet shadow, light through the edge, wet highlight and a second glint, milky pass, candy rim).
 - Touch and pieces shots refreshed (they still showed the round blob).

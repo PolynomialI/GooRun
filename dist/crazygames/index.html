@@ -3812,12 +3812,17 @@ void main() {
   vec3 n = normalize(v_nrm);
   vec3 l = u_sunDir;
   vec3 rock = mix(u_islandRock, u_islandRock2, clamp(-v_y * 0.45 + v_tint * 0.3, 0.0, 1.0));
+  // soft layers in the rock, like a cake cut open (Dec 22: the undersides read as flat dark shapes)
+  rock *= 0.9 + 0.1 * sin(v_y * 9.0 + v_tint * 3.0 + sin(atan(n.z, n.x) * 3.0) * 0.6);
   vec3 base = mix(rock, u_islandTop, smoothstep(0.35, 0.75, v_top));
-  float dif = clamp((dot(n, l) + 0.35) / 1.35, 0.0, 1.0);
+  float wrap = clamp((dot(n, l) + 0.4) / 1.4, 0.0, 1.0);
+  wrap = wrap * wrap * (3.0 - 2.0 * wrap);
   vec3 fill = mix(u_below, u_upper, n.y * 0.5 + 0.5);
-  vec3 col = base * (u_sunCol * dif * 0.75 + fill * 0.5);
+  vec3 col = base * (u_sunCol * wrap * 0.75 + fill * 0.7) * mix(vec3(0.62, 0.6, 0.95), vec3(1.0), wrap);
   vec3 v = normalize(u_eye - v_pos);
-  col += u_sunCol * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.25 * dif;
+  float rimF = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  col += u_sunCol * rimF * 0.25 * wrap;
+  col += skyGradient(reflect(-v, n)) * rimF * 0.35;                     // the sky glowing round the edges
   // long-distance haze: islands melt into the sky behind them
   vec3 dv = v_pos - u_eye;
   float dist = length(dv);
@@ -4727,6 +4732,14 @@ function limbPose(P, b, v, dt) {
   sp.v += (-170 * sp.x - 2 * 0.3 * Math.sqrt(170) * sp.v - acc * 0.0045) * dt;
   sp.x = clamp(sp.x + sp.v * dt, -0.7, 0.7);
   armOut += sp.x * 0.9; armL += sp.x * 0.45; armR += sp.x * 0.45; legOut += Math.max(0, -sp.x) * 0.25;
+  // through the finish: both arms thrown up and waving (Dec 22: it used to jog on as if nothing happened)
+  const since = P.finishT != null ? P.R.time - P.finishT : -1;
+  if (since >= 0) {
+    const ch = smooth01(since / 0.25) * (1 - smooth01((since - 2.2) / 0.5)), w = Math.sin(since * 11);
+    // (raised sideways, in the frontal plane, so they show from the chase camera behind it)
+    armL += (0.35 - armL) * ch; armR += (0.35 - armR) * ch;
+    armOut += (2.45 + w * 0.22 - armOut) * ch;
+  }
   b.legL = legL; b.legR = legR; b.armL = armL; b.armR = armR; b.armOut = armOut; b.legOut = legOut;
 }
 
@@ -5204,7 +5217,7 @@ const UI_CSS = `
 #ui .title b { color: #a6f06a; text-shadow: 0 .06em 0 #5cb83a, 0 .12em 0 #3d8a25, 0 .25em .5em rgba(20,60,20,.4); }
 #ui .gold { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .dim { opacity: .3; }
-#ui .worlds { display: flex; gap: .55em; justify-content: center; }
+#ui .worlds { display: flex; gap: .55em; justify-content: center; padding: .35em .7em .45em; margin: 0 auto; width: max-content; border-radius: 999px; background: rgba(139,58,102,.12); box-shadow: inset 0 .12em .25em rgba(139,58,102,.18); } /* a tray, so the world tabs don't read as more levels */
 #ui .worlds button { width: 2.3em; height: 2.3em; font-size: var(--s); }
 #ui .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9em 1.1em; }
 #ui .lvl { display: flex; flex-direction: column; align-items: center; gap: .2em; }
@@ -5221,7 +5234,7 @@ const UI_CSS = `
 #ui button.goo[disabled] { --c1: #e6d8e0; --c2: #b9a3b4; --c3: #8a7287; filter: none; color: #fff8; animation: none; }
 #ui button.goo.done { box-shadow: 0 .2em 0 var(--c3), 0 0 0 .14em #fff8, 0 .38em .6em rgba(60,20,50,.35), inset 0 -.3em .4em rgba(0,0,0,.14); }
 #ui button.goo.next { animation: goowob 3.2s ease-in-out infinite, goopulse 1.1s ease-in-out infinite; }
-#ui .worlds button.goo { width: 2.4em; height: 2.25em; font-size: var(--s); }
+#ui .worlds button.goo { width: 2.1em; height: 1.95em; font-size: calc(var(--s) * .9); }
 @keyframes goowob { 0%, 100% { border-radius: 52% 48% 46% 54% / 56% 50% 50% 44%; } 33% { border-radius: 46% 54% 52% 48% / 49% 56% 44% 51%; } 66% { border-radius: 55% 45% 49% 51% / 52% 45% 55% 48%; } }
 @keyframes goopulse { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
 #ui .lvl .g { display: flex; gap: .12em; font-size: calc(var(--s) * .72); color: #8b3a66; }
@@ -5234,7 +5247,7 @@ const UI_CSS = `
 #ui .st .big .ic { transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
 #ui .st.wait .big .ic { transform: scale(0); }
 #ui .st.off .big { color: #8b3a66; filter: none; opacity: .22; }
-#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * .8); color: #8b3a66; min-height: 1.2em; }
+#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * 1.05); color: #8b3a66; min-height: 1.2em; }
 #ui .st .cond .dim { opacity: .3; }
 #ui .lvl .g .on { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .new { font-size: calc(var(--s) * .9); color: #fff; background: #59c24a; border-radius: 999px; padding: .15em .6em; box-shadow: 0 .12em 0 #3d8a25; }
@@ -5531,7 +5544,7 @@ function makeUI(G) {
     box.innerHTML = rec.stars.map((on, i) => `<div class="st ${on ? '' : 'off'}${rec.newStars.includes(i) ? ' wait' : ''}"><span class="big">${icon('star')}</span><span class="cond">${conds[i]}</span></div>`).join('');
     // new stars pop in one after another
     rec.newStars.forEach((i, k) => setTimeout(() => box.children[i].classList.remove('wait'), 250 + k * 260));
-    U.set('time', sim.finishTime.toFixed(1), el);
+    U.set('time', fmtTime(sim.finishTime), el);
     U.set('drops', sim.drops, el);
     const news = $('[data-v=news]', el); news.innerHTML = '';
     if (rec.newBest) news.innerHTML += `<span class="new pop">${icon('clock')}</span>`;
@@ -5542,6 +5555,12 @@ function makeUI(G) {
   };
 
   return U;
+}
+
+// 42.3 under a minute, 1:05.3 over it
+function fmtTime(t) {
+  const m = Math.floor(t / 60), r = t - m * 60;
+  return m ? `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}` : r.toFixed(1);
 }
 
 // ---- src/game/touch.js

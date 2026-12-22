@@ -1,4 +1,7 @@
 // Milestone 3: every piece on screen, from the chase camera and from close views.
+// (Dec 22: follows the bot's solved path; the old autopilot fell 43 times under the hole rule)
+import fs from 'node:fs';
+const path = JSON.parse(fs.readFileSync(new URL('../../levels/paths/dev_pieces.goob.json', import.meta.url), 'utf8'));
 const F = 1 / 60;
 export default {
   sizes: [[1100, 720], [640, 360]],
@@ -6,7 +9,8 @@ export default {
   async run(A) {
     const S = (o) => Object.assign({ steer: 0, jump: false, duck: false }, o);
     const small = A.size[0] < 1000;
-    const until = (expr) => A.eval((e) => window.__goo.autoUntil(e, 40), expr);
+    const until = (expr) => A.eval((e) => window.__goo.pathUntil(e, 40), expr);
+    await A.eval((s) => window.__goo.loadPath(s), path.actions);
     await A.adv(0.3, S());
     await A.shot('pc_01_start');
     if (!small) {
@@ -30,10 +34,11 @@ export default {
     await until('s.z > 86 * 1.6');
     await A.shot('pc_08_finish_ahead');
     await until('s.finished');
-    await A.adv(0.15, S());
+    await A.adv(0.15, 'path');
     await A.shot('pc_09_finish_burst');
     // close-ups of the items: restart and look from the side
     await A.eval(() => window.__goo.start('dev/pieces'));
+    await A.eval((s) => window.__goo.loadPath(s), path.actions);
     await until('s.z > 10 * 1.6');
     // floor is at y = -2.05 in the square tunnel; look along the centre lane at the drops
     await A.eval(() => window.__goo.camFree([1.3, -0.9, 3.0, 0, -1.5, 8.5, 46]));

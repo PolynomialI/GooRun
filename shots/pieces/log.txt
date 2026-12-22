@@ -1,2 +1,2 @@
-falls 43
-stats {"drawCalls":22,"instances":1270,"tris":217780,"jsMs":0}
+falls 0
+stats {"drawCalls":17,"instances":884,"tris":180932,"jsMs":0}

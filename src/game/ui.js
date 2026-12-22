@@ -109,7 +109,7 @@ const UI_CSS = `
 #ui .title b { color: #a6f06a; text-shadow: 0 .06em 0 #5cb83a, 0 .12em 0 #3d8a25, 0 .25em .5em rgba(20,60,20,.4); }
 #ui .gold { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .dim { opacity: .3; }
-#ui .worlds { display: flex; gap: .55em; justify-content: center; }
+#ui .worlds { display: flex; gap: .55em; justify-content: center; padding: .35em .7em .45em; margin: 0 auto; width: max-content; border-radius: 999px; background: rgba(139,58,102,.12); box-shadow: inset 0 .12em .25em rgba(139,58,102,.18); } /* a tray, so the world tabs don't read as more levels */
 #ui .worlds button { width: 2.3em; height: 2.3em; font-size: var(--s); }
 #ui .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9em 1.1em; }
 #ui .lvl { display: flex; flex-direction: column; align-items: center; gap: .2em; }
@@ -126,7 +126,7 @@ const UI_CSS = `
 #ui button.goo[disabled] { --c1: #e6d8e0; --c2: #b9a3b4; --c3: #8a7287; filter: none; color: #fff8; animation: none; }
 #ui button.goo.done { box-shadow: 0 .2em 0 var(--c3), 0 0 0 .14em #fff8, 0 .38em .6em rgba(60,20,50,.35), inset 0 -.3em .4em rgba(0,0,0,.14); }
 #ui button.goo.next { animation: goowob 3.2s ease-in-out infinite, goopulse 1.1s ease-in-out infinite; }
-#ui .worlds button.goo { width: 2.4em; height: 2.25em; font-size: var(--s); }
+#ui .worlds button.goo { width: 2.1em; height: 1.95em; font-size: calc(var(--s) * .9); }
 @keyframes goowob { 0%, 100% { border-radius: 52% 48% 46% 54% / 56% 50% 50% 44%; } 33% { border-radius: 46% 54% 52% 48% / 49% 56% 44% 51%; } 66% { border-radius: 55% 45% 49% 51% / 52% 45% 55% 48%; } }
 @keyframes goopulse { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
 #ui .lvl .g { display: flex; gap: .12em; font-size: calc(var(--s) * .72); color: #8b3a66; }
@@ -139,7 +139,7 @@ const UI_CSS = `
 #ui .st .big .ic { transition: transform .35s cubic-bezier(.3,1.8,.5,1); }
 #ui .st.wait .big .ic { transform: scale(0); }
 #ui .st.off .big { color: #8b3a66; filter: none; opacity: .22; }
-#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * .8); color: #8b3a66; min-height: 1.2em; }
+#ui .st .cond { display: flex; align-items: center; gap: .12em; font-size: calc(var(--s) * 1.05); color: #8b3a66; min-height: 1.2em; }
 #ui .st .cond .dim { opacity: .3; }
 #ui .lvl .g .on { color: #ffd24a; filter: drop-shadow(0 .06em 0 #b8801f); }
 #ui .new { font-size: calc(var(--s) * .9); color: #fff; background: #59c24a; border-radius: 999px; padding: .15em .6em; box-shadow: 0 .12em 0 #3d8a25; }
@@ -436,7 +436,7 @@ function makeUI(G) {
     box.innerHTML = rec.stars.map((on, i) => `<div class="st ${on ? '' : 'off'}${rec.newStars.includes(i) ? ' wait' : ''}"><span class="big">${icon('star')}</span><span class="cond">${conds[i]}</span></div>`).join('');
     // new stars pop in one after another
     rec.newStars.forEach((i, k) => setTimeout(() => box.children[i].classList.remove('wait'), 250 + k * 260));
-    U.set('time', sim.finishTime.toFixed(1), el);
+    U.set('time', fmtTime(sim.finishTime), el);
     U.set('drops', sim.drops, el);
     const news = $('[data-v=news]', el); news.innerHTML = '';
     if (rec.newBest) news.innerHTML += `<span class="new pop">${icon('clock')}</span>`;
@@ -447,4 +447,10 @@ function makeUI(G) {
   };
 
   return U;
+}
+
+// 42.3 under a minute, 1:05.3 over it
+function fmtTime(t) {
+  const m = Math.floor(t / 60), r = t - m * 60;
+  return m ? `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}` : r.toFixed(1);
 }

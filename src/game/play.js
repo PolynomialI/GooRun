@@ -209,6 +209,14 @@ function limbPose(P, b, v, dt) {
   sp.v += (-170 * sp.x - 2 * 0.3 * Math.sqrt(170) * sp.v - acc * 0.0045) * dt;
   sp.x = clamp(sp.x + sp.v * dt, -0.7, 0.7);
   armOut += sp.x * 0.9; armL += sp.x * 0.45; armR += sp.x * 0.45; legOut += Math.max(0, -sp.x) * 0.25;
+  // through the finish: both arms thrown up and waving (Dec 22: it used to jog on as if nothing happened)
+  const since = P.finishT != null ? P.R.time - P.finishT : -1;
+  if (since >= 0) {
+    const ch = smooth01(since / 0.25) * (1 - smooth01((since - 2.2) / 0.5)), w = Math.sin(since * 11);
+    // (raised sideways, in the frontal plane, so they show from the chase camera behind it)
+    armL += (0.35 - armL) * ch; armR += (0.35 - armR) * ch;
+    armOut += (2.45 + w * 0.22 - armOut) * ch;
+  }
   b.legL = legL; b.legR = legR; b.armL = armL; b.armR = armR; b.armOut = armOut; b.legOut = legOut;
 }
 
